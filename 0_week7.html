@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 
-  <!-- KaTeX for crisp mathematical typesetting -->
+  <!-- KaTeX for crisp 3Blue1Brown-style mathematical typesetting -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
@@ -406,12 +406,12 @@
 
             <div class="grid grid-cols-2 gap-3 font-mono text-xs">
               <div class="bg-[#0b0e17] p-3 rounded-xl border border-manimRed/30">
-                <div class="text-manimRed text-[11px] uppercase mb-1">Random / $\epsilon$-Greedy</div>
+                <div class="text-manimRed text-[11px] uppercase mb-1">Random / <span class="normal-case">$\epsilon$</span>-Greedy</div>
                 <div class="text-xl font-bold text-white" id="lock-rand-steps">0</div>
                 <div class="text-[11px] text-manimMuted mt-1">Expected: <span id="lock-rand-exp" class="text-manimRed">~254</span></div>
               </div>
               <div class="bg-[#0b0e17] p-3 rounded-xl border border-manimBlue/35">
-                <div class="text-manimBlue text-[11px] uppercase mb-1">Optimistic ($R_{\max}$)</div>
+                <div class="text-manimBlue text-[11px] uppercase mb-1">Optimistic (<span class="normal-case">$R_{\max}$</span>)</div>
                 <div class="text-xl font-bold text-white" id="lock-rmax-steps">0</div>
                 <div class="text-[11px] text-manimMuted mt-1">Bound: <span id="lock-rmax-exp" class="text-manimGreen">&le; 56</span></div>
               </div>
@@ -1180,18 +1180,36 @@
     }
 
     // HiDPI Responsive Canvas Manager
+    if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+        const radii = Array.isArray(r) ? r : [r, r, r, r];
+        const [tl, tr, br, bl] = radii.map(v => Math.max(0, Math.min(v || 0, Math.abs(w) / 2, Math.abs(h) / 2)));
+        this.moveTo(x + tl, y);
+        this.lineTo(x + w - tr, y);
+        this.quadraticCurveTo(x + w, y, x + w, y + tr);
+        this.lineTo(x + w, y + h - br);
+        this.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+        this.lineTo(x + bl, y + h);
+        this.quadraticCurveTo(x, y + h, x, y + h - bl);
+        this.lineTo(x, y + tl);
+        this.quadraticCurveTo(x, y, x + tl, y);
+        this.closePath();
+        return this;
+      };
+    }
+
     const canvasRegistry = [];
     function registerCanvas(canvasId, drawFn) {
       const canvas = document.getElementById(canvasId);
       if (!canvas) return null;
       const ctx = canvas.getContext('2d');
-      const entry = { canvas, ctx, width: 0, height: 0, drawFn };
+      const entry = { canvas, ctx, width: 0, height: 0, drawFn, resize: null };
 
       function resize() {
         const rect = canvas.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = Math.max(260, Math.floor(rect.width));
-        const h = Math.max(80, Math.floor(rect.height));
+        const w = Math.max(260, Math.floor(rect.width || canvas.parentElement?.clientWidth || 600));
+        const h = Math.max(80, Math.floor(rect.height || parseInt(canvas.style.height, 10) || 260));
         if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
           canvas.width = w * dpr;
           canvas.height = h * dpr;
@@ -1199,17 +1217,16 @@
         entry.width = w;
         entry.height = h;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        entry.drawFn(ctx, w, h, performance.now());
+        try {
+          entry.drawFn(ctx, w, h, performance.now());
+        } catch (err) {
+          console.error(`Canvas draw error (${canvasId}):`, err);
+        }
       }
 
       entry.resize = resize;
       canvasRegistry.push(entry);
       resize();
-
-      if (typeof ResizeObserver !== 'undefined') {
-        const ro = new ResizeObserver(() => resize());
-        ro.observe(canvas);
-      }
       return entry;
     }
 
@@ -1217,7 +1234,7 @@
       canvasRegistry.forEach(e => e.resize());
     });
 
-    // Subtle Manim grid backdrop for every canvas
+    // Shared Manim Drawing Primitives
     function drawManimBackdrop(ctx, w, h, step = 32) {
       ctx.fillStyle = C.bg;
       ctx.fillRect(0, 0, w, h);
@@ -1235,10 +1252,9 @@
       ctx.stroke();
     }
 
-    // Helper: draw glowing circle
-    function drawGlowCircle(ctx, x, y, r, fill, stroke, glowColor, glowBlur = 12) {
+    function drawGlowCircle(ctx, x, y, r, fill, stroke, glowColor = null, glowBlur = 12) {
       ctx.save();
-      if (glowColor) {
+      if (glowColor && glowBlur > 0) {
         ctx.shadowColor = glowColor;
         ctx.shadowBlur = glowBlur;
       }
@@ -1256,21 +1272,21 @@
       ctx.restore();
     }
 
-    // Helper: draw curved arrow
-    function drawArrow(ctx, x1, y1, x2, y2, cx, cy, color, width = 2, dashed = false, headLen = 8) {
+    function drawArrow(ctx, x1, y1, x2, y2, cx, cy, color, width = 2, dashed = false, headLen = 7) {
       ctx.save();
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
       ctx.lineWidth = width;
-      if (dashed) ctx.setLineDash([6, 5]);
+      if (dashed) ctx.setLineDash([6, 4]);
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.quadraticCurveTo(cx, cy, x2, y2);
       ctx.stroke();
-      ctx.setLineDash([]);
 
-      // Tangent angle at t=1 for quadratic Bezier is (x2 - cx, y2 - cy)
-      const angle = Math.atan2(y2 - cy, x2 - cx);
+      ctx.setLineDash([]);
+      const angle = (Math.hypot(x2 - cx, y2 - cy) > 1e-3)
+        ? Math.atan2(y2 - cy, x2 - cx)
+        : Math.atan2(y2 - y1, x2 - x1);
       ctx.beginPath();
       ctx.moveTo(x2, y2);
       ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
@@ -1281,69 +1297,77 @@
     }
 
     // =========================================================================
-    // LAB 0.1: THE COMBINATION LOCK RACE
+    // LAB 0.1: COMBINATION LOCK RACE (EXPONENTIAL RANDOM vs POLYNOMIAL R_MAX)
     // =========================================================================
     const lockState = {
       n: 7,
-      playing: true,
       speed: 4,
+      playing: false,
       lastTick: 0,
-      // Random agent
+      goodAction: [],
       randPos: 0,
       randSteps: 0,
       randDone: false,
       randResetFlash: 0,
       randResetFrom: 0,
-      // R_max agent
       rmaxPos: 0,
       rmaxSteps: 0,
       rmaxDone: false,
       rmaxResetFlash: 0,
       rmaxResetFrom: 0,
-      // Each state has 2 actions: action 0 or 1 is 'good' (deterministic lock combination)
-      goodAction: [],
-      // R_max knowledge: known[s][a] = null | 'fwd' | 'reset'
       known: [],
     };
 
+    function updateLockReadouts() {
+      const n = lockState.n;
+      const expRand = 2 * (Math.pow(2, n - 1) - 1);
+      const boundRmax = ((n - 1) * (n + 2)) / 2;
+      document.getElementById('lock-n-val').textContent = `n = ${n}`;
+      document.getElementById('lock-rand-steps').textContent = lockState.randSteps.toLocaleString();
+      document.getElementById('lock-rmax-steps').textContent = lockState.rmaxSteps.toLocaleString();
+      document.getElementById('lock-rand-exp').textContent = `~${expRand.toLocaleString()}`;
+      document.getElementById('lock-rmax-exp').textContent = `≤ ${boundRmax.toLocaleString()}`;
+    }
+
     function resetLockRace() {
       const n = lockState.n;
+      lockState.goodAction = Array.from({ length: n - 1 }, () => (Math.random() < 0.5 ? 0 : 1));
+      lockState.known = Array.from({ length: n - 1 }, () => [null, null]);
       lockState.randPos = 0;
       lockState.randSteps = 0;
       lockState.randDone = false;
       lockState.randResetFlash = 0;
-
+      lockState.randResetFrom = 0;
       lockState.rmaxPos = 0;
       lockState.rmaxSteps = 0;
       lockState.rmaxDone = false;
       lockState.rmaxResetFlash = 0;
-
-      // Deterministic alternating/interesting combination so R_max hits bad keys realistically
-      lockState.goodAction = Array.from({ length: n - 1 }, (_, i) => (i % 2 === 0 ? 1 : 0));
-      lockState.known = Array.from({ length: n - 1 }, () => [null, null]);
-
-      document.getElementById('lock-n-val').textContent = `n = ${n}`;
-      document.getElementById('lock-rand-exp').textContent = `~${(Math.pow(2, n) - 2).toLocaleString()}`;
-      document.getElementById('lock-rmax-exp').textContent = `≤ ${(n * (n + 1)).toLocaleString()}`;
+      lockState.rmaxResetFrom = 0;
       updateLockReadouts();
-    }
-
-    function updateLockReadouts() {
-      document.getElementById('lock-rand-steps').textContent = lockState.randSteps.toLocaleString() + (lockState.randDone ? ' ✓' : '');
-      document.getElementById('lock-rmax-steps').textContent = lockState.rmaxSteps.toLocaleString() + (lockState.rmaxDone ? ' ✓' : '');
     }
 
     function stepLockRace() {
       const n = lockState.n;
-      // 1. Step Random / epsilon-greedy agent (50/50 choice among 2 actions since it hasn't reached goal yet)
+      if (lockState.randDone && lockState.rmaxDone) {
+        lockState.playing = false;
+        const playBtn = document.getElementById('lock-play');
+        if (playBtn) {
+          playBtn.textContent = '▶ Play Race';
+          playBtn.classList.remove('active');
+        }
+        return;
+      }
+
+      // 1. Step Random / ε-greedy agent
       if (!lockState.randDone) {
         lockState.randSteps++;
-        const action = Math.random() < 0.5 ? 0 : 1;
-        if (action === lockState.goodAction[lockState.randPos]) {
+        const s = lockState.randPos;
+        const chosen = Math.random() < 0.5 ? 0 : 1;
+        if (chosen === lockState.goodAction[s]) {
           lockState.randPos++;
           if (lockState.randPos >= n - 1) lockState.randDone = true;
         } else {
-          lockState.randResetFrom = lockState.randPos;
+          lockState.randResetFrom = s;
           lockState.randResetFlash = 1.0;
           lockState.randPos = 0;
         }
@@ -1375,6 +1399,9 @@
       }
       updateLockReadouts();
     }
+
+    // Initialize lock state arrays before registering and drawing the canvas
+    resetLockRace();
 
     const lockCanvasEntry = registerCanvas('canvas-lock-race', (ctx, w, h) => {
       drawManimBackdrop(ctx, w, h, 36);
@@ -1429,7 +1456,8 @@
           let edgeColor = 'rgba(142, 155, 174, 0.25)';
           let dashed = false;
           if (tr.isRmax) {
-            const knowsFwd = lockState.known[i][0] === 'fwd' || lockState.known[i][1] === 'fwd';
+            const edgeKnown = lockState.known[i];
+            const knowsFwd = Boolean(edgeKnown && (edgeKnown[0] === 'fwd' || edgeKnown[1] === 'fwd'));
             if (knowsFwd) {
               edgeColor = C.green;
             } else {
@@ -1509,7 +1537,6 @@
       stepLockRace();
     });
     document.getElementById('lock-reset').addEventListener('click', resetLockRace);
-    resetLockRace();
 
     // =========================================================================
     // LAB 1.1: 4-ARMED BANDIT LAB
@@ -1951,53 +1978,58 @@
       ctx.font = '600 11px JetBrains Mono, monospace';
       ctx.textAlign = 'center';
       ctx.fillStyle = C.gold;
-      ctx.fillText('μ', xCenter, baseLine + 15);
-      ctx.fillStyle = C.green;
-      ctx.fillText('μ - ε/2', xLeft, baseLine + 15);
-      ctx.fillText('μ + ε/2', xRight, baseLine + 15);
+      ctx.fillText('μ', xCenter, baseLine + 16);
 
-      ctx.font = '600 11px Inter, sans-serif';
-      ctx.fillStyle = C.green;
-      ctx.fillText(`SAFE ZONE (≥ 1 − δ/k)`, xCenter, topY - 12);
       ctx.fillStyle = C.red;
-      if (xLeft - padL > 52) {
-        ctx.textAlign = 'left';
-        ctx.fillText('Tail ≤ δ/2k', padL + 4, baseLine - 18);
-      }
-      if ((w - padR) - xRight > 52) {
-        ctx.textAlign = 'right';
-        ctx.fillText('Tail ≤ δ/2k', w - padR - 4, baseLine - 18);
+      if (xCenter - xLeft > 26) {
+        ctx.fillText('μ − ε/2', xLeft, baseLine + 16);
+        ctx.fillText('μ + ε/2', xRight, baseLine + 16);
       }
 
-      // Bottom Section: Union Bound Failure Budget Bar (divided into k slices of delta/k)
-      const ubTop = baseLine + 38;
-      const barH = 26;
+      ctx.font = '600 10.5px Inter, sans-serif';
+      ctx.fillStyle = C.green;
+      ctx.fillText('Safe Zone (±ε/2)', xCenter, topY + 12);
+
+      ctx.fillStyle = C.red;
+      ctx.textAlign = 'left';
+      ctx.fillText('Fail Tail', padL + 4, topY + 12);
+      ctx.textAlign = 'right';
+      ctx.fillText('Fail Tail', w - padR - 4, topY + 12);
+
+      // Bottom section: Union Bound risk budget bar split across k arms (each δ/k)
+      const ubY = baseLine + 42;
+      const ubH = 26;
       ctx.font = '600 11px Inter, sans-serif';
       ctx.fillStyle = C.purple;
       ctx.textAlign = 'left';
-      ctx.fillText(`UNION BOUND BUDGET: Total Risk δ = ${delta.toFixed(2)} split across k = ${k} arms`, padL, ubTop - 8);
+      ctx.fillText(`UNION BOUND BUDGET: Total Risk δ = ${delta.toFixed(2)} split evenly across k = ${k} arms`, padL, ubY - 8);
 
-      const segW = plotW / k;
+      const segGap = 3;
+      const segW = Math.max(4, (plotW - segGap * (k - 1)) / k);
       for (let i = 0; i < k; i++) {
-        const sx = padL + i * segW;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(252, 98, 85, 0.35)' : 'rgba(154, 114, 172, 0.35)';
-        ctx.strokeStyle = 'rgba(252, 98, 85, 0.8)';
+        const sx = padL + i * (segW + segGap);
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(154, 114, 172, 0.55)' : 'rgba(252, 98, 85, 0.45)';
+        ctx.strokeStyle = i % 2 === 0 ? C.purple : C.red;
         ctx.lineWidth = 1;
-        ctx.fillRect(sx + 1, ubTop, Math.max(2, segW - 2), barH);
-        ctx.strokeRect(sx + 1, ubTop, Math.max(2, segW - 2), barH);
+        ctx.beginPath();
+        ctx.roundRect(sx, ubY, segW, ubH, 4);
+        ctx.fill();
+        ctx.stroke();
 
-        if (segW > 36) {
-          ctx.font = '500 9.5px JetBrains Mono, monospace';
+        if (segW >= 34) {
+          ctx.font = '600 9.5px JetBrains Mono, monospace';
           ctx.fillStyle = C.text;
           ctx.textAlign = 'center';
-          ctx.fillText(`a${i + 1}`, sx + segW / 2, ubTop + barH / 2 + 3);
+          ctx.textBaseline = 'middle';
+          ctx.fillText('δ/k', sx + segW / 2, ubY + ubH / 2);
         }
       }
 
-      ctx.font = '11px JetBrains Mono, monospace';
+      ctx.font = '10.5px JetBrains Mono, monospace';
       ctx.fillStyle = C.muted;
       ctx.textAlign = 'center';
-      ctx.fillText(`Pr(any arm fails) ≤ Σ (δ/k) = ${k} × ${(delta / k).toFixed(4)} = ${delta.toFixed(2)}`, w / 2, ubTop + barH + 18);
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(`Σ Pr(arm i fails) ≤ k · (δ/k) = δ  ⇒  All k arms accurate with prob ≥ ${((1 - delta) * 100).toFixed(1)}%`, w / 2, ubY + ubH + 18);
     });
 
     ['hoeff-eps', 'hoeff-del', 'hoeff-k'].forEach(id => {
@@ -2011,75 +2043,74 @@
     updateHoeffding();
 
     // =========================================================================
-    // LAB 2.1: DETERMINISTIC R_MAX GRAPH EXPLORER ("GARDEN OF EDEN")
+    // LAB 2.1: DETERMINISTIC R_MAX GRAPH EXPLORER & WIN-WIN DILEMMA
     // =========================================================================
     const rmaxState = {
-      scenario: 'explore', // 'explore' | 'exploit'
+      scenario: 'explore',
       gamma: 0.80,
       Rmax: 1.0,
       agent: 0,
+      known: [],
+      trueEdges: [],
+      V: Array(6).fill(5.0),
+      policy: Array(6).fill(0),
+      statusCase: 'explore',
       playing: false,
       lastTick: 0,
-      pulse: null, // { from, to, alpha }
-      // 6 states (0..5) + virtual Garden of Eden (index 6)
-      // Each state has 2 actions: a=0, a=1
-      trueEdges: [],
-      known: [], // known[s][a] boolean
-      V: [0, 0, 0, 0, 0, 0],
-      policy: [0, 0, 0, 0, 0, 0],
-      statusCase: 'explore',
-      narration: '',
+      pulse: null,
     };
 
-    function buildRmaxWorld(scenario) {
+    function buildRmaxWorld(scenario = 'explore') {
       rmaxState.scenario = scenario;
       rmaxState.agent = 0;
-      rmaxState.pulse = null;
       rmaxState.known = Array.from({ length: 6 }, () => [false, false]);
+      rmaxState.pulse = null;
 
       if (scenario === 'explore') {
-        // Modest rewards everywhere, treasure (0.95) hidden at s5 -> s5
+        // Explore All scenario: modest rewards near start, big 0.95 self-loop treasure at s5
         rmaxState.trueEdges = [
-          /* s0 */ [{ to: 1, r: 0.1 }, { to: 2, r: 0.05 }],
-          /* s1 */ [{ to: 3, r: 0.1 }, { to: 0, r: 0.0 }],
-          /* s2 */ [{ to: 4, r: 0.15 }, { to: 1, r: 0.05 }],
-          /* s3 */ [{ to: 5, r: 0.2 }, { to: 2, r: 0.0 }],
-          /* s4 */ [{ to: 5, r: 0.1 }, { to: 0, r: 0.0 }],
-          /* s5 */ [{ to: 5, r: 0.95 }, { to: 3, r: 0.1 }],
+          /* s0 */ [{ to: 1, r: 0.10 }, { to: 2, r: 0.15 }],
+          /* s1 */ [{ to: 3, r: 0.15 }, { to: 2, r: 0.05 }],
+          /* s2 */ [{ to: 4, r: 0.10 }, { to: 1, r: 0.05 }],
+          /* s3 */ [{ to: 5, r: 0.25 }, { to: 1, r: 0.10 }],
+          /* s4 */ [{ to: 5, r: 0.20 }, { to: 2, r: 0.10 }],
+          /* s5 */ [{ to: 5, r: 0.95 }, { to: 3, r: 0.10 }],
         ];
       } else {
-        // Early Exploit scenario: s0 -> s1 <-> s2 gives 0.96 immediately!
-        // Distant s4, s5 remain unknown yet agent stops exploring because known 0.96 cycle beats discounted path to Eden.
+        // Early Exploit scenario: s0 -> s1 <-> s2 gives 0.92 immediately!
+        // Distant s3, s4, s5 remain unknown yet agent stops exploring at γ=0.80 because
+        // the known 0.92 cycle beats the discounted trip to Eden. Slide γ→0.95 to watch it wake up!
         rmaxState.trueEdges = [
-          /* s0 */ [{ to: 1, r: 0.95 }, { to: 2, r: 0.2 }],
-          /* s1 */ [{ to: 2, r: 0.96 }, { to: 3, r: 0.05 }],
-          /* s2 */ [{ to: 1, r: 0.96 }, { to: 4, r: 0.05 }],
-          /* s3 */ [{ to: 5, r: 0.1 }, { to: 1, r: 0.1 }],
-          /* s4 */ [{ to: 5, r: 0.1 }, { to: 2, r: 0.1 }],
-          /* s5 */ [{ to: 5, r: 0.3 }, { to: 3, r: 0.1 }],
+          /* s0 */ [{ to: 1, r: 0.92 }, { to: 2, r: 0.20 }],
+          /* s1 */ [{ to: 2, r: 0.92 }, { to: 3, r: 0.05 }],
+          /* s2 */ [{ to: 1, r: 0.92 }, { to: 4, r: 0.05 }],
+          /* s3 */ [{ to: 5, r: 0.10 }, { to: 1, r: 0.10 }],
+          /* s4 */ [{ to: 5, r: 0.10 }, { to: 2, r: 0.10 }],
+          /* s5 */ [{ to: 5, r: 0.30 }, { to: 3, r: 0.10 }],
         ];
-        // Pre-seed s0->s1, s1->s2, s2->s1 as already discovered to spotlight Case 2 quickly, or let user discover them in 3 steps!
+        // Pre-seed s0, s1, s2 as known while s3, s4, s5 remain completely unknown (6/12 edges)
+        rmaxState.known[0] = [true, true];
+        rmaxState.known[1] = [true, true];
+        rmaxState.known[2] = [true, true];
       }
       solveOptimisticVI();
       updateRmaxBanner();
     }
 
-    // Exact Value Iteration on the optimistic R_max model
     function solveOptimisticVI() {
       const g = rmaxState.gamma;
       const Veden = rmaxState.Rmax / (1 - g);
-      let V = new Array(6).fill(Veden);
-      const pi = new Array(6).fill(0);
+      let V = Array(6).fill(Veden);
+      const policy = Array(6).fill(0);
 
-      for (let iter = 0; iter < 80; iter++) {
-        const nextV = new Array(6).fill(0);
+      for (let iter = 0; iter < 85; iter++) {
+        const nextV = Array(6).fill(0);
         for (let s = 0; s < 6; s++) {
           let bestQ = -Infinity;
           let bestA = 0;
           for (let a = 0; a < 2; a++) {
             let q;
             if (!rmaxState.known[s][a]) {
-              // Unknown transition -> straight into Garden of Eden!
               q = rmaxState.Rmax + g * Veden;
             } else {
               const e = rmaxState.trueEdges[s][a];
@@ -2091,67 +2122,76 @@
             }
           }
           nextV[s] = bestQ;
-          pi[s] = bestA;
+          policy[s] = bestA;
         }
         V = nextV;
       }
-      rmaxState.V = V;
-      rmaxState.policy = pi;
 
-      // Determine whether following pi from current agent state reaches an unknown edge
-      let cur = rmaxState.agent;
+      rmaxState.V = V;
+      rmaxState.policy = policy;
+
+      // Determine Win-Win case: trace optimal policy from current agent state
+      let curr = rmaxState.agent;
+      const seen = new Set();
       let reachesUnknown = false;
-      const visited = new Set();
-      while (!visited.has(cur)) {
-        visited.add(cur);
-        const a = pi[cur];
-        if (!rmaxState.known[cur][a]) {
+      for (let step = 0; step < 8; step++) {
+        const a = policy[curr];
+        if (!rmaxState.known[curr][a]) {
           reachesUnknown = true;
           break;
         }
-        cur = rmaxState.trueEdges[cur][a].to;
+        if (seen.has(curr)) break;
+        seen.add(curr);
+        curr = rmaxState.trueEdges[curr][a].to;
       }
       rmaxState.statusCase = reachesUnknown ? 'explore' : 'exploit';
     }
 
     function updateRmaxBanner() {
-      const knownCount = rmaxState.known.flat().filter(Boolean).length;
-      document.getElementById('rmax-known-count').textContent = `${knownCount} / 12`;
+      let knownCount = 0;
+      for (let s = 0; s < 6; s++) {
+        for (let a = 0; a < 2; a++) {
+          if (rmaxState.known[s][a]) knownCount++;
+        }
+      }
+      const countEl = document.getElementById('rmax-known-count');
       const banner = document.getElementById('rmax-banner');
       const badge = document.getElementById('rmax-badge');
       const narr = document.getElementById('rmax-narration');
+      if (countEl) countEl.textContent = `${knownCount} / 12`;
 
       if (rmaxState.statusCase === 'explore') {
-        banner.className = 'mb-3 px-4 py-2.5 rounded-xl border border-manimGold/45 bg-manimGold/10 flex flex-wrap items-center justify-between gap-2 font-sans text-xs sm:text-sm';
+        banner.className = 'mb-3 px-4 py-2.5 rounded-xl border border-manimGold/40 bg-manimGold/10 flex flex-wrap items-center justify-between gap-2 font-sans text-xs sm:text-sm';
         badge.className = 'px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-manimGold text-obsidian';
         badge.textContent = 'CASE 1: EXPLORING';
-        narr.textContent = `Optimistic π* routes s${rmaxState.agent} toward an unknown golden edge hoping for R_max = 1.0.`;
+        narr.innerHTML = 'Optimistic policy $\\pi^*$ routes toward a glowing unknown edge expecting $R_{\\max}$.';
       } else {
         banner.className = 'mb-3 px-4 py-2.5 rounded-xl border border-manimGreen/45 bg-manimGreen/10 flex flex-wrap items-center justify-between gap-2 font-sans text-xs sm:text-sm';
         badge.className = 'px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-manimGreen text-obsidian';
         badge.textContent = 'CASE 2: EXPLOITING';
-        if (knownCount < 12) {
-          narr.textContent = `Agent ignores ${12 - knownCount} distant unknown edges — its known cycle already beats their discounted R_max value!`;
-        } else {
-          narr.textContent = 'All reachable transitions learned! Agent exploits the optimal known policy forever.';
-        }
+        narr.innerHTML = knownCount < 12
+          ? 'Known cycle already beats the discounted optimistic trip to distant unknown edges! (Try sliding $\\gamma \\to 0.95$.)'
+          : 'All transitions mapped! Agent now exploits the true optimal policy $\\pi^*$ permanently.';
       }
+      renderMath(banner);
     }
 
     function stepRmaxAgent() {
       const s = rmaxState.agent;
       const a = rmaxState.policy[s];
       const wasUnknown = !rmaxState.known[s][a];
-      const edge = rmaxState.trueEdges[s][a];
-
+      rmaxState.known[s][a] = true;
+      const e = rmaxState.trueEdges[s][a];
+      rmaxState.agent = e.to;
       if (wasUnknown) {
-        rmaxState.known[s][a] = true;
-        rmaxState.pulse = { from: s, to: edge.to, r: edge.r, alpha: 1.0 };
+        rmaxState.pulse = { from: s, to: e.to, alpha: 1.0 };
       }
-      rmaxState.agent = edge.to;
       solveOptimisticVI();
       updateRmaxBanner();
     }
+
+    // Initialize R_max MDP world and known-edge table before registering the canvas
+    buildRmaxWorld('explore');
 
     const rmaxCanvasEntry = registerCanvas('canvas-rmax-graph', (ctx, w, h) => {
       drawManimBackdrop(ctx, w, h, 34);
@@ -2197,7 +2237,7 @@
       for (let s = 0; s < 6; s++) {
         for (let a = 0; a < 2; a++) {
           const isPi = rmaxState.policy[s] === a;
-          const isKnown = rmaxState.known[s][a];
+          const isKnown = Boolean(rmaxState.known[s] && rmaxState.known[s][a]);
           const p1 = nodes[s];
 
           if (!isKnown) {
@@ -2340,7 +2380,6 @@
       solveOptimisticVI();
       updateRmaxBanner();
     });
-    buildRmaxWorld('explore');
 
     // =========================================================================
     // LAB 2.2: COMBINATION LOCK TRIANGULAR LOWER BOUND O(n^2 k)
@@ -3074,12 +3113,26 @@
     }
     window.addEventListener('scroll', updateScrollNav, { passive: true });
 
-    // Initialize everything on DOM load
-    window.addEventListener('load', () => {
+    // Initialize everything reliably across both standard loads and preview iframes
+    let appStarted = false;
+    function startApp() {
+      if (appStarted) return;
+      appStarted = true;
       renderMath(document.body);
       canvasRegistry.forEach(e => e.resize());
       updateScrollNav();
       requestAnimationFrame(animate);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', startApp);
+    } else {
+      startApp();
+    }
+    window.addEventListener('load', () => {
+      renderMath(document.body);
+      canvasRegistry.forEach(e => e.resize());
+      updateScrollNav();
     });
   </script>
 </body>

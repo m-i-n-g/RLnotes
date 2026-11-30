@@ -1,857 +1,2315 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Reward Shaping in MDPs — Visual Explainer</title>
-
-  <!-- Tailwind CSS for responsive layout & utility styling -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- KaTeX for crisp Manim-grade mathematical typesetting (with graceful fallback) -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
-
-  <!-- Google Fonts: Inter (UI) + Newsreader / STIX-like Serif (Narrative & Math) + JetBrains Mono (Numbers) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            manimBg: '#0b0d14',
-            manimPanel: '#11141d',
-            manimCard: '#151925',
-            manimBorder: '#23293a',
-            manimCyan: '#58C4DD',
-            manimGold: '#F4D03F',
-            manimTeal: '#45D09E',
-            manimCoral: '#FC6255',
-            manimPurple: '#9A72AC',
-            manimText: '#ECEFF4',
-            manimMuted: '#9AA5B8',
-          },
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            serif: ['Newsreader', 'Georgia', 'Cambria Math', 'serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
-          },
-        },
-      },
-    };
-  </script>
-
+  <title>Reward Shaping in MDPs — Interactive Visual Explainer</title>
   <style>
     /* ==========================================================================
-       Manim Aesthetic System
+       3Blue1Brown / Manim Aesthetic — Zero External Dependencies
        ========================================================================== */
     :root {
-      --bg-deep: #0b0d14;
-      --bg-panel: #11141d;
+      --bg-page: #0b0e17;
+      --bg-card: #121726;
+      --bg-card-alt: #161d30;
+      --bg-canvas: #090c14;
+      --border: #232c44;
+      --border-soft: #1c2438;
       --cyan: #58C4DD;
       --gold: #F4D03F;
       --teal: #45D09E;
       --coral: #FC6255;
-      --purple: #9A72AC;
-      --text-main: #ECEFF4;
+      --lavender: #9A72AC;
+      --text: #ECEFF4;
+      --muted: #9AA6BC;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-serif: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     html, body {
-      background-color: var(--bg-deep);
-      color: var(--text-main);
       margin: 0;
       padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.55;
       overflow-x: hidden;
-      scroll-behavior: smooth;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Subtle dark ambient vignette */
     body::before {
       content: "";
       position: fixed;
       inset: 0;
       pointer-events: none;
       background:
-        radial-gradient(circle at 18% 12%, rgba(88, 196, 221, 0.06), transparent 40%),
-        radial-gradient(circle at 82% 88%, rgba(154, 114, 172, 0.06), transparent 42%);
+        radial-gradient(circle at 15% 10%, rgba(88, 196, 221, 0.07), transparent 40%),
+        radial-gradient(circle at 85% 90%, rgba(154, 114, 172, 0.07), transparent 42%);
       z-index: 0;
     }
 
-    .app-shell {
-      position: relative;
-      z-index: 1;
+    /* Sticky Top Navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 14, 23, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
     }
 
-    /* Custom Manim-styled range sliders */
-    input[type="range"].manim-slider {
+    .topbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(88, 196, 221, 0.2), rgba(154, 114, 172, 0.2));
+      border: 1px solid rgba(88, 196, 221, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 600;
+      color: #fff;
+      line-height: 1.15;
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--muted);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      color: #fff;
+      border-color: rgba(88, 196, 221, 0.5);
+    }
+
+    .tab-btn.active {
+      background: rgba(88, 196, 221, 0.16);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(88, 196, 221, 0.2);
+    }
+
+    /* Main Layout */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 24px 18px 56px;
+    }
+
+    .chapter {
+      display: none;
+    }
+
+    .chapter.active {
+      display: block;
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .chapter-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(88, 196, 221, 0.12);
+      border: 1px solid rgba(88, 196, 221, 0.35);
+      color: var(--cyan);
+      margin-bottom: 10px;
+    }
+
+    h1.ch-title {
+      font-family: var(--font-serif);
+      font-size: clamp(26px, 4vw, 36px);
+      font-weight: 600;
+      margin: 0 0 10px;
+      color: #fff;
+      letter-spacing: -0.01em;
+    }
+
+    p.ch-intro {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      color: #c2ccde;
+      max-width: 880px;
+      margin: 0 0 22px;
+    }
+
+    /* Cards & Panels */
+    .card {
+      background: linear-gradient(180deg, rgba(18, 23, 38, 0.96), rgba(14, 18, 30, 0.98));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      margin: 0;
+    }
+
+    .card-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 2px 0 0;
+    }
+
+    /* Bulletproof Canvas Wells */
+    .canvas-well {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      overflow: hidden;
+      width: 100%;
+    }
+
+    .canvas-well canvas {
+      display: block;
+      width: 100%;
+    }
+
+    /* Math Typography (Pure HTML/CSS) */
+    .math {
+      font-family: var(--font-serif);
+      font-size: 1.06em;
+      white-space: nowrap;
+    }
+
+    .math-block {
+      font-family: var(--font-serif);
+      font-size: clamp(16px, 2.2vw, 21px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+
+    .math i, .math-block i { font-style: italic; }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.1;
+      font-size: 0.92em;
+    }
+
+    .frac .num {
+      padding: 0 4px 2px;
+      border-bottom: 1.5px solid currentColor;
+    }
+
+    .frac .den {
+      padding: 2px 4px 0;
+    }
+
+    .c-cyan { color: var(--cyan); }
+    .c-gold { color: var(--gold); }
+    .c-teal { color: var(--teal); }
+    .c-coral { color: var(--coral); }
+    .c-lav { color: var(--lavender); }
+    .c-muted { color: var(--muted); }
+    .mono { font-family: var(--font-mono); }
+
+    /* Status Pills */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .pill-teal {
+      background: rgba(69, 208, 158, 0.14);
+      border-color: rgba(69, 208, 158, 0.45);
+      color: var(--teal);
+    }
+
+    .pill-coral {
+      background: rgba(252, 98, 85, 0.16);
+      border-color: rgba(252, 98, 85, 0.55);
+      color: var(--coral);
+    }
+
+    .pill-gold {
+      background: rgba(244, 208, 63, 0.14);
+      border-color: rgba(244, 208, 63, 0.45);
+      color: var(--gold);
+    }
+
+    .pulse {
+      animation: pulseGlow 1.5s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(252, 98, 85, 0.45); }
+      50% { box-shadow: 0 0 16px 3px rgba(252, 98, 85, 0.45); }
+    }
+
+    /* Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 860px) {
+      .grid-2, .grid-3, .grid-4 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Controls & Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #192136;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      background: #222c47;
+      border-color: rgba(88, 196, 221, 0.5);
+    }
+
+    .btn-primary {
+      background: rgba(88, 196, 221, 0.18);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .btn-primary:hover {
+      background: rgba(88, 196, 221, 0.28);
+    }
+
+    .btn-gold {
+      background: rgba(244, 208, 63, 0.15);
+      border-color: rgba(244, 208, 63, 0.5);
+      color: var(--gold);
+    }
+
+    .btn-coral {
+      background: rgba(252, 98, 85, 0.15);
+      border-color: rgba(252, 98, 85, 0.5);
+      color: var(--coral);
+    }
+
+    .btn-teal {
+      background: rgba(69, 208, 158, 0.15);
+      border-color: rgba(69, 208, 158, 0.5);
+      color: var(--teal);
+    }
+
+    .mode-card {
+      text-align: left;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .mode-card:hover {
+      border-color: rgba(88, 196, 221, 0.5);
+    }
+
+    .mode-card.active {
+      background: rgba(88, 196, 221, 0.12);
+      border-color: var(--cyan);
+      box-shadow: 0 0 16px rgba(88, 196, 221, 0.15);
+    }
+
+    .mode-card.active-coral {
+      background: rgba(252, 98, 85, 0.13);
+      border-color: var(--coral);
+    }
+
+    .mode-card.active-teal {
+      background: rgba(69, 208, 158, 0.13);
+      border-color: var(--teal);
+    }
+
+    .mode-card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-card-desc {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Sliders */
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-soft);
+    }
+
+    input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
       height: 6px;
-      background: #1f2638;
+      background: #202940;
       border-radius: 999px;
       outline: none;
       cursor: pointer;
-      transition: background 0.2s;
     }
-    input[type="range"].manim-slider::-webkit-slider-thumb {
+
+    input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: var(--slider-accent, #58C4DD);
-      border: 2px solid #0b0d14;
-      box-shadow: 0 0 12px var(--slider-glow, rgba(88, 196, 221, 0.55));
+      background: var(--thumb-color, var(--cyan));
+      border: 2px solid #0b0e17;
+      box-shadow: 0 0 10px rgba(88, 196, 221, 0.5);
+    }
+
+    /* Toggle Switch */
+    .switch-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
       cursor: pointer;
-      transition: transform 0.15s ease;
-    }
-    input[type="range"].manim-slider::-webkit-slider-thumb:hover {
-      transform: scale(1.16);
-    }
-    input[type="range"].manim-slider::-moz-range-thumb {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: var(--slider-accent, #58C4DD);
-      border: 2px solid #0b0d14;
-      box-shadow: 0 0 12px var(--slider-glow, rgba(88, 196, 221, 0.55));
-      cursor: pointer;
+      user-select: none;
     }
 
-    /* Glassy dark cards with crisp Manim hairlines */
-    .manim-card {
-      background: linear-gradient(180deg, rgba(21, 25, 37, 0.92) 0%, rgba(15, 18, 28, 0.96) 100%);
-      border: 1px solid #23293a;
-      border-radius: 16px;
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
-    }
-
-    /* Canvas framing */
-    .canvas-stage {
-      background-color: #0d1018;
-      border: 1px solid #22293b;
-      border-radius: 14px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .canvas-stage canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    /* Narrative insight quote block */
-    .insight-note {
-      border-left: 3px solid #58C4DD;
-      background: linear-gradient(90deg, rgba(88, 196, 221, 0.08), rgba(88, 196, 221, 0.01));
-    }
-
-    .insight-note.gold {
-      border-left-color: #F4D03F;
-      background: linear-gradient(90deg, rgba(244, 208, 63, 0.09), rgba(244, 208, 63, 0.01));
-    }
-
-    .insight-note.coral {
-      border-left-color: #FC6255;
-      background: linear-gradient(90deg, rgba(252, 98, 85, 0.11), rgba(252, 98, 85, 0.01));
-    }
-
-    .insight-note.teal {
-      border-left-color: #45D09E;
-      background: linear-gradient(90deg, rgba(69, 208, 158, 0.09), rgba(69, 208, 158, 0.01));
-    }
-
-    /* Chapter fade-in animation */
-    .chapter-panel {
-      display: none;
-      animation: fadeSlideIn 0.35s ease-out;
-    }
-    .chapter-panel.active {
-      display: block;
-    }
-
-    @keyframes fadeSlideIn {
-      from {
-        opacity: 0;
-        transform: translateY(8px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    /* Subtle pulse for alerts */
-    @keyframes pulseGlowCoral {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(252, 98, 85, 0.45); }
-      50% { box-shadow: 0 0 18px 2px rgba(252, 98, 85, 0.45); }
-    }
-    .pulse-coral {
-      animation: pulseGlowCoral 1.8s infinite;
-    }
-
-    /* KaTeX dark mode fine-tuning */
-    .katex {
-      font-size: 1.08em;
-      color: #ECEFF4;
-    }
-    .katex-display {
-      margin: 0.45em 0 !important;
-      overflow-x: auto;
-      overflow-y: hidden;
-      padding: 4px 0;
-    }
-
-    /* Custom subtle scrollbar */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0b0d14;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #252c3f;
+    .switch-track {
+      width: 46px;
+      height: 26px;
       border-radius: 999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #36415c;
+      background: #25304a;
+      padding: 3px;
+      transition: background 0.2s;
+      flex-shrink: 0;
     }
 
-    /* Toggle switch */
-    .toggle-track {
-      transition: background-color 0.25s ease;
+    .switch-track.on {
+      background: var(--coral);
     }
-    .toggle-thumb {
-      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    .switch-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s;
+    }
+
+    .switch-track.on .switch-thumb {
+      transform: translateX(20px);
+    }
+
+    /* Narrative Insight Callout */
+    .insight {
+      border-left: 3px solid var(--cyan);
+      background: linear-gradient(90deg, rgba(88, 196, 221, 0.1), rgba(88, 196, 221, 0.01));
+      padding: 14px 16px;
+      border-radius: 0 12px 12px 0;
+      font-family: var(--font-serif);
+      font-size: 16.5px;
+      color: #dfe6f2;
+      margin-bottom: 18px;
+    }
+
+    .insight.gold {
+      border-left-color: var(--gold);
+      background: linear-gradient(90deg, rgba(244, 208, 63, 0.1), rgba(244, 208, 63, 0.01));
+    }
+
+    .insight.coral {
+      border-left-color: var(--coral);
+      background: linear-gradient(90deg, rgba(252, 98, 85, 0.12), rgba(252, 98, 85, 0.01));
+    }
+
+    .insight.teal {
+      border-left-color: var(--teal);
+      background: linear-gradient(90deg, rgba(69, 208, 158, 0.1), rgba(69, 208, 158, 0.01));
+    }
+
+    .insight-tag {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-right: 8px;
+      color: var(--cyan);
+    }
+
+    /* Chapter Footer Navigation */
+    .ch-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-soft);
+    }
+
+    /* Inspector Strip */
+    .inspector-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 13px;
     }
   </style>
 </head>
-<body class="font-sans text-manimText selection:bg-manimCyan/30 selection:text-white">
+<body>
 
-  <div class="app-shell min-h-screen flex flex-col lg:flex-row">
+  <!-- ======================================================================
+       STICKY TOP NAVIGATION
+       ====================================================================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9.5" stroke="#58C4DD" stroke-width="1.8" />
+            <circle cx="12" cy="12" r="5" stroke="#F4D03F" stroke-width="1.5" stroke-dasharray="3 2" />
+            <circle cx="12" cy="12" r="2.2" fill="#45D09E" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-sub">OMSCS CS7642 • Week 12</div>
+          <div class="brand-title">Reward Shaping in MDPs</div>
+        </div>
+      </div>
 
-    <!-- ======================================================================
-         LEFT SIDEBAR NAVIGATION (Desktop)
-         ====================================================================== -->
-    <aside class="hidden lg:flex lg:flex-col lg:w-72 xl:w-80 shrink-0 bg-manimPanel/95 border-r border-manimBorder sticky top-0 h-screen p-6 justify-between">
-      <div>
-        <!-- Brand / Course Header -->
-        <div class="flex items-center gap-3 mb-6">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-manimCyan/25 to-manimPurple/25 border border-manimCyan/40 flex items-center justify-center shrink-0">
-            <!-- Mini stylized iris/vector icon -->
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="12" cy="12" r="9.5" stroke="#58C4DD" stroke-width="1.6" />
-              <circle cx="12" cy="12" r="5" stroke="#F4D03F" stroke-width="1.5" stroke-dasharray="3 2" />
-              <circle cx="12" cy="12" r="2.2" fill="#45D09E" />
-            </svg>
+      <nav class="tab-bar" aria-label="Chapters">
+        <button class="tab-btn active" data-tab="1">1. Scale &amp; Shift</button>
+        <button class="tab-btn" data-tab="2">2. Soccer Trap</button>
+        <button class="tab-btn" data-tab="3">3. Telescoping Sum</button>
+        <button class="tab-btn" data-tab="4">4. Wiewiora Q-Init</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ====================================================================
+         CHAPTER 1: SCALING & SHIFTING
+         ==================================================================== -->
+    <section id="chapter-1" class="chapter active">
+      <div class="chapter-badge">Chapter 01 • Linear Transformations</div>
+      <h1 class="ch-title">Refactoring the Reward Function</h1>
+      <p class="ch-intro">
+        Think of an MDP's reward function <span class="math c-cyan"><i>R</i>(<i>s</i>, <i>a</i>)</span> as a programming language for guiding an agent.
+        Before we add clever hints, let's test the two simplest ways to transform rewards—multiplying by a scalar <span class="math c-gold"><i>c</i></span> and adding a constant <span class="math c-teal"><i>b</i></span>—and see exactly when the optimal policy <span class="math c-gold">&pi;*(<i>s</i>) = argmax<sub><i>a</i></sub> <i>Q</i>*(<i>s</i>, <i>a</i>)</span> stays intact.
+      </p>
+
+      <!-- Master Equation -->
+      <div class="card">
+        <div class="math-block">
+          <span class="c-cyan"><i>R</i>&prime;(<i>s</i>, <i>a</i>)</span>
+          <span>=</span>
+          <span class="c-gold"><i>c</i></span><span class="c-cyan"><i>R</i>(<i>s</i>, <i>a</i>)</span>
+          <span>+</span>
+          <span class="c-teal"><i>b</i></span>
+          <span class="c-muted" style="margin: 0 10px;">&rArr;</span>
+          <span class="c-cyan"><i>Q</i>&prime;(<i>s</i>, <i>a</i>)</span>
+          <span>=</span>
+          <span class="c-gold"><i>c</i></span><span class="c-cyan"><i>Q</i>(<i>s</i>, <i>a</i>)</span>
+          <span>+</span>
+          <span class="frac"><span class="num c-teal"><i>b</i></span><span class="den">1 &minus; <span class="c-lav">&gamma;</span></span></span>
+        </div>
+      </div>
+
+      <!-- Canvas 1A: Action-Value Landscape -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Action-Value Landscape in State <span class="math c-cyan"><i>s</i></span></h2>
+            <p class="card-sub">Base Q-values: [2.2, 4.5, 1.4, 3.1]. Winning action is highlighted in glowing Gold.</p>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px;">
+            <div class="mono" style="font-size:12.5px; color:var(--muted);">
+              Base winner: <strong class="c-gold">a<sub>2</sub></strong> &nbsp;|&nbsp;
+              Current winner: <strong id="ch1-winner" class="c-gold">a<sub>2</sub></strong>
+            </div>
+            <div id="ch1-pill" class="pill pill-teal">Policy Preserved &#10003;</div>
+          </div>
+        </div>
+
+        <div class="canvas-well">
+          <canvas id="canvas-1a" width="800" height="340" style="width:100%; height:340px;"></canvas>
+        </div>
+      </div>
+
+      <!-- Sliders & Presets -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Interactive Parameters</h3>
+          <div class="btn-row">
+            <button class="btn" id="ch1-btn-reset">Reset</button>
+            <button class="btn btn-gold" id="ch1-btn-scale2">Scale &times;2</button>
+            <button class="btn btn-coral" id="ch1-btn-flip">Flip Sign (c = &minus;1)</button>
+            <button class="btn btn-teal" id="ch1-btn-shift2">Shift +2</button>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Multiplier <span class="math c-gold"><i>c</i></span></span>
+              <span class="slider-val c-gold" id="ch1-val-c">1.0</span>
+            </div>
+            <input id="ch1-c" type="range" min="-2.0" max="3.0" step="0.1" value="1.0" style="--thumb-color: var(--gold);" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Additive Shift <span class="math c-teal"><i>b</i></span></span>
+              <span class="slider-val c-teal" id="ch1-val-b">0.0</span>
+            </div>
+            <input id="ch1-b" type="range" min="-4.0" max="4.0" step="0.2" value="0.0" style="--thumb-color: var(--teal);" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Discount <span class="math c-lav">&gamma;</span></span>
+              <span class="slider-val c-lav" id="ch1-val-g">0.70</span>
+            </div>
+            <input id="ch1-g" type="range" min="0.0" max="0.90" step="0.05" value="0.70" style="--thumb-color: var(--lavender);" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas 1B: Geometric Series Visualizer -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Why Does Shifting by <span class="math c-teal"><i>b</i></span> Lift Q-Values by <span class="math c-teal"><i>b</i> / (1 &minus; &gamma;)</span>?</h2>
+            <p class="card-sub">Every future timestep collects <span class="mono c-teal">+b</span>, discounted by <span class="mono c-lav">&gamma;<sup>t</sup></span>. Watch the running sum converge to the dashed asymptote.</p>
+          </div>
+          <div class="mono" style="font-size:13px; color:var(--teal);">
+            Asymptote: <strong id="ch1-asymp">0.00</strong>
+          </div>
+        </div>
+
+        <div class="canvas-well">
+          <canvas id="canvas-1b" width="800" height="220" style="width:100%; height:220px;"></canvas>
+        </div>
+      </div>
+
+      <div class="insight" id="ch1-insight">
+        <span class="insight-tag">Intuition</span>
+        Multiplying by any positive scalar <span class="math c-gold"><i>c</i> &gt; 0</span> stretches every bar proportionally, and adding a constant <span class="math c-teal"><i>b</i></span> puts every action on the exact same elevator of height <span class="math c-teal"><i>b</i>/(1&minus;&gamma;)</span>. Only when <span class="math c-coral"><i>c</i> &le; 0</span> does the ranking collapse or invert!
+      </div>
+
+      <div class="ch-footer">
+        <span class="c-muted" style="font-size:13px;">Chapter 1 of 4</span>
+        <button class="btn btn-primary" data-goto="2">Next: Chapter 2 — The Soccer Farming Trap &rarr;</button>
+      </div>
+    </section>
+
+
+    <!-- ====================================================================
+         CHAPTER 2: THE SOCCER FIELD & THE FARMING TRAP
+         ==================================================================== -->
+    <section id="chapter-2" class="chapter">
+      <div class="chapter-badge">Chapter 02 • Reward Shaping &amp; Suboptimal Loops</div>
+      <h1 class="ch-title">The Soccer Field &amp; The "Farming" Trap</h1>
+      <p class="ch-intro">
+        In a sparse world—like soccer where you only earn <span class="mono c-gold">+100</span> for scoring—random exploration may never find the goal.
+        Switch between the three reward schemes below to see why naive hints create a runaway farming loophole, and how potential-based shaping shuts it down.
+      </p>
+
+      <!-- Mode Selector -->
+      <div class="grid-3" style="margin-bottom:18px;">
+        <button class="mode-card" data-soccer="sparse" id="soccer-mode-sparse">
+          <div class="mode-card-title">
+            <span>1. Sparse Reward</span>
+            <span class="mono c-muted" style="font-size:11px;">+100 Goal only</span>
+          </div>
+          <div class="mode-card-desc">No intermediate hints. Agent explores stochastically; reward stays flat at 0.</div>
+        </button>
+
+        <button class="mode-card active-coral" data-soccer="naive" id="soccer-mode-naive">
+          <div class="mode-card-title">
+            <span>2. Naive Shaping</span>
+            <span class="mono c-coral" style="font-size:11px;">+10 Near/Touch</span>
+          </div>
+          <div class="mode-card-desc">Agent locks into an oscillating loop next to the ball to farm +10 forever!</div>
+        </button>
+
+        <button class="mode-card" data-soccer="potential" id="soccer-mode-potential">
+          <div class="mode-card-title">
+            <span>3. Potential-Based</span>
+            <span class="mono c-teal" style="font-size:11px;">&gamma;&Psi;(s&prime;) &minus; &Psi;(s)</span>
+          </div>
+          <div class="mode-card-desc">Change-in-state bonus. Backing off forfeits the bonus, so it drives to goal.</div>
+        </button>
+      </div>
+
+      <!-- Canvas 2A: Soccer Pitch -->
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+            <h2 class="card-title">Interactive Soccer Pitch</h2>
+            <span id="soccer-loop-pill" class="pill pill-coral pulse">Suboptimal Positive Loop!</span>
+            <span id="soccer-goal-pill" class="pill pill-gold" style="display:none;">GOAL SCORED! +100</span>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="soccer-play">Pause</button>
+            <button class="btn" id="soccer-reset">Reset Pitch</button>
+          </div>
+        </div>
+
+        <div class="canvas-well">
+          <canvas id="canvas-2a" width="800" height="340" style="width:100%; height:340px;"></canvas>
+        </div>
+
+        <div class="inspector-bar" style="margin-top:12px;">
+          <div>Step: <strong id="soccer-step" class="c-cyan">0</strong></div>
+          <div>Last Step Delta: <strong id="soccer-delta" class="c-teal">0.00</strong></div>
+          <div>Cumulative Reward: <strong id="soccer-cum" class="c-gold">0.00</strong></div>
+        </div>
+      </div>
+
+      <!-- Canvas 2B: Cumulative Reward Chart -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Live Cumulative Reward Over Time</h2>
+            <p class="card-sub">Compare how Naive Shaping skyrockets from farming while Potential Shaping climbs cleanly to the +100 goal.</p>
+          </div>
+        </div>
+        <div class="canvas-well">
+          <canvas id="canvas-2b" width="800" height="180" style="width:100%; height:180px;"></canvas>
+        </div>
+      </div>
+
+      <div class="insight coral" id="soccer-insight">
+        <span class="insight-tag" style="color:var(--coral);">The Trap</span>
+        With naive shaping, the agent discovers that tapping and orbiting the ball earns +10 every few steps—quickly exceeding the +100 goal reward without ever finishing the episode!
+      </div>
+
+      <div class="ch-footer">
+        <button class="btn" data-goto="1">&larr; Chapter 1: Scale &amp; Shift</button>
+        <button class="btn btn-primary" data-goto="3">Next: Chapter 3 — The Telescoping Sum &rarr;</button>
+      </div>
+    </section>
+
+
+    <!-- ====================================================================
+         CHAPTER 3: THE TELESCOPING SUM PROOF
+         ==================================================================== -->
+    <section id="chapter-3" class="chapter">
+      <div class="chapter-badge">Chapter 03 • Ng, Harada &amp; Russell (1999)</div>
+      <h1 class="ch-title">The Telescoping Sum: Why &pi;* Never Changes</h1>
+      <p class="ch-intro">
+        Why does subtracting <span class="math c-teal">&Psi;(<i>s</i>)</span> and adding <span class="math c-lav">&gamma;</span><span class="math c-teal">&Psi;(<i>s</i>&prime;)</span> guarantee the optimal policy is untouched—and why is that factor of <span class="math c-lav">&gamma;</span> non-negotiable? Step through the proof below.
+      </p>
+
+      <!-- Master Equation + Omit Gamma Switch -->
+      <div class="card">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px;">
+          <div class="math-block" style="flex:1; min-width:280px;" id="ch3-eq-box">
+            <span class="c-cyan"><i>R</i>&prime;(<i>s</i>, <i>a</i>, <i>s</i>&prime;)</span>
+            <span>=</span>
+            <span class="c-cyan"><i>R</i>(<i>s</i>, <i>a</i>)</span>
+            <span>&minus;</span>
+            <span class="c-teal">&Psi;(<i>s</i>)</span>
+            <span>+</span>
+            <span class="c-lav">&gamma;</span><span class="c-teal">&Psi;(<i>s</i>&prime;)</span>
+            <span class="c-muted" style="margin:0 8px;">&rArr;</span>
+            <span class="c-cyan"><i>Q</i>&prime;(<i>s</i>, <i>a</i>)</span>
+            <span>=</span>
+            <span class="c-cyan"><i>Q</i>(<i>s</i>, <i>a</i>)</span>
+            <span>&minus;</span>
+            <span class="c-teal">&Psi;(<i>s</i>)</span>
+          </div>
+
+          <div class="switch-wrap" id="ch3-gamma-toggle" role="switch" aria-checked="false" tabindex="0">
+            <div>
+              <div style="font-size:13px; font-weight:700; color:#fff;">Omit &gamma; on &Psi;(s&prime;)?</div>
+              <div id="ch3-toggle-sub" class="mono c-teal" style="font-size:11px;">Valid: &minus;&Psi;(s) + &gamma;&Psi;(s&prime;)</div>
+            </div>
+            <div class="switch-track" id="ch3-switch-track">
+              <div class="switch-thumb"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas 3A: Animated Trajectory & Cancellation Proof -->
+      <div class="card">
+        <div class="card-header">
+          <div class="btn-row">
+            <button class="btn btn-primary" id="ch3-play">Play Proof</button>
+            <button class="btn" id="ch3-step">Step Forward &rarr;</button>
+            <button class="btn" id="ch3-reset">Reset</button>
+          </div>
+          <div class="mono" style="font-size:12.5px; color:var(--muted);">
+            Stage: <strong id="ch3-stage-label" class="c-cyan">1 / 4</strong>
+          </div>
+        </div>
+
+        <div class="canvas-well">
+          <canvas id="canvas-3a" width="800" height="360" style="width:100%; height:360px;"></canvas>
+        </div>
+      </div>
+
+      <div class="insight teal" id="ch3-insight">
+        <span class="insight-tag" style="color:var(--teal);">Stage 1</span>
+        Expand the discounted shaping bonuses along any trajectory <span class="math"><i>s</i><sub>0</sub> &rarr; <i>s</i><sub>1</sub> &rarr; <i>s</i><sub>2</sub> &rarr; <i>s</i><sub>3</sub> &rarr; &hellip;</span>. Every transition contributes <span class="math c-lav">&gamma;<sup><i>t</i></sup>(&minus;&Psi;(<i>s<sub>t</sub></i>) + &gamma;&Psi;(<i>s</i><sub><i>t</i>+1</sub>))</span>.
+      </div>
+
+      <div class="ch-footer">
+        <button class="btn" data-goto="2">&larr; Chapter 2: Soccer Trap</button>
+        <button class="btn btn-primary" data-goto="4">Next: Chapter 4 — Wiewiora Equivalence &rarr;</button>
+      </div>
+    </section>
+
+
+    <!-- ====================================================================
+         CHAPTER 4: WIEWIORA EQUIVALENCE (POTENTIALS = Q-INITIALIZATION)
+         ==================================================================== -->
+    <section id="chapter-4" class="chapter">
+      <div class="chapter-badge">Chapter 04 • Wiewiora (2003) Theorem</div>
+      <h1 class="ch-title">The Big Twist: Potentials = Q-Table Initialization</h1>
+      <p class="ch-intro">
+        Eric Wiewiora proved that Q-learning with potential-based shaping starting at <span class="math"><i>Q</i><sub>0</sub>(<i>s</i>, <i>a</i>) = 0</span> chooses the <strong>exact same action at every single step</strong> as unshaped Q-learning initialized at <span class="math c-gold"><i>Q</i><sub>0</sub>(<i>s</i>, <i>a</i>) = &Psi;(<i>s</i>)</span>.
+      </p>
+
+      <!-- Preset Selector -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Choose Potential Function <span class="math c-teal">&Psi;(<i>s</i>)</span></h3>
+          <span class="mono c-muted" style="font-size:12px;">4&times;4 Grid • Goal +10 • Step &minus;0.1 • &alpha;=0.25 • &gamma;=0.90 • &epsilon;=0.20</span>
+        </div>
+        <div class="grid-4">
+          <button class="mode-card active" data-preset="manhattan">
+            <div class="mode-card-title">1. Manhattan Distance</div>
+            <div class="mode-card-desc">Higher potential closer to goal</div>
+          </button>
+          <button class="mode-card" data-preset="perfect">
+            <div class="mode-card-title">2. Perfect &Psi; = max Q*</div>
+            <div class="mode-card-desc">Optimal Q&prime; &approx; 0, suboptimal &lt; 0</div>
+          </button>
+          <button class="mode-card" data-preset="optimistic">
+            <div class="mode-card-title">3. Optimistic Init</div>
+            <div class="mode-card-desc">Uniform +12 drives exploration</div>
+          </button>
+          <button class="mode-card" data-preset="random">
+            <div class="mode-card-title">4. Random State &Psi;(s)</div>
+            <div class="mode-card-desc">Random init = random potential!</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Controls + Live Match Badge -->
+      <div class="card">
+        <div class="card-header" style="margin-bottom:12px;">
+          <div class="btn-row">
+            <button class="btn btn-primary" id="w-step1">Step 1</button>
+            <button class="btn" id="w-ep1">Run 1 Episode</button>
+            <button class="btn" id="w-ep25">Run 25 Episodes</button>
+            <button class="btn btn-gold" id="w-auto">Auto-Play</button>
+            <button class="btn" id="w-reset">Reset</button>
+          </div>
+          <div id="w-match-pill" class="pill pill-teal">Actions Matched: 0 / 0 (100%) &#10003;</div>
+        </div>
+
+        <!-- Dual Synchronized 4x4 Gridworld Canvases -->
+        <div class="grid-2">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;">
+              <strong class="c-cyan" style="font-size:14px;">Left: Shaped Q-Learning</strong>
+              <span class="mono c-muted" style="font-size:11.5px;">Q<sub>0</sub>=0, r&prime;=r&minus;&Psi;(s)+&gamma;&Psi;(s&prime;)</span>
+            </div>
+            <div class="canvas-well">
+              <canvas id="canvas-4a" width="420" height="320" style="width:100%; height:320px;"></canvas>
+            </div>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;">
+              <strong class="c-gold" style="font-size:14px;">Right: Initialized Q-Learning</strong>
+              <span class="mono c-muted" style="font-size:11.5px;">Q<sub>0</sub>=&Psi;(s), raw reward r</span>
+            </div>
+            <div class="canvas-well">
+              <canvas id="canvas-4b" width="420" height="320" style="width:100%; height:320px;"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Proof Inspector Bar -->
+        <div class="inspector-bar" style="margin-top:14px;">
+          <div>
+            Last <span class="c-muted">(s,a)</span>: <strong id="w-last-sa" class="c-cyan">—</strong>
           </div>
           <div>
-            <div class="text-[11px] uppercase tracking-[0.18em] text-manimCyan font-semibold">OMSCS CS7642 • Week 12</div>
-            <h1 class="font-serif text-lg font-semibold leading-tight text-white">Reward Shaping</h1>
-          </div>
-        </div>
-
-        <!-- Progress bar -->
-        <div class="mb-6">
-          <div class="flex items-center justify-between text-xs text-manimMuted mb-1.5">
-            <span>Course Progress</span>
-            <span id="sidebar-progress-label" class="font-mono text-manimCyan">1 / 4</span>
-          </div>
-          <div class="w-full h-1.5 bg-[#1b2030] rounded-full overflow-hidden">
-            <div id="sidebar-progress-bar" class="h-full bg-gradient-to-r from-manimCyan via-manimTeal to-manimGold rounded-full transition-all duration-500" style="width: 25%"></div>
-          </div>
-        </div>
-
-        <!-- Chapter List -->
-        <nav class="space-y-2" aria-label="Chapters">
-          <button data-chapter="1" class="nav-btn w-full text-left p-3.5 rounded-xl border transition-all duration-200 flex items-start gap-3">
-            <span class="chapter-num w-6 h-6 rounded-lg text-xs font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">01</span>
-            <div>
-              <div class="text-sm font-semibold leading-snug">Scaling &amp; Shifting</div>
-              <div class="text-xs text-manimMuted mt-0.5">Linear policy-preserving transforms</div>
-            </div>
-          </button>
-
-          <button data-chapter="2" class="nav-btn w-full text-left p-3.5 rounded-xl border transition-all duration-200 flex items-start gap-3">
-            <span class="chapter-num w-6 h-6 rounded-lg text-xs font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">02</span>
-            <div>
-              <div class="text-sm font-semibold leading-snug">The Soccer Farming Trap</div>
-              <div class="text-xs text-manimMuted mt-0.5">Sparse vs. Naive vs. Potential hints</div>
-            </div>
-          </button>
-
-          <button data-chapter="3" class="nav-btn w-full text-left p-3.5 rounded-xl border transition-all duration-200 flex items-start gap-3">
-            <span class="chapter-num w-6 h-6 rounded-lg text-xs font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">03</span>
-            <div>
-              <div class="text-sm font-semibold leading-snug">The Telescoping Sum</div>
-              <div class="text-xs text-manimMuted mt-0.5">Why &gamma;&Psi;(s&prime;) cancels cleanly</div>
-            </div>
-          </button>
-
-          <button data-chapter="4" class="nav-btn w-full text-left p-3.5 rounded-xl border transition-all duration-200 flex items-start gap-3">
-            <span class="chapter-num w-6 h-6 rounded-lg text-xs font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">04</span>
-            <div>
-              <div class="text-sm font-semibold leading-snug">Wiewiora Equivalence</div>
-              <div class="text-xs text-manimMuted mt-0.5">Potentials = Q-table initialization</div>
-            </div>
-          </button>
-        </nav>
-      </div>
-
-      <!-- Footer Legend -->
-      <div class="pt-5 border-t border-manimBorder/80">
-        <div class="text-[11px] uppercase tracking-wider text-manimMuted mb-2.5 font-semibold">Color-Coded Math Legend</div>
-        <div class="grid grid-cols-2 gap-y-2 gap-x-2 text-xs">
-          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-manimCyan"></span><span>Reward / Q</span></div>
-          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-manimGold"></span><span>Optimal &pi;*</span></div>
-          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-manimTeal"></span><span>Potential &Psi;</span></div>
-          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-manimPurple"></span><span>Discount &gamma;</span></div>
-          <div class="flex items-center gap-2 col-span-2"><span class="w-2.5 h-2.5 rounded-full bg-manimCoral"></span><span>Policy Flip / Loop Trap</span></div>
-        </div>
-      </div>
-    </aside>
-
-    <!-- ======================================================================
-         MOBILE / TABLET TOP BAR
-         ====================================================================== -->
-    <header class="lg:hidden sticky top-0 z-30 bg-manimPanel/95 backdrop-blur-md border-b border-manimBorder px-4 py-3">
-      <div class="flex items-center justify-between gap-3 mb-2.5">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-manimCyan/15 border border-manimCyan/40 flex items-center justify-center shrink-0">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="9.5" stroke="#58C4DD" stroke-width="1.8" />
-              <circle cx="12" cy="12" r="4.5" stroke="#F4D03F" stroke-width="1.5" />
-              <circle cx="12" cy="12" r="2" fill="#45D09E" />
-            </svg>
+            <span class="c-cyan">Q<sub>shaped</sub></span>(<span id="w-qs">0.0000</span>)
+            + <span class="c-teal">&Psi;(s)</span>(<span id="w-psi">0.0000</span>)
+            = <strong id="w-sum" class="c-teal">0.0000</strong>
+            &nbsp;&equiv;&nbsp;
+            <span class="c-gold">Q<sub>init</sub></span>(<strong id="w-qi" class="c-gold">0.0000</strong>)
           </div>
           <div>
-            <div class="text-[10px] uppercase tracking-[0.16em] text-manimCyan font-semibold">OMSCS RL • Week 12</div>
-            <div class="font-serif text-base font-semibold leading-none text-white">Reward Shaping</div>
+            Ep: <strong id="w-ep" class="c-gold">0</strong> | Steps: <strong id="w-steps" class="c-cyan">0</strong>
           </div>
         </div>
-        <span id="mobile-progress-label" class="font-mono text-xs text-manimCyan bg-manimCyan/10 border border-manimCyan/30 px-2.5 py-1 rounded-full">Ch 1 / 4</span>
       </div>
 
-      <!-- Mobile Chapter Pills -->
-      <div class="grid grid-cols-4 gap-1.5">
-        <button data-chapter="1" class="nav-btn-mobile py-2 px-1.5 rounded-lg text-xs font-medium text-center border transition-all">1. Scale</button>
-        <button data-chapter="2" class="nav-btn-mobile py-2 px-1.5 rounded-lg text-xs font-medium text-center border transition-all">2. Soccer</button>
-        <button data-chapter="3" class="nav-btn-mobile py-2 px-1.5 rounded-lg text-xs font-medium text-center border transition-all">3. Proof</button>
-        <button data-chapter="4" class="nav-btn-mobile py-2 px-1.5 rounded-lg text-xs font-medium text-center border transition-all">4. Q-Init</button>
+      <div class="insight gold" id="w-insight">
+        <span class="insight-tag" style="color:var(--gold);">Takeaway</span>
+        Because <span class="math"><i>Q</i><sub>shaped</sub>(<i>s</i>,<i>a</i>) + &Psi;(<i>s</i>) = <i>Q</i><sub>init</sub>(<i>s</i>,<i>a</i>)</span> holds identically at every update, both agents pick the exact same action at every step. In practice, injecting domain knowledge via smart Q-initialization (like optimistic initialization) gives the exact same speedup as potential-based shaping!
       </div>
-      <div class="w-full h-1 bg-[#1b2030] rounded-full overflow-hidden mt-2.5">
-        <div id="mobile-progress-bar" class="h-full bg-gradient-to-r from-manimCyan via-manimTeal to-manimGold transition-all duration-500" style="width: 25%"></div>
+
+      <div class="ch-footer">
+        <button class="btn" data-goto="3">&larr; Chapter 3: Telescoping Sum</button>
+        <button class="btn btn-primary" data-goto="1">Back to Chapter 1 &uarr;</button>
       </div>
-    </header>
+    </section>
 
-    <!-- ======================================================================
-         MAIN CONTENT STAGE
-         ====================================================================== -->
-    <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-10 py-6 lg:py-9 max-w-[1340px] mx-auto w-full">
+  </main>
 
-      <!-- ====================================================================
-           CHAPTER 1: POLICY-PRESERVING TRANSFORMATIONS (SCALING & SHIFTING)
-           ==================================================================== -->
-      <section id="chapter-1" class="chapter-panel active space-y-6">
-        <!-- Chapter Header -->
-        <div class="space-y-3">
-          <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-manimCyan bg-manimCyan/10 border border-manimCyan/25 px-3 py-1 rounded-full">
-            <span>Chapter 01</span>
-            <span class="opacity-40">•</span>
-            <span>Linear Reward Transformations</span>
-          </div>
-          <h2 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-white">
-            Refactoring the Reward Function
-          </h2>
-          <p class="font-serif text-lg sm:text-xl text-manimMuted leading-relaxed max-w-4xl">
-            Think of an MDP's reward function <span class="math-inline" data-tex="\color{#58C4DD}{R(s,a)}">R(s,a)</span> as a
-            <span class="text-white italic">programming language</span> for telling an agent what to care about.
-            Just like refactoring code for speed or readability without changing its output, we want to reshape rewards so the agent learns faster—while guaranteeing the optimal policy
-            <span class="math-inline" data-tex="\color{#F4D03F}{\pi^*(s) = \arg\max_a Q^*(s,a)}">π*(s) = argmax Q*(s,a)</span> never changes.
-          </p>
-        </div>
+  <script>
+    (function () {
+      "use strict";
 
-        <!-- Master Equation Banner -->
-        <div class="manim-card p-4 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div class="text-center md:text-left">
-            <div class="text-xs uppercase tracking-wider text-manimMuted mb-1">Transformed Reward &amp; Resulting Q-Values</div>
-            <div class="math-display text-base sm:text-lg" data-tex="\color{#58C4DD}{R'(s,a)} = \color{#F4D03F}{c}\,\color{#58C4DD}{R(s,a)} + \color{#45D09E}{b} \quad\Longrightarrow\quad \color{#58C4DD}{Q'(s,a)} = \color{#F4D03F}{c}\,\color{#58C4DD}{Q(s,a)} + \frac{\color{#45D09E}{b}}{1 - \color{#9A72AC}{\gamma}}">
-              R'(s,a) = c R(s,a) + b  ⇒  Q'(s,a) = c Q(s,a) + b / (1 - γ)
-            </div>
-          </div>
-          <div id="ch1-status-badge" class="shrink-0 px-4 py-2 rounded-xl border text-sm font-medium flex items-center gap-2 transition-all bg-manimTeal/10 border-manimTeal/40 text-manimTeal">
-            <span class="w-2.5 h-2.5 rounded-full bg-manimTeal"></span>
-            <span id="ch1-status-text">Optimal Policy &pi;* Preserved (a₂)</span>
-          </div>
-        </div>
+      /* ==========================================================================
+         SHARED CANVAS HELPERS (Bulletproof Sizing & Drawing)
+         ========================================================================== */
+      const COLORS = {
+        bg: "#090c14",
+        grid: "#151c2e",
+        axis: "#33415f",
+        cyan: "#58C4DD",
+        gold: "#F4D03F",
+        teal: "#45D09E",
+        coral: "#FC6255",
+        lav: "#9A72AC",
+        text: "#ECEFF4",
+        muted: "#9AA6BC"
+      };
 
-        <!-- Warning Banner when c <= 0 -->
-        <div id="ch1-flip-warning" class="hidden manim-card p-4 border-manimCoral/70 bg-manimCoral/10 pulse-coral">
-          <div class="flex items-start gap-3">
-            <div class="w-8 h-8 rounded-lg bg-manimCoral/20 text-manimCoral flex items-center justify-center shrink-0 font-bold text-lg">!</div>
-            <div>
-              <h4 id="ch1-warning-title" class="font-semibold text-manimCoral text-base">Policy Flipped! Negative Scaling Reverses Rankings</h4>
-              <p id="ch1-warning-body" class="text-sm text-manimText/90 mt-0.5 leading-relaxed">
-                Multiplying rewards by a negative constant <span class="font-mono text-manimCoral">c &lt; 0</span> turns the best action into the worst action and the worst action into the new winner! Positive scaling (<span class="font-mono text-manimGold">c &gt; 0</span>) is strictly required.
-              </p>
-            </div>
-          </div>
-        </div>
+      function syncCanvas(canvas) {
+        if (!canvas) return null;
+        let w = canvas.clientWidth;
+        let h = canvas.clientHeight;
+        if (!w || w < 10) w = parseInt(canvas.getAttribute("width"), 10) || 800;
+        if (!h || h < 10) h = parseInt(canvas.getAttribute("height"), 10) || 320;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.round(w * dpr);
+        const targetH = Math.round(h * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
 
-        <!-- Interactive Visual Grid: Q-Bar Chart + Geometric Series Stacker -->
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-          <!-- Left Canvas: Q-Values for 4 Actions -->
-          <div class="xl:col-span-7 manim-card p-4 sm:p-5 flex flex-col">
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <div>
-                <h3 class="text-sm font-semibold text-white tracking-wide">Action-Value Landscape in State <span class="font-serif italic text-manimCyan">s</span></h3>
-                <p class="text-xs text-manimMuted">Notice how the winning bar (<span class="text-manimGold font-medium">Gold</span>) behaves as you scale or shift.</p>
-              </div>
-              <div class="text-right font-mono text-xs text-manimMuted">
-                <div>Base winner: <span class="text-manimGold">a₂</span></div>
-                <div>Current winner: <span id="ch1-winner-readout" class="text-manimGold font-semibold">a₂</span></div>
-              </div>
-            </div>
-            <div class="canvas-stage w-full h-[320px] sm:h-[360px]">
-              <canvas id="ch1-qbars-canvas"></canvas>
-            </div>
-          </div>
+      function fillRoundRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+        ctx.fill();
+      }
 
-          <!-- Right Canvas: Geometric Series Stacker -->
-          <div class="xl:col-span-5 manim-card p-4 sm:p-5 flex flex-col">
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <div>
-                <h3 class="text-sm font-semibold text-white tracking-wide">Why <span class="font-mono text-manimTeal">b / (1 &minus; &gamma;)</span>?</h3>
-                <p class="text-xs text-manimMuted">Every future step gets <span class="font-mono text-manimTeal">+b</span>, discounted by <span class="font-mono text-manimPurple">&gamma;ᵗ</span>.</p>
-              </div>
-              <div class="font-mono text-xs px-2.5 py-1 rounded-lg bg-[#0d1018] border border-manimBorder text-manimTeal">
-                Limit = <span id="ch1-series-limit">0.00</span>
-              </div>
-            </div>
-            <div class="canvas-stage w-full h-[320px] sm:h-[360px]">
-              <canvas id="ch1-series-canvas"></canvas>
-            </div>
-          </div>
-        </div>
+      function strokeRoundRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+        ctx.stroke();
+      }
 
-        <!-- Sliders & Interactive Controls -->
-        <div class="manim-card p-5 space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-manimBorder/80">
-            <div class="text-sm font-semibold text-white">Interactive Parameters</div>
-            <div class="flex flex-wrap gap-2">
-              <button id="ch1-preset-flip" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-manimCoral/15 hover:bg-manimCoral/25 text-manimCoral border border-manimCoral/40 transition">
-                Try c = &minus;1.0 (Break &pi;*)
-              </button>
-              <button id="ch1-preset-shift" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-manimTeal/15 hover:bg-manimTeal/25 text-manimTeal border border-manimTeal/40 transition">
-                Try b = +2.0, &gamma; = 0.8
-              </button>
-              <button id="ch1-reset-btn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1b2233] hover:bg-[#252f46] text-manimText border border-manimBorder transition">
-                Reset Defaults
-              </button>
-            </div>
-          </div>
+      function drawManimGrid(ctx, w, h, step = 40) {
+        ctx.fillStyle = COLORS.bg;
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = COLORS.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = step; x < w; x += step) {
+          ctx.moveTo(x + 0.5, 0);
+          ctx.lineTo(x + 0.5, h);
+        }
+        for (let y = step; y < h; y += step) {
+          ctx.moveTo(0, y + 0.5);
+          ctx.lineTo(w, y + 0.5);
+        }
+        ctx.stroke();
+      }
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <!-- Scalar c -->
-            <div class="space-y-2">
-              <div class="flex items-center justify-between text-sm">
-                <label for="slider-c" class="font-medium text-manimText">Scalar Multiplier <span class="font-serif italic text-manimGold text-base">c</span></label>
-                <span id="val-c" class="font-mono text-manimGold font-semibold bg-manimGold/10 px-2 py-0.5 rounded">1.00</span>
-              </div>
-              <input id="slider-c" type="range" min="-2.0" max="3.0" step="0.05" value="1.0" class="manim-slider" style="--slider-accent: #F4D03F; --slider-glow: rgba(244, 208, 63, 0.55);" />
-              <div class="flex justify-between text-[11px] font-mono text-manimMuted">
-                <span>&minus;2.0</span>
-                <span class="text-manimCoral">0 (Danger)</span>
-                <span>+3.0</span>
-              </div>
-            </div>
+      /* ==========================================================================
+         NAVIGATION STATE
+         ========================================================================== */
+      let activeChapter = 1;
 
-            <!-- Additive Shift b -->
-            <div class="space-y-2">
-              <div class="flex items-center justify-between text-sm">
-                <label for="slider-b" class="font-medium text-manimText">Additive Shift <span class="font-serif italic text-manimTeal text-base">b</span></label>
-                <span id="val-b" class="font-mono text-manimTeal font-semibold bg-manimTeal/10 px-2 py-0.5 rounded">0.00</span>
-              </div>
-              <input id="slider-b" type="range" min="-5.0" max="5.0" step="0.1" value="0.0" class="manim-slider" style="--slider-accent: #45D09E; --slider-glow: rgba(69, 208, 158, 0.55);" />
-              <div class="flex justify-between text-[11px] font-mono text-manimMuted">
-                <span>&minus;5.0</span>
-                <span>0.0</span>
-                <span>+5.0</span>
-              </div>
-            </div>
+      function switchChapter(num) {
+        activeChapter = Number(num);
+        document.querySelectorAll(".chapter").forEach(el => {
+          el.classList.toggle("active", el.id === "chapter-" + activeChapter);
+        });
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+          btn.classList.toggle("active", Number(btn.dataset.tab) === activeChapter);
+        });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        drawActiveChapter(0);
+      }
 
-            <!-- Discount Gamma -->
-            <div class="space-y-2">
-              <div class="flex items-center justify-between text-sm">
-                <label for="slider-gamma" class="font-medium text-manimText">Discount Factor <span class="font-serif italic text-manimPurple text-base">&gamma;</span></label>
-                <span id="val-gamma" class="font-mono text-manimPurple font-semibold bg-manimPurple/10 px-2 py-0.5 rounded">0.70</span>
-              </div>
-              <input id="slider-gamma" type="range" min="0.0" max="0.90" step="0.05" value="0.70" class="manim-slider" style="--slider-accent: #9A72AC; --slider-glow: rgba(154, 114, 172, 0.55);" />
-              <div class="flex justify-between text-[11px] font-mono text-manimMuted">
-                <span>0.00</span>
-                <span>0.50</span>
-                <span>0.90</span>
-              </div>
-            </div>
-          </div>
-        </div>
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchChapter(btn.dataset.tab));
+      });
+      document.querySelectorAll("[data-goto]").forEach(btn => {
+        btn.addEventListener("click", () => switchChapter(btn.dataset.goto));
+      });
 
-        <!-- Narrative Insight Caption -->
-        <div class="insight-note rounded-r-xl p-4 sm:p-5">
-          <p class="font-serif text-base sm:text-lg text-manimText/95 leading-relaxed">
-            <span class="text-manimCyan font-semibold not-italic font-sans text-xs uppercase tracking-wider mr-2">Intuition</span>
-            Notice what happens when you add a constant <span class="font-serif italic text-manimTeal">b</span> to every step's reward. Because an infinite-horizon agent collects <span class="font-serif italic text-manimTeal">b</span> at every future timestep, the Q-values don't just shift by <span class="font-serif italic text-manimTeal">b</span>—they shift by the infinite geometric series
-            <span class="math-inline" data-tex="\color{#45D09E}{b} + \color{#9A72AC}{\gamma}\color{#45D09E}{b} + \color{#9A72AC}{\gamma}^2\color{#45D09E}{b} + \dots = \frac{\color{#45D09E}{b}}{1-\color{#9A72AC}{\gamma}}">b + γb + γ²b + ... = b/(1-γ)</span>.
-            Crucially, <em>every</em> action rides up or down on the exact same elevator, so the tallest bar stays the tallest bar.
-          </p>
-        </div>
+      /* ==========================================================================
+         CHAPTER 1: SCALING & SHIFTING
+         ========================================================================== */
+      const ch1 = {
+        baseQ: [2.2, 4.5, 1.4, 3.1],
+        labels: ["a₁", "a₂", "a₃", "a₄"],
+        c: 1.0,
+        b: 0.0,
+        gamma: 0.70,
+        dispQ: [2.2, 4.5, 1.4, 3.1],
+        elC: document.getElementById("ch1-c"),
+        elB: document.getElementById("ch1-b"),
+        elG: document.getElementById("ch1-g"),
+        valC: document.getElementById("ch1-val-c"),
+        valB: document.getElementById("ch1-val-b"),
+        valG: document.getElementById("ch1-val-g"),
+        winnerEl: document.getElementById("ch1-winner"),
+        pillEl: document.getElementById("ch1-pill"),
+        asympEl: document.getElementById("ch1-asymp"),
+        insightEl: document.getElementById("ch1-insight"),
+        canvasA: document.getElementById("canvas-1a"),
+        canvasB: document.getElementById("canvas-1b")
+      };
 
-        <!-- Chapter Footer Nav -->
-        <div class="flex justify-end pt-2">
-          <button data-goto="2" class="goto-btn px-5 py-3 rounded-xl bg-manimCyan/15 hover:bg-manimCyan/25 border border-manimCyan/45 text-manimCyan font-medium text-sm flex items-center gap-2 transition">
-            <span>Next: Chapter 2 — The Soccer Farming Trap</span>
-            <span>&rarr;</span>
-          </button>
-        </div>
-      </section>
+      function updateCh1FromSliders() {
+        ch1.c = parseFloat(ch1.elC.value);
+        ch1.b = parseFloat(ch1.elB.value);
+        ch1.gamma = parseFloat(ch1.elG.value);
+        ch1.valC.textContent = ch1.c.toFixed(1);
+        ch1.valB.textContent = (ch1.b >= 0 ? "+" : "") + ch1.b.toFixed(1);
+        ch1.valG.textContent = ch1.gamma.toFixed(2);
 
+        const lift = ch1.b / (1 - ch1.gamma);
+        ch1.asympEl.textContent = (lift >= 0 ? "+" : "") + lift.toFixed(2);
 
-      <!-- ====================================================================
-           CHAPTER 2: THE SOCCER FIELD & THE "FARMING" TRAP
-           ==================================================================== -->
-      <section id="chapter-2" class="chapter-panel space-y-6">
-        <!-- Chapter Header -->
-        <div class="space-y-3">
-          <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-manimGold bg-manimGold/10 border border-manimGold/25 px-3 py-1 rounded-full">
-            <span>Chapter 02</span>
-            <span class="opacity-40">•</span>
-            <span>Reward Shaping &amp; Suboptimal Loops</span>
-          </div>
-          <h2 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-white">
-            The Soccer Pitch &amp; The "Farming" Trap
-          </h2>
-          <p class="font-serif text-lg sm:text-xl text-manimMuted leading-relaxed max-w-4xl">
-            Scaling and shifting preserve <span class="math-inline" data-tex="\color{#F4D03F}{\pi^*}">π*</span>, but they don't give an agent <em>hints</em> in a sparse world.
-            Imagine a soccer robot that only gets <span class="font-mono text-manimGold">+100</span> for scoring in the blue goal.
-            Try switching between the three reward schemes below to see how naive hints accidentally create a catastrophic loophole—and how potential functions close it.
-          </p>
-        </div>
+        const targetQ = ch1.baseQ.map(q => ch1.c * q + lift);
+        let maxIdx = 0;
+        for (let i = 1; i < targetQ.length; i++) {
+          if (targetQ[i] > targetQ[maxIdx] + 1e-9) maxIdx = i;
+        }
 
-        <!-- Mode Selector Tabs -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <button data-soccer-mode="sparse" class="soccer-mode-btn text-left p-4 rounded-xl border transition-all">
-            <div class="flex items-center justify-between mb-1">
-              <span class="font-semibold text-sm text-white">1. Sparse Reward</span>
-              <span class="font-mono text-xs px-2 py-0.5 rounded bg-manimMuted/15 text-manimMuted">+100 Goal only</span>
-            </div>
-            <p class="text-xs text-manimMuted leading-relaxed">No intermediate hints. The agent wanders blindly; reward stays flat at 0.</p>
-          </button>
+        if (ch1.c > 0) {
+          ch1.winnerEl.innerHTML = "a<sub>2</sub>";
+          ch1.winnerEl.className = "c-gold";
+          ch1.pillEl.className = "pill pill-teal";
+          ch1.pillEl.innerHTML = "Policy Preserved &#10003;";
+          ch1.insightEl.className = "insight";
+          ch1.insightEl.innerHTML = '<span class="insight-tag">Intuition</span> Multiplying by a positive scalar <span class="math c-gold"><i>c</i> &gt; 0</span> stretches every bar proportionally, and adding <span class="math c-teal"><i>b</i></span> lifts every action by the exact same constant <span class="math c-teal">' + lift.toFixed(2) + '</span>. Action <strong>a₂</strong> remains the clear winner.';
+        } else if (Math.abs(ch1.c) < 1e-6) {
+          ch1.winnerEl.innerHTML = "Tie (All)";
+          ch1.winnerEl.className = "c-coral";
+          ch1.pillEl.className = "pill pill-coral pulse";
+          ch1.pillEl.innerHTML = "Policy Collapsed! (c = 0)";
+          ch1.insightEl.className = "insight coral";
+          ch1.insightEl.innerHTML = '<span class="insight-tag" style="color:var(--coral);">Policy Collapsed</span> When <span class="math c-coral"><i>c</i> = 0</span>, all original reward information is erased and every action becomes tied.';
+        } else {
+          ch1.winnerEl.innerHTML = "a<sub>" + (maxIdx + 1) + "</sub>";
+          ch1.winnerEl.className = "c-coral";
+          ch1.pillEl.className = "pill pill-coral pulse";
+          ch1.pillEl.innerHTML = "Policy Flipped! (c &le; 0)";
+          ch1.insightEl.className = "insight coral";
+          ch1.insightEl.innerHTML = '<span class="insight-tag" style="color:var(--coral);">Policy Flipped</span> Multiplying by a negative scalar <span class="math c-coral"><i>c</i> &lt; 0</span> reverses the ranking—the worst action (<strong>a₃</strong>) is now the highest bar! That is why scaling requires <span class="math c-gold"><i>c</i> &gt; 0</span>.';
+        }
+      }
 
-          <button data-soccer-mode="naive" class="soccer-mode-btn text-left p-4 rounded-xl border transition-all">
-            <div class="flex items-center justify-between mb-1">
-              <span class="font-semibold text-sm text-white">2. Naive Shaping</span>
-              <span class="font-mono text-xs px-2 py-0.5 rounded bg-manimCoral/15 text-manimCoral">+10 Near/Touch</span>
-            </div>
-            <p class="text-xs text-manimMuted leading-relaxed">Agent exploits the hint: taps &amp; orbits the ball forever to farm +10 repeatedly!</p>
-          </button>
+      [ch1.elC, ch1.elB, ch1.elG].forEach(el => el.addEventListener("input", updateCh1FromSliders));
+      document.getElementById("ch1-btn-reset").addEventListener("click", () => {
+        ch1.elC.value = "1.0"; ch1.elB.value = "0.0"; ch1.elG.value = "0.70";
+        updateCh1FromSliders();
+      });
+      document.getElementById("ch1-btn-scale2").addEventListener("click", () => {
+        ch1.elC.value = "2.0"; ch1.elB.value = "0.0";
+        updateCh1FromSliders();
+      });
+      document.getElementById("ch1-btn-flip").addEventListener("click", () => {
+        ch1.elC.value = "-1.0"; ch1.elB.value = "0.0";
+        updateCh1FromSliders();
+      });
+      document.getElementById("ch1-btn-shift2").addEventListener("click", () => {
+        ch1.elC.value = "1.0"; ch1.elB.value = "2.0"; ch1.elG.value = "0.75";
+        updateCh1FromSliders();
+      });
 
-          <button data-soccer-mode="potential" class="soccer-mode-btn text-left p-4 rounded-xl border transition-all">
-            <div class="flex items-center justify-between mb-1">
-              <span class="font-semibold text-sm text-white">3. Potential-Based</span>
-              <span class="font-mono text-xs px-2 py-0.5 rounded bg-manimTeal/15 text-manimTeal">&gamma;&Psi;(s&prime;) &minus; &Psi;(s)</span>
-            </div>
-            <p class="text-xs text-manimMuted leading-relaxed">Change-in-state bonus! Moving away forfeits the bonus, so it scores cleanly.</p>
-          </button>
-        </div>
+      function drawCh1(dt) {
+        const lift = ch1.b / (1 - ch1.gamma);
+        const targetQ = ch1.baseQ.map(q => ch1.c * q + lift);
+        const lerp = Math.min(1, dt * 10 || 0.25);
+        for (let i = 0; i < 4; i++) {
+          ch1.dispQ[i] += (targetQ[i] - ch1.dispQ[i]) * lerp;
+        }
 
-        <!-- Soccer Simulation Stage + Telemetry -->
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-          <!-- Pitch Canvas -->
-          <div class="xl:col-span-8 manim-card p-4 sm:p-5 flex flex-col gap-3">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5">
-                <span class="text-sm font-semibold text-white">Interactive Soccer Pitch</span>
-                <span id="soccer-loop-badge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-semibold bg-manimCoral/20 border border-manimCoral text-manimCoral pulse-coral">
-                  Positive Loop Detected!
-                </span>
-                <span id="soccer-goal-badge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-semibold bg-manimGold/20 border border-manimGold text-manimGold">
-                  GOAL SCORED! +100
-                </span>
-              </div>
+        // --- Canvas 1A: Action-Value Bars ---
+        const sA = syncCanvas(ch1.canvasA);
+        if (sA) {
+          const { ctx, w, h } = sA;
+          drawManimGrid(ctx, w, h, 40);
 
-              <!-- Playback Controls -->
-              <div class="flex items-center gap-2">
-                <button id="soccer-play-btn" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-manimCyan/20 hover:bg-manimCyan/30 text-manimCyan border border-manimCyan/45 transition">
-                  Pause
-                </button>
-                <button id="soccer-speed-btn" class="px-3 py-1.5 rounded-lg text-xs font-mono bg-[#1a2030] hover:bg-[#232b40] text-manimText border border-manimBorder transition">
-                  1.0x
-                </button>
-                <button id="soccer-reset-btn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1a2030] hover:bg-[#232b40] text-manimText border border-manimBorder transition">
-                  Reset
-                </button>
-              </div>
-            </div>
+          const padL = 62, padR = 30, padT = 38, padB = 46;
+          const plotW = w - padL - padR;
+          const plotH = h - padT - padB;
 
-            <div class="canvas-stage w-full h-[300px] sm:h-[360px]">
-              <canvas id="ch2-soccer-canvas"></canvas>
-            </div>
+          let minV = Math.min(-2, ...ch1.dispQ, ...targetQ) - 1;
+          let maxV = Math.max(6, ...ch1.dispQ, ...targetQ) + 1.5;
+          const range = Math.max(4, maxV - minV);
+          const toY = v => padT + ((maxV - v) / range) * plotH;
+          const zeroY = toY(0);
 
-            <!-- Live Step Math Strip (especially vivid in Potential mode) -->
-            <div id="soccer-step-math" class="rounded-xl bg-[#0d1018] border border-manimBorder px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
-              <div class="flex items-center gap-2">
-                <span class="text-manimMuted">Last Step:</span>
-                <span id="soccer-math-formula" class="text-manimCyan">Waiting for move...</span>
-              </div>
-              <div class="flex items-center gap-4">
-                <span>Base r: <strong id="soccer-base-r" class="text-white">0.00</strong></span>
-                <span>Shaping: <strong id="soccer-shape-r" class="text-manimTeal">0.00</strong></span>
-                <span>Cumulative: <strong id="soccer-cum-r" class="text-manimGold">0.00</strong></span>
-              </div>
-            </div>
-          </div>
+          // Horizontal reference lines
+          ctx.strokeStyle = "rgba(154,166,188,0.14)";
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = "11px " + getComputedStyle(document.body).fontFamily;
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          const stepVal = range > 25 ? 10 : range > 12 ? 5 : 2;
+          const startTick = Math.ceil(minV / stepVal) * stepVal;
+          for (let v = startTick; v <= maxV; v += stepVal) {
+            const y = toY(v);
+            ctx.beginPath();
+            ctx.moveTo(padL, y);
+            ctx.lineTo(w - padR, y);
+            ctx.stroke();
+            ctx.fillText(v.toFixed(0), padL - 10, y);
+          }
 
-          <!-- Right Panel: Cumulative Reward Chart + Change-in-State Explainer -->
-          <div class="xl:col-span-4 flex flex-col gap-5">
-            <!-- Cumulative Reward Chart -->
-            <div class="manim-card p-4 sm:p-5 flex-1 flex flex-col">
-              <div class="flex items-center justify-between mb-2">
-                <h3 class="text-sm font-semibold text-white">Cumulative Reward Over Time</h3>
-                <span id="soccer-step-count" class="font-mono text-xs text-manimMuted">t = 0</span>
-              </div>
-              <div class="canvas-stage w-full h-[185px] flex-1">
-                <canvas id="ch2-chart-canvas"></canvas>
-              </div>
-            </div>
+          // Q = 0 Axis
+          ctx.strokeStyle = "#64769c";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(padL, zeroY);
+          ctx.lineTo(w - padR, zeroY);
+          ctx.stroke();
+          ctx.fillStyle = COLORS.text;
+          ctx.font = "bold 11px ui-monospace, monospace";
+          ctx.fillText("Q=0", padL - 10, zeroY);
 
-            <!-- Lecture Numerical Intuition Card -->
-            <div class="manim-card p-4 sm:p-5 space-y-3">
-              <div class="text-xs uppercase tracking-wider text-manimTeal font-semibold">Lecture Example: Change-in-State Bonus</div>
-              <p class="text-xs text-manimMuted leading-relaxed">
-                Suppose we set potential <span class="font-mono text-manimTeal">&Psi;(s) = 1 / distance</span> to the ball:
-              </p>
-              <div class="space-y-2 text-xs font-mono">
-                <div class="p-2.5 rounded-lg bg-manimTeal/10 border border-manimTeal/30 flex items-center justify-between">
-                  <span class="text-manimText">10px &rarr; 5px (closer)</span>
-                  <span class="text-manimTeal font-semibold">1/5 &minus; 1/10 = +0.10</span>
-                </div>
-                <div class="p-2.5 rounded-lg bg-manimCoral/10 border border-manimCoral/30 flex items-center justify-between">
-                  <span class="text-manimText">5px &rarr; 10px (back off)</span>
-                  <span class="text-manimCoral font-semibold">1/10 &minus; 1/5 = &minus;0.10</span>
-                </div>
-                <div class="p-2.5 rounded-lg bg-[#0d1018] border border-manimBorder flex items-center justify-between">
-                  <span class="text-manimMuted">Full loop net gain (with &gamma;&lt;1):</span>
-                  <span class="text-manimGold font-semibold">&le; 0.00 (No farming!)</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+          // Find winner
+          let winIdx = 0;
+          for (let i = 1; i < 4; i++) {
+            if (targetQ[i] > targetQ[winIdx] + 1e-9) winIdx = i;
+          }
+          const isFlipped = ch1.c <= 0;
 
-        <!-- Narrative Insight Box (dynamically updates per mode) -->
-        <div id="soccer-insight-box" class="insight-note gold rounded-r-xl p-4 sm:p-5">
-          <p id="soccer-insight-text" class="font-serif text-base sm:text-lg text-manimText/95 leading-relaxed">
-            Here's the catch with naive reward shaping: if you reward the agent for <em>being</em> near the ball instead of <em>making progress</em>, a clever optimizer realizes it can collect +10 infinitely many times just by dancing back and forth next to the ball—beating the +100 goal without ever scoring!
-          </p>
-        </div>
+          // Bars
+          const slotW = plotW / 4;
+          const barW = Math.min(82, slotW * 0.56);
+          for (let i = 0; i < 4; i++) {
+            const val = ch1.dispQ[i];
+            const cx = padL + slotW * (i + 0.5);
+            const x = cx - barW / 2;
+            const yVal = toY(val);
+            const topY = Math.min(zeroY, yVal);
+            const barH = Math.max(2, Math.abs(yVal - zeroY));
+            const isWin = i === winIdx && Math.abs(ch1.c) > 1e-6;
 
-        <!-- Chapter Footer Nav -->
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-          <button data-goto="1" class="goto-btn px-4 py-2.5 rounded-xl bg-[#161c2b] hover:bg-[#1e2639] border border-manimBorder text-manimMuted hover:text-white text-sm transition">
-            &larr; Chapter 1: Scaling &amp; Shifting
-          </button>
-          <button data-goto="3" class="goto-btn px-5 py-3 rounded-xl bg-manimCyan/15 hover:bg-manimCyan/25 border border-manimCyan/45 text-manimCyan font-medium text-sm flex items-center gap-2 transition">
-            <span>Next: Chapter 3 — The Telescoping Sum Proof</span>
-            <span>&rarr;</span>
-          </button>
-        </div>
-      </section>
+            let barColor = COLORS.cyan;
+            if (isWin) barColor = isFlipped ? COLORS.coral : COLORS.gold;
+            else if (isFlipped) barColor = "rgba(252,98,85,0.45)";
 
+            // Glow
+            ctx.save();
+            ctx.shadowColor = barColor;
+            ctx.shadowBlur = isWin ? 18 : 6;
+            ctx.fillStyle = barColor;
+            fillRoundRect(ctx, x, topY, barW, barH, 6);
+            ctx.restore();
 
-      <!-- ====================================================================
-           CHAPTER 3: THE TELESCOPING SUM (ALGEBRAIC PROOF)
-           ==================================================================== -->
-      <section id="chapter-3" class="chapter-panel space-y-6">
-        <!-- Chapter Header -->
-        <div class="space-y-3">
-          <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-manimTeal bg-manimTeal/10 border border-manimTeal/25 px-3 py-1 rounded-full">
-            <span>Chapter 03</span>
-            <span class="opacity-40">•</span>
-            <span>Ng, Harada &amp; Russell (1999)</span>
-          </div>
-          <h2 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-white">
-            The Telescoping Sum: Why &pi;* Never Changes
-          </h2>
-          <p class="font-serif text-lg sm:text-xl text-manimMuted leading-relaxed max-w-4xl">
-            Why does subtracting <span class="math-inline" data-tex="\color{#45D09E}{\Psi(s)}">Ψ(s)</span> and adding <span class="math-inline" data-tex="\color{#9A72AC}{\gamma}\color{#45D09E}{\Psi(s')}">γΨ(s')</span> guarantee the optimal policy stays untouched—and why is that tiny factor of <span class="math-inline" data-tex="\color{#9A72AC}{\gamma}">γ</span> so essential? Watch the infinite sum collapse before your eyes.
-          </p>
-        </div>
+            // Value badge
+            ctx.fillStyle = isWin ? (isFlipped ? COLORS.coral : COLORS.gold) : COLORS.text;
+            ctx.font = "bold 13px ui-monospace, monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = val >= 0 ? "bottom" : "top";
+            ctx.fillText(val.toFixed(2), cx, val >= 0 ? topY - 7 : topY + barH + 7);
 
-        <!-- Core Equation + Omit-Gamma Toggle Bar -->
-        <div class="manim-card p-4 sm:p-5 flex flex-col lg:flex-row items-center justify-between gap-4">
-          <div class="text-center lg:text-left">
-            <div class="text-xs uppercase tracking-wider text-manimMuted mb-1">Shaped Reward Formula</div>
-            <div id="ch3-eq-valid" class="math-display text-base sm:text-lg" data-tex="\color{#58C4DD}{R'(s,a,s')} = \color{#58C4DD}{R(s,a)} - \color{#45D09E}{\Psi(s)} + \color{#9A72AC}{\gamma}\,\color{#45D09E}{\Psi(s')}">
-              R'(s,a,s') = R(s,a) - Ψ(s) + γ Ψ(s')
-            </div>
-            <div id="ch3-eq-broken" class="hidden math-display text-base sm:text-lg" data-tex="\color{#FC6255}{R_{\text{broken}}'(s,a,s')} = \color{#58C4DD}{R(s,a)} - \color{#45D09E}{\Psi(s)} + \color{#FC6255}{\Psi(s')} \quad (\text{missing }\color{#9A72AC}{\gamma}\text{!})">
-              R'_broken(s,a,s') = R(s,a) - Ψ(s) + Ψ(s')  (missing γ!)
-            </div>
-          </div>
+            // Winner crown/star
+            if (isWin) {
+              ctx.fillStyle = isFlipped ? COLORS.coral : COLORS.gold;
+              ctx.font = "bold 12px sans-serif";
+              ctx.textBaseline = "bottom";
+              ctx.fillText(isFlipped ? "★ FLIPPED" : "★ OPTIMAL π*", cx, Math.max(18, topY - 24));
+            }
 
-          <!-- Interactive Toggle: Omit Gamma -->
-          <div class="flex items-center gap-3 bg-[#0d1018] border border-manimBorder rounded-xl px-4 py-3 shrink-0">
-            <div class="text-right">
-              <div class="text-xs font-semibold text-white">What if we omit &gamma; on &Psi;(s&prime;)?</div>
-              <div id="ch3-gamma-sub" class="text-[11px] text-manimTeal font-mono">Valid: R &minus; &Psi;(s) + &gamma;&Psi;(s&prime;)</div>
-            </div>
-            <button id="ch3-omit-gamma-toggle" role="switch" aria-checked="false" class="toggle-track relative inline-flex h-7 w-13 w-[52px] items-center rounded-full bg-[#242c40] p-1 cursor-pointer border border-manimBorder focus:outline-none">
-              <span class="toggle-thumb inline-block h-5 w-5 rounded-full bg-manimTeal shadow-md transform translate-x-0"></span>
-            </button>
-          </div>
-        </div>
+            // Action label at bottom
+            ctx.fillStyle = isWin ? "#fff" : COLORS.muted;
+            ctx.font = "bold 14px Georgia, serif";
+            ctx.textBaseline = "top";
+            ctx.fillText(ch1.labels[i], cx, h - padB + 14);
+          }
+        }
 
-        <!-- Animated Proof Canvas Stage -->
-        <div class="manim-card p-4 sm:p-5 space-y-4">
-          <!-- Controls Row -->
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-              <button id="ch3-play-btn" class="px-4 py-2 rounded-lg text-xs font-semibold bg-manimCyan/20 hover:bg-manimCyan/30 text-manimCyan border border-manimCyan/45 transition flex items-center gap-1.5">
-                <span id="ch3-play-label">Play Animation</span>
-              </button>
-              <button id="ch3-prev-btn" class="px-3 py-2 rounded-lg text-xs font-medium bg-[#1a2030] hover:bg-[#232b40] text-manimText border border-manimBorder transition">
-                &larr; Step Back
-              </button>
-              <button id="ch3-next-btn" class="px-3 py-2 rounded-lg text-xs font-medium bg-[#1a2030] hover:bg-[#232b40] text-manimText border border-manimBorder transition">
-                Step Forward &rarr;
-              </button>
-              <button id="ch3-reset-btn" class="px-3 py-2 rounded-lg text-xs font-medium bg-[#1a2030] hover:bg-[#232b40] text-manimMuted hover:text-white border border-manimBorder transition">
-                Reset
-              </button>
-            </div>
+        // --- Canvas 1B: Geometric Series Visualizer ---
+        const sB = syncCanvas(ch1.canvasB);
+        if (sB) {
+          const { ctx, w, h } = sB;
+          drawManimGrid(ctx, w, h, 36);
 
-            <!-- Step Dots -->
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-mono text-manimMuted mr-1">Proof Stage:</span>
-              <div id="ch3-step-dots" class="flex items-center gap-1.5"></div>
-            </div>
-          </div>
+          const padL = 58, padR = 26, padT = 26, padB = 34;
+          const plotW = w - padL - padR;
+          const plotH = h - padT - padB;
+          const N = 12;
+          const terms = [];
+          const cum = [];
+          let running = 0;
+          for (let t = 0; t < N; t++) {
+            const term = ch1.b * Math.pow(ch1.gamma, t);
+            terms.push(term);
+            running += term;
+            cum.push(running);
+          }
 
-          <!-- High-DPI Animated Algebraic Proof Canvas -->
-          <div class="canvas-stage w-full h-[380px] sm:h-[430px]">
-            <canvas id="ch3-proof-canvas"></canvas>
-          </div>
+          const maxAbs = Math.max(2, Math.abs(lift) * 1.2, Math.abs(ch1.b) * 1.3);
+          const toY = v => padT + ((maxAbs - v) / (2 * maxAbs)) * plotH;
+          const zeroY = toY(0);
 
-          <!-- Synchronized Step Caption -->
-          <div id="ch3-step-caption" class="insight-note teal rounded-r-xl p-4 transition-all">
-            <div id="ch3-caption-title" class="text-xs uppercase tracking-wider font-semibold text-manimTeal mb-1">Stage 1 of 6 — Trajectory &amp; Shaping Term</div>
-            <p id="ch3-caption-body" class="font-serif text-base sm:text-lg text-manimText/95 leading-relaxed">
-              Follow an agent along any infinite trajectory s₀ → s₁ → s₂ → s₃ → … . At every single transition, we add the shaping bonus F(sₜ, sₜ₊₁) = −Ψ(sₜ) + γΨ(sₜ₊₁).
-            </p>
-          </div>
-        </div>
+          // Zero axis
+          ctx.strokeStyle = "#4d5e82";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(padL, zeroY);
+          ctx.lineTo(w - padR, zeroY);
+          ctx.stroke();
 
-        <!-- Bottom Action-Invariance Verification Card -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div class="manim-card p-5 space-y-2.5">
-            <div class="text-xs uppercase tracking-wider text-manimGold font-semibold">The Punchline: Why &pi;* Is Unchanged</div>
-            <div class="math-display text-base" data-tex="\color{#58C4DD}{Q'(s,a)} = \color{#58C4DD}{Q(s,a)} - \color{#45D09E}{\Psi(s)}">
-              Q'(s,a) = Q(s,a) - Ψ(s)
-            </div>
-            <p class="font-serif text-sm sm:text-base text-manimMuted leading-relaxed">
-              Look closely at the surviving term <span class="font-mono text-manimTeal">&minus;&Psi;(s)</span>. Notice what is <em>missing</em> from its parentheses: there is no <span class="font-serif italic text-white">a</span>! Because <span class="font-mono text-manimTeal">&minus;&Psi;(s)</span> depends <strong>only</strong> on the starting state <span class="font-serif italic text-white">s</span>, every action in state <span class="font-serif italic text-white">s</span> shifts by the exact same amount—so <span class="math-inline" data-tex="\arg\max_a Q'(s,a) = \arg\max_a Q(s,a)">argmax Q'(s,a) = argmax Q(s,a)</span>.
-            </p>
-          </div>
+          // Asymptote line b / (1 - gamma)
+          const asymY = toY(lift);
+          ctx.save();
+          ctx.setLineDash([6, 5]);
+          ctx.strokeStyle = COLORS.teal;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(padL, asymY);
+          ctx.lineTo(w - padR, asymY);
+          ctx.stroke();
+          ctx.restore();
 
-          <div class="manim-card p-5 space-y-2.5 border-manimCoral/30">
-            <div class="text-xs uppercase tracking-wider text-manimCoral font-semibold">Why Omitting &gamma; Breaks Everything</div>
-            <div class="math-display text-base" data-tex="\text{Leftover} = \sum_{t=1}^{\infty} \color{#9A72AC}{\gamma}^{t-1}(1 - \color{#9A72AC}{\gamma})\,\color{#FC6255}{\Psi(s_t)}">
-              Leftover = Σ γ^(t-1) (1 - γ) Ψ(s_t)
-            </div>
-            <p class="font-serif text-sm sm:text-base text-manimMuted leading-relaxed">
-              Without <span class="font-mono text-manimPurple">&gamma;</span> on <span class="font-mono text-manimTeal">&Psi;(s&prime;)</span>, receiving <span class="font-mono text-manimTeal">+&Psi;(s₁)</span> <em>today</em> is worth more than paying <span class="font-mono text-manimCoral">&minus;&gamma;&Psi;(s₁)</span> <em>tomorrow</em>! That positive gap <span class="font-mono text-manimCoral">(1&minus;&gamma;)&Psi;(s₁)</span> lets a discounted agent borrow against the future and farm positive cycles all over again.
-            </p>
-          </div>
-        </div>
+          ctx.fillStyle = COLORS.teal;
+          ctx.font = "bold 11px ui-monospace, monospace";
+          ctx.textAlign = "right";
+          ctx.textBaseline = lift >= 0 ? "bottom" : "top";
+          ctx.fillText("b/(1−γ) = " + lift.toFixed(2), w - padR - 4, lift >= 0 ? asymY - 4 : asymY + 4);
 
-        <!-- Chapter Footer Nav -->
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-          <button data-goto="2" class="goto-btn px-4 py-2.5 rounded-xl bg-[#161c2b] hover:bg-[#1e2639] border border-manimBorder text-manimMuted hover:text-white text-sm transition">
-            &larr; Chapter 2: Soccer Farming Trap
-          </button>
-          <button data-goto="4" class="goto-btn px-5 py-3 rounded-xl bg-manimCyan/15 hover:bg-manimCyan/25 border border-manimCyan/45 text-manimCyan font-medium text-sm flex items-center gap-2 transition">
-            <span>Next: Chapter 4 — Wiewiora Equivalence</span>
-            <span>&rarr;</span>
-          </button>
-        </div>
-      </section>
+          // Individual term bars + cumulative curve
+          const slotW = plotW / N;
+          const barW = Math.max(8, slotW * 0.48);
 
+          for (let t = 0; t < N; t++) {
+            const cx = padL + slotW * (t + 0.5);
+            const yT = toY(terms[t]);
+            const topY = Math.min(zeroY, yT);
+            const bh = Math.max(1.5, Math.abs(yT - zeroY));
+            ctx.fillStyle = "rgba(154, 114, 172, 0.72)";
+            fillRoundRect(ctx, cx - barW / 2, topY, barW, bh, 3);
 
-      <!-- ====================================================================
-           CHAPTER 4: THE WIEWIORA EQUIVALENCE (POTENTIALS = Q-INITIALIZATION)
-           ==================================================================== -->
-      <section id="chapter-4" class="chapter-panel space-y-6">
-        <!-- Chapter Header -->
-        <div class="space-y-3">
-          <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-manimPurple bg-manimPurple/10 border border-manimPurple/25 px-3 py-1 rounded-full">
-            <span>Chapter 04</span>
-            <span class="opacity-40">•</span>
-            <span>Wiewiora (2003) Theorem</span>
-          </div>
-          <h2 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-white">
-            The Big Twist: Potentials = Q-Table Initialization
-          </h2>
-          <p class="font-serif text-lg sm:text-xl text-manimMuted leading-relaxed max-w-4xl">
-            Here is one of the most elegant surprises in Reinforcement Learning. Eric Wiewiora proved that running Q-learning with potential-based shaping (starting at <span class="math-inline" data-tex="Q_0(s,a)=0">Q₀=0</span>) makes the <strong>exact same action choices at every single step</strong> as standard <em>unshaped</em> Q-learning initialized at <span class="math-inline" data-tex="\color{#F4D03F}{Q_0(s,a) = \Psi(s)}">Q₀(s,a) = Ψ(s)</span>.
-          </p>
-        </div>
+            ctx.fillStyle = COLORS.muted;
+            ctx.font = "10px ui-monospace, monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "top";
+            ctx.fillText("t=" + t, cx, h - padB + 8);
+          }
 
-        <!-- Theorem Identity Strip -->
-        <div class="manim-card p-4 sm:p-5 flex flex-col lg:flex-row items-center justify-between gap-4">
-          <div class="text-center lg:text-left">
-            <div class="text-xs uppercase tracking-wider text-manimMuted mb-1">Exact Step-by-Step Algebraic Invariant</div>
-            <div class="math-display text-base sm:text-lg" data-tex="\color{#58C4DD}{Q_{\text{shaped}}(s,a)} + \color{#45D09E}{\Psi(s)} \;\equiv\; \color{#F4D03F}{Q_{\text{init}}(s,a)} \quad \forall\,(s,a), \;\forall\, t \ge 0">
-              Q_shaped(s,a) + Ψ(s) ≡ Q_init(s,a)  ∀ (s,a), ∀ t ≥ 0
-            </div>
-          </div>
+          // Cumulative running sum polyline
+          ctx.strokeStyle = COLORS.gold;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (let t = 0; t < N; t++) {
+            const cx = padL + slotW * (t + 0.5);
+            const cy = toY(cum[t]);
+            if (t === 0) ctx.moveTo(cx, cy);
+            else ctx.lineTo(cx, cy);
+          }
+          ctx.stroke();
 
-          <div id="wiewiora-match-badge" class="shrink-0 px-4 py-2.5 rounded-xl bg-manimTeal/15 border border-manimTeal/50 text-manimTeal flex items-center gap-2.5">
-            <span class="w-5 h-5 rounded-full bg-manimTeal text-manimBg flex items-center justify-center text-xs font-bold">&#10003;</span>
-            <div>
-              <div class="text-sm font-semibold leading-none">Identical Action Chosen &#10003;</div>
-              <div id="wiewiora-step-verify" class="text-[11px] font-mono opacity-90 mt-1">0 / 0 steps matched (max error: 0.00e+0)</div>
-            </div>
-          </div>
-        </div>
+          for (let t = 0; t < N; t++) {
+            const cx = padL + slotW * (t + 0.5);
+            const cy = toY(cum[t]);
+            ctx.fillStyle = COLORS.gold;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
 
-        <!-- Potential Function Presets -->
-        <div class="manim-card p-4 sm:p-5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="text-xs uppercase tracking-wider text-manimMuted font-semibold">Choose Potential Function &Psi;(s)</div>
-            <div class="text-xs font-mono text-manimMuted">4&times;4 Gridworld • Goal = +10 • Step = &minus;0.1 • &alpha; = 0.25 • &gamma; = 0.90 • &epsilon; = 0.20</div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-            <button data-preset="distance" class="preset-btn text-left p-3 rounded-xl border transition-all">
-              <div class="text-xs font-semibold text-white">1. Distance Heuristic &Psi;(s)</div>
-              <div class="text-[11px] text-manimMuted mt-0.5">Higher potential closer to goal</div>
-            </button>
-            <button data-preset="perfect" class="preset-btn text-left p-3 rounded-xl border transition-all">
-              <div class="text-xs font-semibold text-white">2. Perfect &Psi;(s) = max Q*(s,a)</div>
-              <div class="text-[11px] text-manimMuted mt-0.5">Optimal Q&prime; = 0, suboptimal &lt; 0</div>
-            </button>
-            <button data-preset="optimistic" class="preset-btn text-left p-3 rounded-xl border transition-all">
-              <div class="text-xs font-semibold text-white">3. Optimistic Initialization</div>
-              <div class="text-[11px] text-manimMuted mt-0.5">Uniform +12 drives exploration</div>
-            </button>
+          // Legend
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.font = "11px sans-serif";
+          ctx.fillStyle = COLORS.lav;
+          ctx.fillText("■ Term γᵗb", padL + 4, 8);
+          ctx.fillStyle = COLORS.gold;
+          ctx.fillText("● Cumulative Sum", padL + 88, 8);
+        }
+      }
+
+      /* ==========================================================================
+         CHAPTER 2: THE SOCCER FIELD & THE FARMING TRAP
+         ========================================================================== */
+      const ch2 = {
+        mode: "naive",
+        playing: true,
+        t: 0,
+        stepAcc: 0,
+        agent: { x: 0.22, y: 0.52, angle: 0 },
+        ball: { x: 0.52, y: 0.48 },
+        trail: [],
+        popups: [],
+        history: [0],
+        cumReward: 0,
+        lastDelta: 0,
+        goalScored: false,
+        phase: 0,
+        canvasA: document.getElementById("canvas-2a"),
+        canvasB: document.getElementById("canvas-2b"),
+        loopPill: document.getElementById("soccer-loop-pill"),
+        goalPill: document.getElementById("soccer-goal-pill"),
+        playBtn: document.getElementById("soccer-play"),
+        stepEl: document.getElementById("soccer-step"),
+        deltaEl: document.getElementById("soccer-delta"),
+        cumEl: document.getElementById("soccer-cum"),
+        insightEl: document.getElementById("soccer-insight")
+      };
+
+      function resetSoccer(newMode) {
+        if (newMode) ch2.mode = newMode;
+        ch2.t = 0;
+        ch2.stepAcc = 0;
+        ch2.agent = { x: 0.20, y: 0.55, angle: 0 };
+        ch2.ball = { x: 0.50, y: 0.50 };
+        ch2.trail = [{ x: 0.20, y: 0.55 }];
+        ch2.popups = [];
+        ch2.history = [0];
+        ch2.cumReward = 0;
+        ch2.lastDelta = 0;
+        ch2.goalScored = false;
+        ch2.phase = 0;
+
+        document.querySelectorAll("[data-soccer]").forEach(btn => {
+          btn.classList.remove("active", "active-coral", "active-teal");
+          if (btn.dataset.soccer === ch2.mode) {
+            if (ch2.mode === "naive") btn.classList.add("active-coral");
+            else if (ch2.mode === "potential") btn.classList.add("active-teal");
+            else btn.classList.add("active");
+          }
+        });
+
+        ch2.loopPill.style.display = ch2.mode === "naive" ? "inline-flex" : "none";
+        ch2.goalPill.style.display = "none";
+
+        if (ch2.mode === "sparse") {
+          ch2.insightEl.className = "insight";
+          ch2.insightEl.innerHTML = '<span class="insight-tag">Sparse Reward</span> Without intermediate hints, the agent wanders randomly across the pitch. Its cumulative reward stays completely flat at 0 until a rare accidental collision pushes the ball into the goal.';
+        } else if (ch2.mode === "naive") {
+          ch2.insightEl.className = "insight coral";
+          ch2.insightEl.innerHTML = '<span class="insight-tag" style="color:var(--coral);">The Farming Trap</span> Because the agent earns <span class="mono c-coral">+10</span> every time it touches or gets near the ball, it locks into a glowing loop right beside the ball—farming points forever and never scoring!';
+        } else {
+          ch2.insightEl.className = "insight teal";
+          ch2.insightEl.innerHTML = '<span class="insight-tag" style="color:var(--teal);">Potential-Based Shaping</span> Moving closer to the ball/goal earns <span class="mono c-teal">+0.10</span>, while backing off immediately costs <span class="mono c-coral">&minus;0.10</span>. Loops yield net &le; 0, so the agent drives the ball straight into the blue goal for <span class="mono c-gold">+100</span>!';
+        }
+        updateSoccerTelemetry();
+      }
+
+      function updateSoccerTelemetry() {
+        ch2.stepEl.textContent = ch2.t;
+        ch2.deltaEl.textContent = (ch2.lastDelta >= 0 ? "+" : "") + ch2.lastDelta.toFixed(2);
+        ch2.deltaEl.className = ch2.lastDelta > 0 ? "c-teal" : ch2.lastDelta < 0 ? "c-coral" : "c-muted";
+        ch2.cumEl.textContent = ch2.cumReward.toFixed(1);
+      }
+
+      document.querySelectorAll("[data-soccer]").forEach(btn => {
+        btn.addEventListener("click", () => resetSoccer(btn.dataset.soccer));
+      });
+      ch2.playBtn.addEventListener("click", () => {
+        ch2.playing = !ch2.playing;
+        ch2.playBtn.textContent = ch2.playing ? "Pause" : "Play";
+      });
+      document.getElementById("soccer-reset").addEventListener("click", () => resetSoccer());
+
+      function stepSoccer() {
+        if (ch2.goalScored) return;
+        ch2.t += 1;
+        ch2.phase += 0.35;
+        let delta = 0;
+
+        if (ch2.mode === "sparse") {
+          // Stochastic wandering
+          const angle = Math.sin(ch2.t * 0.27) * 2.2 + Math.cos(ch2.t * 0.13) * 1.4;
+          ch2.agent.angle = angle;
+          ch2.agent.x = Math.max(0.08, Math.min(0.84, ch2.agent.x + Math.cos(angle) * 0.022));
+          ch2.agent.y = Math.max(0.14, Math.min(0.86, ch2.agent.y + Math.sin(angle) * 0.024));
+          delta = 0;
+        } else if (ch2.mode === "naive") {
+          // Move to ball, then oscillate next to it to farm +10 repeatedly
+          const targetX = ch2.ball.x - 0.065 + Math.cos(ch2.phase * 1.6) * 0.045;
+          const targetY = ch2.ball.y + Math.sin(ch2.phase * 1.6) * 0.065;
+          const dx = targetX - ch2.agent.x;
+          const dy = targetY - ch2.agent.y;
+          ch2.agent.angle = Math.atan2(dy, dx);
+          ch2.agent.x += dx * 0.32;
+          ch2.agent.y += dy * 0.32;
+
+          const dist = Math.hypot(ch2.agent.x - ch2.ball.x, ch2.agent.y - ch2.ball.y);
+          if (dist < 0.095 && ch2.t % 4 === 0) {
+            delta = 10;
+            ch2.popups.push({ x: ch2.agent.x, y: ch2.agent.y - 0.04, text: "+10", color: COLORS.coral, life: 1.0 });
+          }
+        } else {
+          // Potential-based: briefly show a tiny step back to illustrate -0.10, then drive ball to goal
+          const distToBall = Math.hypot(ch2.agent.x - ch2.ball.x, ch2.agent.y - ch2.ball.y);
+          if (ch2.t >= 10 && ch2.t <= 12) {
+            // Brief retreat demo showing negative delta
+            ch2.agent.x -= 0.022;
+            ch2.agent.angle = Math.PI;
+            delta = -0.10;
+            ch2.popups.push({ x: ch2.agent.x, y: ch2.agent.y - 0.05, text: "−0.10", color: COLORS.coral, life: 1.0 });
+          } else if (distToBall > 0.055 && ch2.ball.x < 0.89) {
+            // Approach ball from left
+            const tx = ch2.ball.x - 0.04;
+            const ty = ch2.ball.y;
+            const dx = tx - ch2.agent.x;
+            const dy = ty - ch2.agent.y;
+            const d = Math.hypot(dx, dy) || 1;
+            ch2.agent.angle = Math.atan2(dy, dx);
+            ch2.agent.x += (dx / d) * 0.028;
+            ch2.agent.y += (dy / d) * 0.028;
+            delta = 0.10;
+            if (ch2.t % 3 === 0) {
+              ch2.popups.push({ x: ch2.agent.x, y: ch2.agent.y - 0.05, text: "+0.10", color: COLORS.teal, life: 1.0 });
+            }
+          } else {
+            // Dribble ball into blue goal
+            ch2.agent.angle = 0;
+            ch2.agent.x += 0.024;
+            ch2.ball.x = ch2.agent.x + 0.05;
+            ch2.ball.y += (0.50 - ch2.ball.y) * 0.2;
+            delta = 0.15;
+            if (ch2.t % 4 === 0) {
+              ch2.popups.push({ x: ch2.ball.x, y: ch2.ball.y - 0.05, text: "+0.15", color: COLORS.teal, life: 1.0 });
+            }
+            if (ch2.ball.x >= 0.905) {
+              delta = 100;
+              ch2.goalScored = true;
+              ch2.goalPill.style.display = "inline-flex";
+              ch2.popups.push({ x: 0.88, y: 0.42, text: "GOAL! +100", color: COLORS.gold, life: 1.6 });
+            }
+          }
+        }
+
+        ch2.lastDelta = delta;
+        ch2.cumReward += delta;
+        ch2.history.push(ch2.cumReward);
+        if (ch2.history.length > 140) ch2.history.shift();
+        ch2.trail.push({ x: ch2.agent.x, y: ch2.agent.y });
+        if (ch2.trail.length > 48) ch2.trail.shift();
+        updateSoccerTelemetry();
+      }
+
+      function drawCh2(dt) {
+        if (ch2.playing) {
+          ch2.stepAcc += dt;
+          while (ch2.stepAcc >= 0.11) {
+            ch2.stepAcc -= 0.11;
+            stepSoccer();
+          }
+        }
+        // Fade popups
+        for (let i = ch2.popups.length - 1; i >= 0; i--) {
+          ch2.popups[i].life -= dt * 0.9;
+          ch2.popups[i].y -= dt * 0.04;
+          if (ch2.popups[i].life <= 0) ch2.popups.splice(i, 1);
+        }
+
+        // --- Canvas 2A: Soccer Pitch ---
+        const sA = syncCanvas(ch2.canvasA);
+        if (sA) {
+          const { ctx, w, h } = sA;
+          // Deep turf green
+          ctx.fillStyle = "#123524";
+          ctx.fillRect(0, 0, w, h);
+
+          // Subtle mowed stripes
+          ctx.fillStyle = "rgba(255,255,255,0.03)";
+          for (let i = 0; i < 10; i += 2) {
+            ctx.fillRect((i * w) / 10, 0, w / 10, h);
+          }
+
+          // Pitch markings
+          ctx.strokeStyle = "rgba(236,239,244,0.45)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(18, 18, w - 36, h - 36);
+          ctx.beginPath();
+          ctx.moveTo(w / 2, 18);
+          ctx.lineTo(w / 2, h - 18);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(w / 2, h / 2, Math.min(w, h) * 0.15, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Blue Goal on right
+          const goalW = Math.max(26, w * 0.055);
+          const goalH = h * 0.36;
+          const goalX = w - 18 - goalW;
+          const goalY = (h - goalH) / 2;
+          ctx.fillStyle = "rgba(42, 118, 224, 0.88)";
+          ctx.strokeStyle = COLORS.cyan;
+          ctx.lineWidth = 2.5;
+          fillRoundRect(ctx, goalX, goalY, goalW, goalH, 6);
+          strokeRoundRect(ctx, goalX, goalY, goalW, goalH, 6);
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 11px ui-monospace, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("+100", goalX + goalW / 2, h / 2);
+
+          // Potential Rings in Potential Mode
+          const bx = ch2.ball.x * w;
+          const by = ch2.ball.y * h;
+          if (ch2.mode === "potential") {
+            for (let r = 1; r <= 4; r++) {
+              ctx.strokeStyle = "rgba(88, 196, 221, " + (0.42 - r * 0.08) + ")";
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              ctx.arc(bx, by, r * 34, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            for (let r = 1; r <= 3; r++) {
+              ctx.strokeStyle = "rgba(244, 208, 63, " + (0.34 - r * 0.08) + ")";
+              ctx.beginPath();
+              ctx.arc(goalX + goalW / 2, h / 2, r * 44, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+
+          // Agent Trail
+          if (ch2.trail.length > 1) {
+            ctx.beginPath();
+            for (let i = 0; i < ch2.trail.length; i++) {
+              const tx = ch2.trail[i].x * w;
+              const ty = ch2.trail[i].y * h;
+              if (i === 0) ctx.moveTo(tx, ty);
+              else ctx.lineTo(tx, ty);
+            }
+            ctx.strokeStyle = ch2.mode === "naive" ? "rgba(252,98,85,0.8)" : ch2.mode === "potential" ? "rgba(69,208,158,0.8)" : "rgba(88,196,221,0.55)";
+            ctx.lineWidth = 3.5;
+            ctx.lineCap = "round";
+            ctx.stroke();
+          }
+
+          // Yellow Ball
+          ctx.save();
+          ctx.shadowColor = COLORS.gold;
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = COLORS.gold;
+          ctx.beginPath();
+          ctx.arc(bx, by, 13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Black Circular Agent with directional indicator
+          const ax = ch2.agent.x * w;
+          const ay = ch2.agent.y * h;
+          ctx.fillStyle = "#0b0e17";
+          ctx.strokeStyle = ch2.mode === "naive" ? COLORS.coral : COLORS.cyan;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(ax, ay, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Directional nose
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(ax + Math.cos(ch2.agent.angle) * 16, ay + Math.sin(ch2.agent.angle) * 16);
+          ctx.stroke();
+
+          // Floating Popups
+          ch2.popups.forEach(p => {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+            ctx.fillStyle = p.color;
+            ctx.font = "bold 14px ui-monospace, monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(p.text, p.x * w, p.y * h);
+            ctx.restore();
+          });
+        }
+
+        // --- Canvas 2B: Live Cumulative Reward Chart ---
+        const sB = syncCanvas(ch2.canvasB);
+        if (sB) {
+          const { ctx, w, h } = sB;
+          drawManimGrid(ctx, w, h, 36);
+          const padL = 54, padR = 20, padT = 18, padB = 26;
+          const plotW = w - padL - padR;
+          const plotH = h - padT - padB;
+
+          const maxV = Math.max(20, ...ch2.history) * 1.12;
+          const minV = Math.min(0, ...ch2.history) - 2;
+          const range = Math.max(10, maxV - minV);
+          const toY = v => padT + ((maxV - v) / range) * plotH;
+
+          // Y-axis labels
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = "11px ui-monospace, monospace";
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillText(maxV.toFixed(0), padL - 8, padT + 4);
+          ctx.fillText("0", padL - 8, toY(0));
+
+          // Zero line
+          ctx.strokeStyle = "#33415f";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(padL, toY(0));
+          ctx.lineTo(w - padR, toY(0));
+          ctx.stroke();
+
+          // Line plot
+          const lineColor = ch2.mode === "naive" ? COLORS.coral : ch2.mode === "potential" ? COLORS.teal : COLORS.cyan;
+          ctx.strokeStyle = lineColor;
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          const len = Math.max(1, ch2.history.length - 1);
+          for (let i = 0; i < ch2.history.length; i++) {
+            const x = padL + (i / len) * plotW;
+            const y = toY(ch2.history[i]);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      }
+
+      /* ==========================================================================
+         CHAPTER 3: THE TELESCOPING SUM PROOF
+         ========================================================================== */
+      const ch3 = {
+        stage: 1, // 1..4
+        playing: false,
+        timer: 0,
+        omitGamma: false,
+        slashProg: 0,
+        canvas: document.getElementById("canvas-3a"),
+        stageLabel: document.getElementById("ch3-stage-label"),
+        insightEl: document.getElementById("ch3-insight"),
+        eqBox: document.getElementById("ch3-eq-box"),
+        toggleSub: document.getElementById("ch3-toggle-sub"),
+        switchTrack: document.getElementById("ch3-switch-track"),
+        playBtn: document.getElementById("ch3-play")
+      };
+
+      function updateCh3UI() {
+        ch3.stageLabel.textContent = ch3.stage + " / 4";
+        if (ch3.omitGamma) {
+          ch3.switchTrack.classList.add("on");
+          ch3.toggleSub.textContent = "BROKEN: −Ψ(s) + Ψ(s′)";
+          ch3.toggleSub.className = "mono c-coral";
+          ch3.eqBox.innerHTML = '<span class="c-coral"><i>R</i>&prime;<sub>broken</sub>(<i>s</i>,<i>a</i>,<i>s</i>&prime;)</span> = <span class="c-cyan"><i>R</i>(<i>s</i>,<i>a</i>)</span> &minus; <span class="c-teal">&Psi;(<i>s</i>)</span> + <span class="c-coral">&Psi;(<i>s</i>&prime;)</span> <span class="c-coral" style="font-size:0.85em;">(missing &gamma;!)</span>';
+          ch3.insightEl.className = "insight coral";
+          const brokenMsgs = [
+            "Without γ on Ψ(s′), each step adds γᵗ(−Ψ(sₜ) + Ψ(sₜ₊₁)). Watch what happens when we try to pair adjacent terms.",
+            "Look at the coefficients on Ψ(s₁): we received +1·Ψ(s₁) today, but only pay −γ·Ψ(s₁) tomorrow!",
+            "They DO NOT cancel! Every intermediate state leaves behind a positive residual +(1−γ)γᵗ⁻¹Ψ(sₜ).",
+            "Because the leftovers depend on future states visited along the trajectory, the agent can exploit discounting to farm positive cycles again!"
+          ];
+          ch3.insightEl.innerHTML = '<span class="insight-tag" style="color:var(--coral);">Broken Proof — Stage ' + ch3.stage + '</span> ' + brokenMsgs[ch3.stage - 1];
+        } else {
+          ch3.switchTrack.classList.remove("on");
+          ch3.toggleSub.textContent = "Valid: −Ψ(s) + γΨ(s′)";
+          ch3.toggleSub.className = "mono c-teal";
+          ch3.eqBox.innerHTML = '<span class="c-cyan"><i>R</i>&prime;(<i>s</i>,<i>a</i>,<i>s</i>&prime;)</span> = <span class="c-cyan"><i>R</i>(<i>s</i>,<i>a</i>)</span> &minus; <span class="c-teal">&Psi;(<i>s</i>)</span> + <span class="c-lav">&gamma;</span><span class="c-teal">&Psi;(<i>s</i>&prime;)</span> <span class="c-muted" style="margin:0 8px;">&rArr;</span> <span class="c-cyan"><i>Q</i>&prime;(<i>s</i>,<i>a</i>)</span> = <span class="c-cyan"><i>Q</i>(<i>s</i>,<i>a</i>)</span> &minus; <span class="c-teal">&Psi;(<i>s</i>)</span>';
+          ch3.insightEl.className = ch3.stage === 4 ? "insight gold" : "insight teal";
+          const validMsgs = [
+            "Expand the discounted shaping bonuses along any trajectory s₀ → s₁ → s₂ → s₃ → …. Each transition adds γᵗ(−Ψ(sₜ) + γΨ(sₜ₊₁)).",
+            "Match up adjacent terms: +γΨ(s₁) pairs with −γΨ(s₁), +γ²Ψ(s₂) pairs with −γ²Ψ(s₂), and +γ³Ψ(s₃) pairs with −γ³Ψ(s₃)!",
+            "Every single interior pair cancels to 0, and the infinite tail γ^∞ Ψ(s_∞) vanishes to 0.",
+            "Only −Ψ(s₀) survives! Because −Ψ(s) depends ONLY on the starting state s—and NEVER on the action a—argmax_a Q′(s,a) is 100% identical to argmax_a Q(s,a)."
+          ];
+          ch3.insightEl.innerHTML = '<span class="insight-tag" style="color:' + (ch3.stage === 4 ? 'var(--gold)' : 'var(--teal)') + ';">Stage ' + ch3.stage + '</span> ' + validMsgs[ch3.stage - 1];
+        }
+      }
+
+      document.getElementById("ch3-play").addEventListener("click", () => {
+        ch3.playing = !ch3.playing;
+        ch3.playBtn.textContent = ch3.playing ? "Pause" : "Play Proof";
+        if (ch3.playing && ch3.stage === 4) { ch3.stage = 1; ch3.slashProg = 0; updateCh3UI(); }
+      });
+      document.getElementById("ch3-step").addEventListener("click", () => {
+        ch3.playing = false;
+        ch3.playBtn.textContent = "Play Proof";
+        ch3.stage = ch3.stage < 4 ? ch3.stage + 1 : 1;
+        ch3.slashProg = 0;
+        updateCh3UI();
+      });
+      document.getElementById("ch3-reset").addEventListener("click", () => {
+        ch3.playing = false;
+        ch3.playBtn.textContent = "Play Proof";
+        ch3.stage = 1;
+        ch3.slashProg = 0;
+        updateCh3UI();
+      });
+      document.getElementById("ch3-gamma-toggle").addEventListener("click", () => {
+        ch3.omitGamma = !ch3.omitGamma;
+        ch3.slashProg = 0;
+        updateCh3UI();
+      });
+
+      function drawCh3(dt) {
+        if (ch3.playing) {
+          ch3.timer += dt;
+          if (ch3.timer >= 2.2) {
+            ch3.timer = 0;
+            if (ch3.stage < 4) { ch3.stage += 1; ch3.slashProg = 0; updateCh3UI(); }
+            else { ch3.playing = false; ch3.playBtn.textContent = "Play Proof"; }
+          }
+        }
+        if (ch3.stage >= 3) ch3.slashProg = Math.min(1, ch3.slashProg + dt * 2.2);
+
+        const s = syncCanvas(ch3.canvas);
+        if (!s) return;
+        const { ctx, w, h } = s;
+        drawManimGrid(ctx, w, h, 40);
+
+        // 1. Top Trajectory Strip: s0 -> s1 -> s2 -> s3 -> s4 -> ... -> s_inf
+        const nodes = ["s₀", "s₁", "s₂", "s₃", "s₄", "…", "s∞"];
+        const yNode = 54;
+        const padX = Math.max(46, w * 0.08);
+        const gap = (w - 2 * padX) / (nodes.length - 1);
+
+        for (let i = 0; i < nodes.length; i++) {
+          const x = padX + i * gap;
+          if (i < nodes.length - 1) {
+            ctx.strokeStyle = "#3c4d73";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x + 20, yNode);
+            ctx.lineTo(x + gap - 20, yNode);
+            ctx.stroke();
+            // Arrowhead
+            ctx.fillStyle = "#58C4DD";
+            ctx.beginPath();
+            ctx.moveTo(x + gap - 19, yNode);
+            ctx.lineTo(x + gap - 27, yNode - 5);
+            ctx.lineTo(x + gap - 27, yNode + 5);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.fillStyle = i === 0 ? "rgba(244,208,63,0.2)" : "rgba(88,196,221,0.14)";
+          ctx.strokeStyle = i === 0 ? COLORS.gold : COLORS.cyan;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(x, yNode, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 14px Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(nodes[i], x, yNode);
+        }
+
+        // 2. Expanded Sum Terms
+        const validTerms = [
+          { txt: "−Ψ(s₀)", pair: 0 },
+          { txt: "+γΨ(s₁)", pair: 1 },
+          { txt: "−γΨ(s₁)", pair: 1 },
+          { txt: "+γ²Ψ(s₂)", pair: 2 },
+          { txt: "−γ²Ψ(s₂)", pair: 2 },
+          { txt: "+γ³Ψ(s₃)", pair: 3 },
+          { txt: "−γ³Ψ(s₃)", pair: 3 },
+          { txt: "+γ⁴Ψ(s₄)", pair: 4 }
+        ];
+        const brokenTerms = [
+          { txt: "−Ψ(s₀)", pair: 0 },
+          { txt: "+1·Ψ(s₁)", pair: 1 },
+          { txt: "−γΨ(s₁)", pair: 1 },
+          { txt: "+γΨ(s₂)", pair: 2 },
+          { txt: "−γ²Ψ(s₂)", pair: 2 },
+          { txt: "+γ²Ψ(s₃)", pair: 3 },
+          { txt: "−γ³Ψ(s₃)", pair: 3 },
+          { txt: "+γ³Ψ(s₄)", pair: 4 }
+        ];
+        const terms = ch3.omitGamma ? brokenTerms : validTerms;
+        const pairColors = [COLORS.gold, COLORS.cyan, COLORS.teal, COLORS.lav, COLORS.muted];
+
+        const yRow = 152;
+        const boxW = Math.min(92, (w - 48) / terms.length - 6);
+        const totalW = terms.length * (boxW + 6) - 6;
+        const startX = (w - totalW) / 2;
+
+        for (let i = 0; i < terms.length; i++) {
+          const item = terms[i];
+          const x = startX + i * (boxW + 6);
+          const isInnerPair = item.pair >= 1 && item.pair <= 3;
+          let col = COLORS.text;
+          if (ch3.stage >= 2) col = pairColors[item.pair];
+          if (ch3.omitGamma && ch3.stage >= 2 && isInnerPair) col = COLORS.coral;
+
+          let alpha = 1;
+          if (!ch3.omitGamma && ch3.stage >= 3 && isInnerPair) alpha = 1 - 0.72 * ch3.slashProg;
+          if (!ch3.omitGamma && ch3.stage === 4 && item.pair > 0) alpha = 0.18;
+
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = "rgba(21, 28, 46, 0.9)";
+          ctx.strokeStyle = ch3.stage >= 2 ? col : "#2d3a58";
+          ctx.lineWidth = (ch3.stage >= 2 && item.pair === 0) ? 2.5 : 1.5;
+          fillRoundRect(ctx, x, yRow - 22, boxW, 44, 8);
+          strokeRoundRect(ctx, x, yRow - 22, boxW, 44, 8);
+
+          ctx.fillStyle = col;
+          ctx.font = "bold " + (w < 600 ? "11px" : "13px") + " Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(item.txt, x + boxW / 2, yRow);
+          ctx.restore();
+
+          // Diagonal cancellation slashes (Valid Mode, Stage >= 3)
+          if (!ch3.omitGamma && ch3.stage >= 3 && isInnerPair) {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(x + 8, yRow + 16);
+            ctx.lineTo(x + 8 + (boxW - 16) * ch3.slashProg, yRow + 16 - 32 * ch3.slashProg);
+            ctx.stroke();
+          }
+        }
+
+        // 3. Bottom Result Spotlight
+        const yBot = 268;
+        if (!ch3.omitGamma) {
+          if (ch3.stage >= 3) {
+            ctx.fillStyle = COLORS.muted;
+            ctx.font = "13px ui-monospace, monospace";
+            ctx.textAlign = "center";
+            ctx.fillText("All inner pairs cancel to 0   •   Infinite tail  γ^∞ Ψ(s∞) → 0", w / 2, yRow + 52);
+          }
+          if (ch3.stage === 4) {
+            const spW = Math.min(540, w - 40);
+            const spX = (w - spW) / 2;
+            ctx.save();
+            ctx.shadowColor = COLORS.gold;
+            ctx.shadowBlur = 16;
+            ctx.fillStyle = "rgba(244, 208, 63, 0.12)";
+            ctx.strokeStyle = COLORS.gold;
+            ctx.lineWidth = 2.2;
+            fillRoundRect(ctx, spX, yBot - 32, spW, 68, 12);
+            strokeRoundRect(ctx, spX, yBot - 32, spW, 68, 12);
+            ctx.restore();
+
+            ctx.fillStyle = COLORS.gold;
+            ctx.font = "bold 18px Georgia, serif";
+            ctx.textAlign = "center";
+            ctx.fillText("Q′(s, a) = Q(s, a) − Ψ(s)", w / 2, yBot - 6);
+            ctx.fillStyle = COLORS.text;
+            ctx.font = "12.5px sans-serif";
+            ctx.fillText("−Ψ(s) depends ONLY on s, NEVER on action a  ⇒  Optimal policy π* is preserved!", w / 2, yBot + 18);
+          }
+        } else if (ch3.stage >= 3) {
+          // Broken leftover residuals
+          const spW = Math.min(580, w - 40);
+          const spX = (w - spW) / 2;
+          ctx.fillStyle = "rgba(252, 98, 85, 0.14)";
+          ctx.strokeStyle = COLORS.coral;
+          ctx.lineWidth = 2.2;
+          fillRoundRect(ctx, spX, yBot - 32, spW, 68, 12);
+          strokeRoundRect(ctx, spX, yBot - 32, spW, 68, 12);
+
+          ctx.fillStyle = COLORS.coral;
+          ctx.font = "bold 16px Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Leftover Residuals: +(1−γ)Ψ(s₁) + (γ−γ²)Ψ(s₂) + (γ²−γ³)Ψ(s₃) + …", w / 2, yBot - 6);
+          ctx.fillStyle = COLORS.text;
+          ctx.font = "12.5px sans-serif";
+          ctx.fillText("Terms DO NOT cancel! Agent can farm positive cycles by exploiting discounting.", w / 2, yBot + 18);
+        }
+      }
+
+      /* ==========================================================================
+         CHAPTER 4: WIEWIORA EQUIVALENCE (DUAL SYNCHRONIZED 4x4 GRIDWORLDS)
+         ========================================================================== */
+      const GRID = 4;
+      const ACTIONS = [
+        { dx: 0, dy: -1, arrow: "↑", name: "Up" },
+        { dx: 1, dy: 0, arrow: "→", name: "Right" },
+        { dx: 0, dy: 1, arrow: "↓", name: "Down" },
+        { dx: -1, dy: 0, arrow: "←", name: "Left" }
+      ];
+
+      const ch4 = {
+        preset: "manhattan",
+        alpha: 0.25,
+        gamma: 0.90,
+        eps: 0.20,
+        psi: [],
+        qShaped: [],
+        qInit: [],
+        agentS: { x: 0, y: 3 },
+        agentI: { x: 0, y: 3 },
+        seed: 1337,
+        steps: 0,
+        episodes: 0,
+        matched: 0,
+        autoPlay: false,
+        autoAcc: 0,
+        lastSA: "—",
+        lastQs: 0,
+        lastPsi: 0,
+        lastQi: 0,
+        canvasA: document.getElementById("canvas-4a"),
+        canvasB: document.getElementById("canvas-4b")
+      };
+
+      function nextRand() {
+        ch4.seed = (ch4.seed * 1664525 + 1013904223) >>> 0;
+        return ch4.seed / 4294967296;
+      }
+
+      function computePerfectV() {
+        const V = Array.from({ length: GRID }, () => Array(GRID).fill(0));
+        for (let iter = 0; iter < 120; iter++) {
+          for (let y = 0; y < GRID; y++) {
+            for (let x = 0; x < GRID; x++) {
+              if (x === 3 && y === 0) { V[y][x] = 0; continue; }
+              let best = -1e9;
+              for (let a = 0; a < 4; a++) {
+                const nx = Math.max(0, Math.min(GRID - 1, x + ACTIONS[a].dx));
+                const ny = Math.max(0, Math.min(GRID - 1, y + ACTIONS[a].dy));
+                const r = (nx === 3 && ny === 0) ? 10 : -0.1;
+                const val = r + (nx === 3 && ny === 0 ? 0 : ch4.gamma * V[ny][nx]);
+                if (val > best) best = val;
+              }
+              V[y][x] = best;
+            }
+          }
+        }
+        return V;
+      }
+
+      function buildPotential(preset) {
+        if (preset === "perfect") return computePerfectV();
+        const P = Array.from({ length: GRID }, () => Array(GRID).fill(0));
+        let rSeed = 4242;
+        const randP = () => { rSeed = (rSeed * 1664525 + 1013904223) >>> 0; return rSeed / 4294967296; };
+        for (let y = 0; y < GRID; y++) {
+          for (let x = 0; x < GRID; x++) {
+            if (x === 3 && y === 0) { P[y][x] = 0; continue; }
+            if (preset === "manhattan") {
+              const dist = Math.abs(3 - x) + Math.abs(0 - y);
+              P[y][x] = (6 - dist) * 1.4;
+            } else if (preset === "optimistic") {
+              P[y][x] = 12.0;
+            } else {
+              P[y][x] = (randP() * 8 - 2);
+            }
+          }
+        }
+        return P;
+      }
+
+      function resetWiewiora(newPreset) {
+        if (newPreset) ch4.preset = newPreset;
+        ch4.psi = buildPotential(ch4.preset);
+        ch4.qShaped = Array.from({ length: GRID }, () => Array.from({ length: GRID }, () => [0, 0, 0, 0]));
+        ch4.qInit = Array.from({ length: GRID }, (_, y) =>
+          Array.from({ length: GRID }, (_, x) => [ch4.psi[y][x], ch4.psi[y][x], ch4.psi[y][x], ch4.psi[y][x]])
+        );
+        ch4.agentS = { x: 0, y: 3 };
+        ch4.agentI = { x: 0, y: 3 };
+        ch4.seed = 1337;
+        ch4.steps = 0;
+        ch4.episodes = 0;
+        ch4.matched = 0;
+        ch4.lastSA = "—";
+        ch4.lastQs = 0;
+        ch4.lastPsi = ch4.psi[3][0];
+        ch4.lastQi = ch4.psi[3][0];
+
+        document.querySelectorAll("[data-preset]").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.preset === ch4.preset);
+        });
+        updateWiewioraDOM();
+      }
+
+      function chooseAction(qArr, randEps, randAct) {
+        if (randEps < ch4.eps) return Math.floor(randAct * 4);
+        let best = 0;
+        for (let a = 1; a < 4; a++) {
+          if (qArr[a] > qArr[best] + 1e-12) best = a;
+        }
+        return best;
+      }
+
+      function stepWiewiora() {
+        const rEps = nextRand();
+        const rAct = nextRand();
+
+        const sx = ch4.agentS.x, sy = ch4.agentS.y;
+        const ix = ch4.agentI.x, iy = ch4.agentI.y;
+
+        const aS = chooseAction(ch4.qShaped[sy][sx], rEps, rAct);
+        const aI = chooseAction(ch4.qInit[iy][ix], rEps, rAct);
+
+        ch4.steps += 1;
+        if (aS === aI && sx === ix && sy === iy) ch4.matched += 1;
+
+        const nx = Math.max(0, Math.min(GRID - 1, sx + ACTIONS[aS].dx));
+        const ny = Math.max(0, Math.min(GRID - 1, sy + ACTIONS[aS].dy));
+        const isGoal = (nx === 3 && ny === 0);
+        const r = isGoal ? 10.0 : -0.1;
+
+        // Shaped update: r' = r - psi(s) + gamma * psi(s') (with psi(goal)=0)
+        const rShaped = r - ch4.psi[sy][sx] + (isGoal ? 0 : ch4.gamma * ch4.psi[ny][nx]);
+        const maxNextS = isGoal ? 0 : Math.max(...ch4.qShaped[ny][nx]);
+        ch4.qShaped[sy][sx][aS] += ch4.alpha * (rShaped + (isGoal ? 0 : ch4.gamma * maxNextS) - ch4.qShaped[sy][sx][aS]);
+
+        // Initialized update: raw reward r
+        const maxNextI = isGoal ? 0 : Math.max(...ch4.qInit[ny][nx]);
+        ch4.qInit[iy][ix][aI] += ch4.alpha * (r + (isGoal ? 0 : ch4.gamma * maxNextI) - ch4.qInit[iy][ix][aI]);
+
+        ch4.lastSA = "(" + sx + "," + sy + ") " + ACTIONS[aS].arrow;
+        ch4.lastQs = ch4.qShaped[sy][sx][aS];
+        ch4.lastPsi = ch4.psi[sy][sx];
+        ch4.lastQi = ch4.qInit[iy][ix][aI];
+
+        if (isGoal) {
+          ch4.episodes += 1;
+          ch4.agentS = { x: 0, y: 3 };
+          ch4.agentI = { x: 0, y: 3 };
+        } else {
+          ch4.agentS = { x: nx, y: ny };
+          ch4.agentI = { x: nx, y: ny };
+        }
+      }
+
+      function runEpisodes(count) {
+        const targetEp = ch4.episodes + count;
+        let guard = 0;
+        while (ch4.episodes < targetEp && guard < count * 200) {
+          stepWiewiora();
+          guard++;
+        }
+        updateWiewioraDOM();
+      }
+
+      function updateWiewioraDOM() {
+        document.getElementById("w-last-sa").textContent = ch4.lastSA;
+        document.getElementById("w-qs").textContent = ch4.lastQs.toFixed(4);
+        document.getElementById("w-psi").textContent = ch4.lastPsi.toFixed(4);
+        document.getElementById("w-sum").textContent = (ch4.lastQs + ch4.lastPsi).toFixed(4);
+        document.getElementById("w-qi").textContent = ch4.lastQi.toFixed(4);
+        document.getElementById("w-ep").textContent = ch4.episodes;
+        document.getElementById("w-steps").textContent = ch4.steps;
+        const pct = ch4.steps === 0 ? 100 : Math.round((ch4.matched / ch4.steps) * 100);
+        document.getElementById("w-match-pill").innerHTML = "Actions Matched: " + ch4.matched + " / " + ch4.steps + " (" + pct + "%) &#10003;";
+      }
+
+      document.querySelectorAll("[data-preset]").forEach(btn => {
+        btn.addEventListener("click", () => resetWiewiora(btn.dataset.preset));
+      });
+      document.getElementById("w-step1").addEventListener("click", () => { stepWiewiora(); updateWiewioraDOM(); });
+      document.getElementById("w-ep1").addEventListener("click", () => runEpisodes(1));
+      document.getElementById("w-ep25").addEventListener("click", () => runEpisodes(25));
+      document.getElementById("w-auto").addEventListener("click", (e) => {
+        ch4.autoPlay = !ch4.autoPlay;
+        e.target.textContent = ch4.autoPlay ? "Stop Auto" : "Auto-Play";
+      });
+      document.getElementById("w-reset").addEventListener("click", () => {
+        ch4.autoPlay = false;
+        document.getElementById("w-auto").textContent = "Auto-Play";
+        resetWiewiora();
+      });
+
+      function drawGridCanvas(canvas, qTable, agent, accentColor) {
+        const s = syncCanvas(canvas);
+        if (!s) return;
+        const { ctx, w, h } = s;
+        ctx.fillStyle = COLORS.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const pad = 16;
+        const cellW = (w - pad * 2) / GRID;
+        const cellH = (h - pad * 2) / GRID;
+
+        for (let y = 0; y < GRID; y++) {
+          for (let x = 0; x < GRID; x++) {
+            const cx = pad + x * cellW;
+            const cy = pad + y * cellH;
+            const isGoal = (x === 3 && y === 0);
+            const vals = qTable[y][x];
+            let bestA = 0;
+            for (let a = 1; a < 4; a++) if (vals[a] > vals[bestA] + 1e-12) bestA = a;
+            const maxQ = vals[bestA];
+
+            // Heatmap fill
+            if (isGoal) {
+              ctx.fillStyle = "rgba(69, 208, 158, 0.26)";
+            } else {
+              const norm = Math.max(-1, Math.min(1, maxQ / 10));
+              ctx.fillStyle = norm >= 0
+                ? "rgba(88, 196, 221, " + (0.06 + norm * 0.28) + ")"
+                : "rgba(252, 98, 85, " + (0.06 + Math.abs(norm) * 0.28) + ")";
+            }
+            fillRoundRect(ctx, cx + 3, cy + 3, cellW - 6, cellH - 6, 8);
+
+            ctx.strokeStyle = isGoal ? COLORS.teal : "#24304a";
+            ctx.lineWidth = isGoal ? 2 : 1.2;
+            strokeRoundRect(ctx, cx + 3, cy + 3, cellW - 6, cellH - 6, 8);
+
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            if (isGoal) {
+              ctx.fillStyle = COLORS.teal;
+              ctx.font = "bold 14px ui-monospace, monospace";
+              ctx.fillText("GOAL", cx + cellW / 2, cy + cellH / 2 - 8);
+              ctx.font = "12px ui-monospace, monospace";
+              ctx.fillText("+10", cx + cellW / 2, cy + cellH / 2 + 10);
+            } else {
+              ctx.fillStyle = accentColor;
+              ctx.font = "bold 18px sans-serif";
+              ctx.fillText(ACTIONS[bestA].arrow, cx + cellW / 2, cy + cellH / 2 - 10);
+              ctx.fillStyle = COLORS.text;
+              ctx.font = "12px ui-monospace, monospace";
+              ctx.fillText(maxQ.toFixed(2), cx + cellW / 2, cy + cellH / 2 + 13);
+            }
+          }
+        }
+
+        // Animated Agent Dot
+        const ax = pad + (agent.x + 0.5) * cellW;
+        const ay = pad + (agent.y + 0.5) * cellH;
+        ctx.save();
+        ctx.shadowColor = accentColor;
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = accentColor;
+        ctx.beginPath();
+        ctx.arc(ax + cellW * 0.28, ay - cellH * 0.26, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawCh4(dt) {
+        if (ch4.autoPlay) {
+          ch4.autoAcc += dt;
+          while (ch4.autoAcc >= 0.14) {
+            ch4.autoAcc -= 0.14;
+            stepWiewiora();
+            updateWiewioraDOM();
+          }
+        }
+        drawGridCanvas(ch4.canvasA, ch4.qShaped, ch4.agentS, COLORS.cyan);
+        drawGridCanvas(ch4.canvasB, ch4.qInit, ch4.agentI, COLORS.gold);
+      }
+
+      /* ==========================================================================
+         MASTER ANIMATION LOOP & RESIZE HANDLING
+         ========================================================================== */
+      function drawActiveChapter(dt) {
+        if (activeChapter === 1) drawCh1(dt);
+        else if (activeChapter === 2) drawCh2(dt);
+        else if (activeChapter === 3) drawCh3(dt);
+        else if (activeChapter === 4) drawCh4(dt);
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.1, (now - lastTime) / 1000);
+        lastTime = now;
+        drawActiveChapter(dt);
+        requestAnimationFrame(loop);
+      }
+
+      // Initialize all chapters immediately
+      updateCh1FromSliders();
+      resetSoccer("naive");
+      updateCh3UI();
+      resetWiewiora("manhattan");
+      drawActiveChapter(0);
+
+      window.addEventListener("resize", () => drawActiveChapter(0));
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(() => drawActiveChapter(0));
+        document.querySelectorAll("canvas").forEach(c => ro.observe(c));
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
