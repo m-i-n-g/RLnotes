@@ -1,0 +1,3899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generalization &amp; Value Function Approximation — CS 7642 Visual Explainer</title>
+
+  <!-- Google Fonts: Space Grotesk (display), Inter (body), JetBrains Mono (code/numbers) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX CDN for crisp Computer Modern LaTeX rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    /* =========================================================================
+       3BLUE1BROWN / MANIM DESIGN SYSTEM TOKENS
+       ========================================================================= */
+    :root {
+      --bg-deep: #0c0e14;
+      --bg-surface: #131722;
+      --bg-elevated: #1a2030;
+      --bg-card: rgba(19, 23, 34, 0.88);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-accent: rgba(88, 196, 221, 0.28);
+
+      --text-primary: #eceff4;
+      --text-secondary: #a7b1c6;
+      --text-muted: #6f7a92;
+
+      /* Canonical 3Blue1Brown Manim Palette */
+      --manim-blue: #58C4DD;
+      --manim-blue-glow: rgba(88, 196, 221, 0.22);
+      --manim-yellow: #F7D060;
+      --manim-yellow-glow: rgba(247, 208, 96, 0.22);
+      --manim-red: #FC6255;
+      --manim-red-glow: rgba(252, 98, 85, 0.25);
+      --manim-green: #83C167;
+      --manim-green-glow: rgba(131, 193, 103, 0.22);
+      --manim-purple: #9A72AC;
+      --manim-purple-glow: rgba(154, 114, 172, 0.25);
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --shadow-card: 0 18px 45px rgba(0, 0, 0, 0.45);
+
+      --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background-color: var(--bg-deep);
+      /* Subtle Manim coordinate grid background */
+      background-image:
+        linear-gradient(rgba(88, 196, 221, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(88, 196, 221, 0.03) 1px, transparent 1px);
+      background-size: 44px 44px;
+    }
+
+    /* Color Utility Classes for Consistent Manim Legend */
+    .c-blue { color: var(--manim-blue); }
+    .c-yellow { color: var(--manim-yellow); }
+    .c-red { color: var(--manim-red); }
+    .c-green { color: var(--manim-green); }
+    .c-purple { color: var(--manim-purple); }
+    .mono { font-family: var(--font-mono); }
+
+    /* =========================================================================
+       STICKY NAVIGATION BAR & PROGRESS BAR
+       ========================================================================= */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(12, 14, 20, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .nav-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0.7rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.98rem;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .nav-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--manim-blue), var(--manim-purple));
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #0c0e14;
+      box-shadow: 0 0 14px var(--manim-blue-glow);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-links::-webkit-scrollbar { display: none; }
+
+    .nav-link {
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 0.42rem 0.75rem;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .nav-link:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .nav-link.active {
+      color: var(--manim-blue);
+      background: rgba(88, 196, 221, 0.12);
+      border-color: rgba(88, 196, 221, 0.35);
+    }
+
+    .scroll-progress-track {
+      height: 2px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      position: relative;
+    }
+
+    .scroll-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--manim-blue), var(--manim-yellow), var(--manim-red), var(--manim-green));
+      box-shadow: 0 0 10px var(--manim-blue);
+      transition: width 0.08s linear;
+    }
+
+    /* =========================================================================
+       HERO SECTION
+       ========================================================================= */
+    .hero {
+      position: relative;
+      min-height: 74vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4.5rem 1.25rem 4rem;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    #heroCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .hero-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 45%, rgba(12, 14, 20, 0.35) 0%, rgba(12, 14, 20, 0.88) 78%, var(--bg-deep) 100%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 880px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .course-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 1rem;
+      border-radius: 999px;
+      background: rgba(88, 196, 221, 0.12);
+      border: 1px solid rgba(88, 196, 221, 0.35);
+      color: var(--manim-blue);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      box-shadow: 0 0 24px rgba(88, 196, 221, 0.15);
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(2.15rem, 5vw, 3.8rem);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      background: linear-gradient(180deg, #ffffff 10%, #cfd8ea 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-subtitle {
+      margin: 0;
+      max-width: 680px;
+      font-size: clamp(1.05rem, 2.2vw, 1.3rem);
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .manim-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.65rem 1.1rem;
+      margin-top: 0.5rem;
+      padding: 0.7rem 1.2rem;
+      border-radius: var(--radius-md);
+      background: rgba(19, 23, 34, 0.78);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .hero-cta {
+      margin-top: 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.85rem 1.65rem;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(88, 196, 221, 0.22), rgba(154, 114, 172, 0.22));
+      border: 1px solid var(--manim-blue);
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      box-shadow: 0 0 28px rgba(88, 196, 221, 0.18);
+    }
+
+    .hero-cta:hover {
+      transform: translateY(-2px);
+      background: linear-gradient(135deg, rgba(88, 196, 221, 0.34), rgba(154, 114, 172, 0.34));
+      box-shadow: 0 0 36px rgba(88, 196, 221, 0.32);
+    }
+
+    /* =========================================================================
+       CHAPTER LAYOUT & CARDS
+       ========================================================================= */
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 6rem;
+    }
+
+    .chapter {
+      padding: 4.5rem 0 2.5rem;
+      scroll-margin-top: 64px;
+    }
+
+    .chapter-header {
+      margin-bottom: 2rem;
+    }
+
+    .chapter-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.65rem;
+      padding: 0.28rem 0.7rem;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .chapter h2 {
+      margin: 0 0 0.75rem;
+      font-family: var(--font-display);
+      font-size: clamp(1.7rem, 3.2vw, 2.45rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .chapter-lead {
+      margin: 0;
+      max-width: 780px;
+      font-size: 1.06rem;
+      color: var(--text-secondary);
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(8px);
+    }
+
+    .card + .card {
+      margin-top: 1.5rem;
+    }
+
+    .card-title {
+      margin: 0 0 0.45rem;
+      font-family: var(--font-display);
+      font-size: 1.18rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .card-subtitle {
+      margin: 0 0 1.2rem;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.15rem;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: #090b10;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .canvas-hint {
+      position: absolute;
+      bottom: 10px;
+      right: 12px;
+      font-size: 0.74rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      background: rgba(12, 14, 20, 0.8);
+      padding: 0.25rem 0.55rem;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      pointer-events: none;
+    }
+
+    /* =========================================================================
+       CONTROLS: BUTTONS, SLIDERS, PILLS, BADGES
+       ========================================================================= */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 0.55rem 1.05rem;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: all 0.18s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary {
+      background: rgba(88, 196, 221, 0.16);
+      border-color: rgba(88, 196, 221, 0.5);
+      color: var(--manim-blue);
+    }
+    .btn-primary:hover {
+      background: rgba(88, 196, 221, 0.26);
+    }
+
+    .btn-danger {
+      background: rgba(252, 98, 85, 0.16);
+      border-color: rgba(252, 98, 85, 0.5);
+      color: var(--manim-red);
+    }
+    .btn-danger:hover {
+      background: rgba(252, 98, 85, 0.26);
+    }
+
+    .btn-green {
+      background: rgba(131, 193, 103, 0.16);
+      border-color: rgba(131, 193, 103, 0.5);
+      color: var(--manim-green);
+    }
+    .btn-green:hover {
+      background: rgba(131, 193, 103, 0.26);
+    }
+
+    .btn.active-mode {
+      box-shadow: 0 0 18px rgba(88, 196, 221, 0.25);
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: #0a0c12;
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 3px;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-body);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .seg-btn.active {
+      background: rgba(88, 196, 221, 0.18);
+      color: var(--manim-blue);
+    }
+    .seg-btn.active.mode-green {
+      background: rgba(131, 193, 103, 0.18);
+      color: var(--manim-green);
+    }
+    .seg-btn.active.mode-red {
+      background: rgba(252, 98, 85, 0.18);
+      color: var(--manim-red);
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      flex: 1;
+      min-width: 150px;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 0.84rem;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--manim-yellow);
+      border: 2px solid #0c0e14;
+      box-shadow: 0 0 10px rgba(247, 208, 96, 0.55);
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    input[type="range"].slider-blue::-webkit-slider-thumb {
+      background: var(--manim-blue);
+      box-shadow: 0 0 10px rgba(88, 196, 221, 0.55);
+    }
+
+    input[type="range"].slider-green::-webkit-slider-thumb {
+      background: var(--manim-green);
+      box-shadow: 0 0 10px rgba(131, 193, 103, 0.55);
+    }
+
+    input[type="range"].slider-red::-webkit-slider-thumb {
+      background: var(--manim-red);
+      box-shadow: 0 0 10px rgba(252, 98, 85, 0.55);
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .stat-box {
+      background: rgba(9, 11, 16, 0.75);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 0.7rem 0.9rem;
+    }
+
+    .stat-box-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 0.2rem;
+    }
+
+    .stat-box-value {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+       INTERACTIVE EQUATION BREAKDOWN (CHAPTER 1)
+       ========================================================================= */
+    .interactive-eq-box {
+      background: #090b10;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.5rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-size: clamp(1rem, 2.2vw, 1.35rem);
+    }
+
+    .eq-token {
+      padding: 0.42rem 0.65rem;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: rgba(255, 255, 255, 0.025);
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .eq-token:hover,
+    .eq-token.active {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .eq-token[data-color="yellow"].active,
+    .eq-token[data-color="yellow"]:hover {
+      border-color: var(--manim-yellow);
+      box-shadow: 0 0 18px var(--manim-yellow-glow);
+    }
+    .eq-token[data-color="purple"].active,
+    .eq-token[data-color="purple"]:hover {
+      border-color: var(--manim-purple);
+      box-shadow: 0 0 18px var(--manim-purple-glow);
+    }
+    .eq-token[data-color="red"].active,
+    .eq-token[data-color="red"]:hover {
+      border-color: var(--manim-red);
+      box-shadow: 0 0 18px var(--manim-red-glow);
+    }
+    .eq-token[data-color="blue"].active,
+    .eq-token[data-color="blue"]:hover {
+      border-color: var(--manim-blue);
+      box-shadow: 0 0 18px var(--manim-blue-glow);
+    }
+    .eq-token[data-color="green"].active,
+    .eq-token[data-color="green"]:hover {
+      border-color: var(--manim-green);
+      box-shadow: 0 0 18px var(--manim-green-glow);
+    }
+
+    .eq-callout {
+      margin-top: 1.1rem;
+      padding: 1.15rem 1.3rem;
+      border-radius: var(--radius-md);
+      background: rgba(26, 32, 48, 0.65);
+      border-left: 4px solid var(--manim-purple);
+      transition: border-color 0.25s ease;
+    }
+
+    .eq-callout-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.04rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .eq-callout-body {
+      margin: 0;
+      font-size: 0.94rem;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================================
+       DEADLY TRIAD INTERACTIVE DIAGRAM (CHAPTER 2)
+       ========================================================================= */
+    .triad-layout {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    .triad-svg-wrap {
+      background: #090b10;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .triad-node {
+      cursor: pointer;
+      transition: opacity 0.25s ease;
+    }
+
+    .triad-node:hover .node-ring {
+      filter: brightness(1.25);
+    }
+
+    @keyframes pulseRed {
+      0%, 100% { opacity: 0.45; transform: scale(1); }
+      50% { opacity: 0.85; transform: scale(1.03); }
+    }
+
+    .triad-danger-pulse {
+      transform-origin: 200px 185px;
+      animation: pulseRed 2.1s ease-in-out infinite;
+    }
+
+    .triad-info-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .triad-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      width: fit-content;
+    }
+
+    .triad-status-badge.danger {
+      background: rgba(252, 98, 85, 0.16);
+      border: 1px solid var(--manim-red);
+      color: var(--manim-red);
+      box-shadow: 0 0 22px var(--manim-red-glow);
+    }
+
+    .triad-status-badge.safe {
+      background: rgba(131, 193, 103, 0.14);
+      border: 1px solid var(--manim-green);
+      color: var(--manim-green);
+      box-shadow: 0 0 18px var(--manim-green-glow);
+    }
+
+    .triad-toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .triad-toggle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.65rem 0.9rem;
+      border-radius: 11px;
+      background: rgba(9, 11, 16, 0.65);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .triad-toggle-item:hover {
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .triad-toggle-item.off {
+      opacity: 0.5;
+    }
+
+    /* =========================================================================
+       CHAPTER 3: AVERAGER RULES & WEIGHT BARS
+       ========================================================================= */
+    .rule-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      margin: 1rem 0 1.4rem;
+    }
+
+    .rule-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.65rem 1.05rem;
+      border-radius: 12px;
+      background: rgba(131, 193, 103, 0.1);
+      border: 1px solid rgba(131, 193, 103, 0.45);
+      box-shadow: 0 0 20px rgba(131, 193, 103, 0.12);
+      font-size: 0.95rem;
+    }
+
+    .weight-panel {
+      margin-top: 1.2rem;
+      background: #090b10;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 1.25rem;
+    }
+
+    .weight-bars {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.85rem;
+      margin-top: 0.85rem;
+    }
+
+    .wbar-item {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.65rem;
+    }
+
+    .wbar-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .wbar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .wbar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.12s ease, background 0.2s ease;
+    }
+
+    .checks-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.95rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.83rem;
+    }
+
+    .check-pill {
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .check-pill.ok {
+      color: var(--manim-green);
+      background: rgba(131, 193, 103, 0.12);
+      border-color: rgba(131, 193, 103, 0.45);
+    }
+
+    .check-pill.fail {
+      color: var(--manim-red);
+      background: rgba(252, 98, 85, 0.14);
+      border-color: rgba(252, 98, 85, 0.55);
+    }
+
+    /* =========================================================================
+       CHAPTER 4: 4-STEP PROOF MORPH
+       ========================================================================= */
+    .step-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .step-pill {
+      appearance: none;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      padding: 0.5rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .step-pill:hover {
+      color: var(--text-primary);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .step-pill.active {
+      background: rgba(131, 193, 103, 0.16);
+      border-color: var(--manim-green);
+      color: var(--manim-green);
+      box-shadow: 0 0 18px var(--manim-green-glow);
+    }
+
+    .proof-eq-stage {
+      background: #090b10;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.4rem 1.15rem;
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    .proof-caption {
+      margin-top: 1rem;
+      padding: 1rem 1.15rem;
+      border-radius: 12px;
+      background: rgba(26, 32, 48, 0.65);
+      border-left: 4px solid var(--manim-green);
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    .proof-caption strong {
+      color: var(--text-primary);
+    }
+
+    /* =========================================================================
+       CHAPTER 5: SUMMARY CHECKLIST & QUIZ
+       ========================================================================= */
+    .summary-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-top: 3px solid var(--manim-blue);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .summary-card.s-red { border-top-color: var(--manim-red); }
+    .summary-card.s-yellow { border-top-color: var(--manim-yellow); }
+    .summary-card.s-green { border-top-color: var(--manim-green); }
+
+    .summary-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .summary-card h3 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.08rem;
+    }
+
+    .summary-card p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+      margin-top: 1.25rem;
+    }
+
+    .quiz-card {
+      background: #0a0d14;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .quiz-q {
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .quiz-opts {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .quiz-opt {
+      appearance: none;
+      text-align: left;
+      width: 100%;
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .quiz-opt:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(88, 196, 221, 0.4);
+    }
+
+    .quiz-opt.correct {
+      background: rgba(131, 193, 103, 0.16);
+      border-color: var(--manim-green);
+      color: var(--manim-green);
+    }
+
+    .quiz-opt.wrong {
+      background: rgba(252, 98, 85, 0.16);
+      border-color: var(--manim-red);
+      color: var(--manim-red);
+    }
+
+    .quiz-feedback {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      padding: 0.65rem 0.75rem;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      display: none;
+    }
+
+    .quiz-feedback.show {
+      display: block;
+    }
+
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 2.2rem 1.25rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+    }
+
+    /* =========================================================================
+       RESPONSIVE BREAKPOINTS
+       ========================================================================= */
+    @media (max-width: 960px) {
+      .grid-2,
+      .triad-layout,
+      .quiz-grid {
+        grid-template-columns: 1fr;
+      }
+      .grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .grid-4,
+      .weight-bars {
+        grid-template-columns: 1fr;
+      }
+      .card {
+        padding: 1.15rem;
+      }
+      .hero {
+        min-height: 64vh;
+        padding: 3.5rem 1rem 3rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =======================================================================
+       STICKY NAVIGATION BAR
+       ======================================================================= -->
+  <header class="top-nav">
+    <div class="nav-inner">
+      <a href="#top" class="nav-brand">
+        <span class="nav-logo">RL</span>
+        <span>CS 7642 • Week 5</span>
+      </a>
+      <nav class="nav-links" aria-label="Chapter Navigation">
+        <a href="#ch1" class="nav-link active" data-section="ch1">1. Generalization</a>
+        <a href="#ch2" class="nav-link" data-section="ch2">2. Baird's Trap</a>
+        <a href="#ch3" class="nav-link" data-section="ch3">3. Averagers</a>
+        <a href="#ch4" class="nav-link" data-section="ch4">4. The Proof</a>
+        <a href="#ch5" class="nav-link" data-section="ch5">5. Summary &amp; Quiz</a>
+      </nav>
+    </div>
+    <div class="scroll-progress-track">
+      <div class="scroll-progress-bar" id="scrollProgressBar"></div>
+    </div>
+  </header>
+
+  <!-- =======================================================================
+       HERO HEADER WITH ANIMATED TRAJECTORY CANVAS
+       ======================================================================= -->
+  <section class="hero" id="top">
+    <canvas id="heroCanvas" aria-hidden="true"></canvas>
+    <div class="hero-vignette"></div>
+    <div class="hero-content">
+      <div class="course-badge">CS 7642 • Week 5 Visual Explainer</div>
+      <h1>Generalization &amp; Value Function Approximation</h1>
+      <p class="hero-subtitle">
+        Why naive Reinforcement Learning blows up to infinity—and the geometric trick that tames it.
+      </p>
+
+      <!-- Consistent 3Blue1Brown Color Legend -->
+      <div class="manim-legend" aria-label="Visual Color Key">
+        <span class="legend-item"><span class="legend-dot" style="background: var(--manim-blue)"></span>States $s$, features $f(s)$, curves</span>
+        <span class="legend-item"><span class="legend-dot" style="background: var(--manim-yellow)"></span>Weights $\mathbf{w}$, anchor states</span>
+        <span class="legend-item"><span class="legend-dot" style="background: var(--manim-red)"></span>TD error, divergence</span>
+        <span class="legend-item"><span class="legend-dot" style="background: var(--manim-green)"></span>Averagers, contraction</span>
+        <span class="legend-item"><span class="legend-dot" style="background: var(--manim-purple)"></span>Targets, transitions $T$</span>
+      </div>
+
+      <a href="#ch1" class="hero-cta">
+        <span>Begin the Story</span>
+        <span aria-hidden="true">↓</span>
+      </a>
+    </div>
+  </section>
+
+  <main>
+
+    <!-- =====================================================================
+         CHAPTER 1: THE PROBLEM — WHY GENERALIZATION?
+         ===================================================================== -->
+    <section class="chapter" id="ch1">
+      <div class="chapter-header">
+        <div class="chapter-tag c-blue">Chapter 01 • The Curse of Tables</div>
+        <h2>Why Tabular RL Breaks Down—and How Generalization Works</h2>
+        <p class="chapter-lead">
+          Tabular methods store one entry for every $(s, a)$ pair. Real-world problems like Backgammon ($10^{20}$ states), Go ($10^{170}$ states), or continuous robotic control have far more states than atoms in a hard drive. Instead of memorizing every state, we approximate the value function with a compact set of learned weights <span class="c-yellow">$\mathbf{w}$</span> so learning in state <span class="c-blue">$s_A$</span> transfers to nearby state <span class="c-blue">$s_B$</span>.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <!-- Interactive Visual 1A: Table Explosion -->
+        <div class="card">
+          <div class="card-title">
+            <span>1A. Lookup Table Explosion</span>
+            <span class="mono c-red" id="domainStateBadge" style="font-size: 0.85rem;">10²⁰ States</span>
+          </div>
+          <p class="card-subtitle">
+            Slide across domains to compare tabular memory against a fixed 100-weight function approximator.
+          </p>
+
+          <div class="canvas-wrap" style="height: 270px;">
+            <canvas id="tableExplosionCanvas"></canvas>
+          </div>
+
+          <div class="controls-bar" style="margin-top: 1.15rem;">
+            <div class="slider-group">
+              <div class="slider-label">
+                <span>Environment Scale</span>
+                <span class="slider-val c-blue" id="domainNameLabel">Backgammon</span>
+              </div>
+              <input type="range" id="domainSlider" class="slider-blue" min="0" max="4" step="1" value="2" />
+            </div>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat-box">
+              <div class="stat-box-label">Table Entries</div>
+              <div class="stat-box-value c-red" id="statTableEntries">10²⁰</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-label">Table Memory</div>
+              <div class="stat-box-value c-red" id="statTableMem">800 EB</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-label">Parametric $\mathbf{w}$</div>
+              <div class="stat-box-value c-green" id="statParamMem">800 Bytes</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Visual 1B: Linear Function Approximator -->
+        <div class="card">
+          <div class="card-title">
+            <span>1B. Linear Generalization Surface</span>
+            <span class="mono c-yellow" style="font-size: 0.82rem;">$Q(s,a)=f(s)^T\mathbf{w}^a$</span>
+          </div>
+          <p class="card-subtitle">
+            Drag <span class="c-yellow">$w_0, w_1, w_2$</span>: updating just 3 numbers reshapes the value across every state simultaneously.
+          </p>
+
+          <div class="canvas-wrap" style="height: 270px;">
+            <canvas id="linearApproxCanvas"></canvas>
+            <div class="canvas-hint">Visited $s_A$ generalizes to unseen $s_B$</div>
+          </div>
+
+          <div class="controls-bar" style="margin-top: 1rem;">
+            <div class="slider-group">
+              <div class="slider-label">
+                <span>Bias <span class="c-yellow">$w_0$</span></span>
+                <span class="slider-val c-yellow" id="valW0">0.40</span>
+              </div>
+              <input type="range" id="sliderW0" min="-2" max="2" step="0.05" value="0.4" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-label">
+                <span>Slope <span class="c-yellow">$w_1$</span> · $f_1(s)$</span>
+                <span class="slider-val c-yellow" id="valW1">0.80</span>
+              </div>
+              <input type="range" id="sliderW1" min="-2" max="2" step="0.05" value="0.8" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-label">
+                <span>Wave <span class="c-yellow">$w_2$</span> · $f_2(s)$</span>
+                <span class="slider-val c-yellow" id="valW2">0.90</span>
+              </div>
+              <input type="range" id="sliderW2" min="-2" max="2" step="0.05" value="0.9" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Equation Breakdown: Semi-Gradient TD Update -->
+      <div class="card" style="margin-top: 1.5rem;">
+        <div class="card-title">
+          <span>Interactive Equation Breakdown: The Semi-Gradient TD Update</span>
+          <span class="mono c-purple" style="font-size: 0.8rem;">Click or hover any colored term</span>
+        </div>
+        <p class="card-subtitle">
+          How do we learn the weights $\mathbf{w}$? We take a gradient step to shrink the TD error—with one subtle, dangerous shortcut called <strong>bootstrapping</strong>.
+        </p>
+
+        <div class="interactive-eq-box" id="semiGradEq">
+          <button type="button" class="eq-token" data-key="dw" data-color="yellow">
+            $\color{#F7D060}{\Delta \mathbf{w}}$
+          </button>
+          <span>$=$</span>
+          <button type="button" class="eq-token" data-key="alpha" data-color="green">
+            $\color{#83C167}{\alpha}$
+          </button>
+          <span>$\Big[$</span>
+          <button type="button" class="eq-token active" data-key="target" data-color="purple">
+            $\color{#9A72AC}{r + \gamma \max_{a'} Q(s', a')}$
+          </button>
+          <button type="button" class="eq-token" data-key="estimate" data-color="red">
+            $\color{#FC6255}{- \; Q(s, a)}$
+          </button>
+          <span>$\Big] \cdot$</span>
+          <button type="button" class="eq-token" data-key="grad" data-color="blue">
+            $\color{#58C4DD}{\nabla_{\mathbf{w}} Q(s, a)}$
+          </button>
+        </div>
+
+        <div class="eq-callout" id="eqCalloutBox">
+          <div class="eq-callout-title c-purple" id="eqCalloutTitle">Bootstrap Target: $r + \gamma \max_{a'} Q(s', a')$ (The Semi-Gradient Subtlety!)</div>
+          <p class="eq-callout-body" id="eqCalloutBody">
+            Notice the trap hidden inside this target: $Q(s', a')$ <strong>also depends on the very same weights $\mathbf{w}$</strong> we are updating! Yet in TD learning, we pretend this target is a fixed constant and ignore its gradient. That is why this is a <em>semi-gradient</em> update—we are chasing a moving target ("updating a guess using another guess").
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         CHAPTER 2: THE TRAP — DEADLY TRIAD & BAIRD'S COUNTEREXAMPLE
+         ===================================================================== -->
+    <section class="chapter" id="ch2">
+      <div class="chapter-header">
+        <div class="chapter-tag c-red">Chapter 02 • When Linear TD Blows Up</div>
+        <h2>The Deadly Triad &amp; Baird's Counterexample</h2>
+        <p class="chapter-lead">
+          Because semi-gradient TD chases a moving target through shared weights, combining three individually useful ideas can trigger a runaway feedback loop that sends estimated values straight to <span class="c-red">$\pm\infty$</span>—even when every single reward in the world is zero.
+        </p>
+      </div>
+
+      <!-- Interactive Deadly Triad Diagram -->
+      <div class="card">
+        <div class="card-title">
+          <span>The Deadly Triad of Reinforcement Learning</span>
+          <span class="mono c-red" style="font-size: 0.8rem;">Click any vertex to toggle it ON/OFF</span>
+        </div>
+        <p class="card-subtitle">
+          Any two ingredients alone are provably stable in classical settings. Activate all three together and stability collapses.
+        </p>
+
+        <div class="triad-layout">
+          <div class="triad-svg-wrap">
+            <svg viewBox="0 0 400 330" width="100%" style="max-width: 410px; height: auto;" role="img" aria-label="Interactive Deadly Triad Triangle">
+              <defs>
+                <radialGradient id="redDangerGrad" cx="50%" cy="55%" r="50%">
+                  <stop offset="0%" stop-color="#FC6255" stop-opacity="0.42" />
+                  <stop offset="100%" stop-color="#FC6255" stop-opacity="0.02" />
+                </radialGradient>
+                <radialGradient id="greenSafeGrad" cx="50%" cy="55%" r="50%">
+                  <stop offset="0%" stop-color="#83C167" stop-opacity="0.24" />
+                  <stop offset="100%" stop-color="#83C167" stop-opacity="0.02" />
+                </radialGradient>
+              </defs>
+
+              <!-- Connecting Triangle Edges -->
+              <polygon id="triadTriangle" points="200,56 76,264 324,264" fill="url(#redDangerGrad)" stroke="#FC6255" stroke-width="2.5" stroke-dasharray="6 4" class="triad-danger-pulse" />
+
+              <!-- Center Warning / Safe Label -->
+              <text id="triadCenterTitle" x="200" y="182" text-anchor="middle" fill="#FC6255" font-family="Space Grotesk, sans-serif" font-size="14" font-weight="700" letter-spacing="1">DIVERGENCE RISK</text>
+              <text id="triadCenterSub" x="200" y="202" text-anchor="middle" fill="#a7b1c6" font-family="JetBrains Mono, monospace" font-size="11">All 3 Active</text>
+
+              <!-- Vertex 1: Function Approximation (Top) -->
+              <g class="triad-node" id="triadNodeFA" data-triad="fa" tabindex="0">
+                <circle class="node-ring" cx="200" cy="56" r="36" fill="#0f1522" stroke="#58C4DD" stroke-width="3" />
+                <text x="200" y="52" text-anchor="middle" fill="#58C4DD" font-family="Space Grotesk, sans-serif" font-size="11" font-weight="700">Function</text>
+                <text x="200" y="66" text-anchor="middle" fill="#58C4DD" font-family="Space Grotesk, sans-serif" font-size="11" font-weight="700">Approx.</text>
+              </g>
+
+              <!-- Vertex 2: Bootstrapping (Bottom Left) -->
+              <g class="triad-node" id="triadNodeBoot" data-triad="boot" tabindex="0">
+                <circle class="node-ring" cx="76" cy="264" r="36" fill="#0f1522" stroke="#9A72AC" stroke-width="3" />
+                <text x="76" y="261" text-anchor="middle" fill="#9A72AC" font-family="Space Grotesk, sans-serif" font-size="11" font-weight="700">Boot-</text>
+                <text x="76" y="275" text-anchor="middle" fill="#9A72AC" font-family="Space Grotesk, sans-serif" font-size="11" font-weight="700">strapping</text>
+              </g>
+
+              <!-- Vertex 3: Off-Policy Learning (Bottom Right) -->
+              <g class="triad-node" id="triadNodeOff" data-triad="off" tabindex="0">
+                <circle class="node-ring" cx="324" cy="264" r="36" fill="#0f1522" stroke="#F7D060" stroke-width="3" />
+                <text x="324" y="261" text-anchor="middle" fill="#F7D060" font-family="Space Grotesk, sans-serif" font-size="11" font-weight="700">Off-Policy</text>
+                <text x="324" y="275" text-anchor="middle" fill="#F7D060" font-family="Space Grotesk, sans-serif" font-size="11" font-weight="700">Learning</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="triad-info-panel">
+            <div class="triad-status-badge danger" id="triadStatusBadge">
+              <span>●</span>
+              <span id="triadStatusText">DEADLY TRIAD ACTIVE — CAN DIVERGE TO ∞</span>
+            </div>
+            <p id="triadDesc" style="margin: 0; font-size: 0.94rem; color: var(--text-secondary);">
+              With all three active, updating states out-of-distribution via shared weights pushes up the bootstrap target of other states faster than Bellman backups can shrink them.
+            </p>
+
+            <div class="triad-toggle-list">
+              <div class="triad-toggle-item" id="triadRowFA" data-triad="fa">
+                <div>
+                  <div class="c-blue" style="font-weight: 700; font-size: 0.92rem;">1. Function Approximation</div>
+                  <div style="font-size: 0.8rem; color: var(--text-muted);">Compressing many states into shared weights $\mathbf{w}$</div>
+                </div>
+                <span class="mono c-blue" id="triadStateFA">ON</span>
+              </div>
+              <div class="triad-toggle-item" id="triadRowBoot" data-triad="boot">
+                <div>
+                  <div class="c-purple" style="font-weight: 700; font-size: 0.92rem;">2. Bootstrapping</div>
+                  <div style="font-size: 0.8rem; color: var(--text-muted);">Updating estimates using current estimates (TD targets)</div>
+                </div>
+                <span class="mono c-purple" id="triadStateBoot">ON</span>
+              </div>
+              <div class="triad-toggle-item" id="triadRowOff" data-triad="off">
+                <div>
+                  <div class="c-yellow" style="font-weight: 700; font-size: 0.92rem;">3. Off-Policy Learning</div>
+                  <div style="font-size: 0.8rem; color: var(--text-muted);">Sampling states arbitrarily (e.g., round-robin) rather than on-policy</div>
+                </div>
+                <span class="mono c-yellow" id="triadStateOff">ON</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Live Simulation: Baird's 7-State Counterexample -->
+      <div class="card" style="margin-top: 1.5rem;">
+        <div class="card-title">
+          <span>Live Simulation: Baird's 7-State Counterexample</span>
+          <span class="mono c-red" id="bairdStatusBadge" style="font-size: 0.82rem;">r = 0 everywhere • True V*(s) = 0</span>
+        </div>
+        <p class="card-subtitle">
+          States $1\dots 6$ have $V(i) = w_0 + 2w_i$ and transition to State $7$, which has $V(7) = 7w_0 + w_7$ and transitions to itself. Watch what happens when we run standard round-robin linear TD updates!
+        </p>
+
+        <div class="grid-2">
+          <!-- Left Canvas: Star Graph -->
+          <div>
+            <div class="canvas-wrap" style="height: 335px;">
+              <canvas id="bairdGraphCanvas"></canvas>
+              <div class="canvas-hint">Star MDP • $r=0$ on all transitions</div>
+            </div>
+          </div>
+
+          <!-- Right Canvas: Live Divergence Plot -->
+          <div>
+            <div class="canvas-wrap" style="height: 335px;">
+              <canvas id="bairdPlotCanvas"></canvas>
+              <div class="canvas-hint" id="bairdPlotHint">Sweeps vs. Value Magnitude</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls Row -->
+        <div class="controls-bar" style="margin-top: 1.15rem; justify-content: space-between;">
+          <div style="display: flex; flex-wrap: wrap; gap: 0.55rem;">
+            <button type="button" class="btn btn-danger" id="bairdPlayBtn">▶ Play Divergence</button>
+            <button type="button" class="btn btn-primary" id="bairdStepBtn">Step 1 Sweep</button>
+            <button type="button" class="btn" id="bairdResetBtn">↺ Reset</button>
+            <button type="button" class="btn" id="bairdScaleBtn">Scale: Linear</button>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 1rem; flex: 1; max-width: 440px;">
+            <div class="slider-group" style="min-width: 140px;">
+              <div class="slider-label">
+                <span>Learning Rate $\alpha$</span>
+                <span class="slider-val c-yellow" id="bairdAlphaVal">0.05</span>
+              </div>
+              <input type="range" id="bairdAlphaSlider" min="0.005" max="0.08" step="0.005" value="0.05" />
+            </div>
+            <div class="slider-group" style="min-width: 140px;">
+              <div class="slider-label">
+                <span>Discount $\gamma$</span>
+                <span class="slider-val c-purple" id="bairdGammaVal">0.99</span>
+              </div>
+              <input type="range" id="bairdGammaSlider" class="slider-blue" min="0.50" max="0.99" step="0.01" value="0.99" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Math Readout -->
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-box-label">Sweep #</div>
+            <div class="stat-box-value c-blue" id="bairdSweepReadout">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">Shared Weight $w_0$</div>
+            <div class="stat-box-value c-yellow" id="bairdW0Readout">1.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">Avg $V(1\dots 6)$</div>
+            <div class="stat-box-value c-blue" id="bairdV16Readout">3.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">Bottom $V(7)$</div>
+            <div class="stat-box-value c-red" id="bairdV7Readout">8.00</div>
+          </div>
+        </div>
+
+        <div class="eq-callout" style="border-left-color: var(--manim-red); margin-top: 1rem;">
+          <div class="eq-callout-title c-red">Why Does the Feedback Loop Explode?</div>
+          <p class="eq-callout-body" id="bairdMechanismText">
+            During each sweep, states $1\dots 6$ see target $\gamma V(7) = 7.92 > V(i) = 3.00$, so their TD errors pull the shared weight <span class="c-yellow">$w_0$</span> upward. Because $V(7) = 7w_0 + w_7$ multiplies $w_0$ by <strong>7×</strong>, the next target jumps even faster than $V(1\dots 6)$ can catch up—a runaway death spiral to $+\infty$!
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         CHAPTER 3: THE FIX — GORDON'S AVERAGERS
+         ===================================================================== -->
+    <section class="chapter" id="ch3">
+      <div class="chapter-header">
+        <div class="chapter-tag c-green">Chapter 03 • Taming Extrapolation</div>
+        <h2>The Fix: Geoff Gordon's Averagers</h2>
+        <p class="chapter-lead">
+          Why could Baird's linear approximator shoot past all reasonable values? Because unconstrained linear weights can <strong>extrapolate</strong> arbitrarily high (multiplying $w_0$ by 7). Gordon's breakthrough was simple: force every estimated value to be a <strong>convex combination</strong> (weighted average) of a small set of anchor states <span class="c-yellow">$\mathcal{B}$</span>:
+        </p>
+      </div>
+
+      <div class="card">
+        <div style="text-align: center; font-size: 1.25rem; padding: 0.4rem 0 0.2rem;">
+          $$V(s) = \sum_{s_b \in \mathcal{B}} \color{#83C167}{w(s, s_b)} \, \color{#F7D060}{V(s_b)}$$
+        </div>
+
+        <div class="rule-badges" style="justify-content: center;">
+          <div class="rule-badge">
+            <span class="c-green" style="font-weight: 700;">Rule 1 • Non-negativity:</span>
+            <span>$w(s, s_b) \ge 0$</span>
+          </div>
+          <div class="rule-badge">
+            <span class="c-green" style="font-weight: 700;">Rule 2 • Sum to 1:</span>
+            <span>$\displaystyle\sum_{s_b \in \mathcal{B}} w(s, s_b) = 1$</span>
+          </div>
+        </div>
+
+        <!-- Mode Selector -->
+        <div class="controls-bar" style="justify-content: space-between; margin-bottom: 1rem;">
+          <div class="seg-group" role="tablist" aria-label="Approximator Mode">
+            <button type="button" class="seg-btn active mode-green" data-avg-mode="kernel">Kernel Regression Averager</button>
+            <button type="button" class="seg-btn" data-avg-mode="knn">k-NN Averager (k=2)</button>
+            <button type="button" class="seg-btn" data-avg-mode="linear">Linear Extrapolator (Danger!)</button>
+          </div>
+          <button type="button" class="btn" id="avgResetBtn">↺ Reset Anchors</button>
+        </div>
+
+        <!-- Interactive Interpolation vs Extrapolation Canvas -->
+        <div class="canvas-wrap" style="height: 360px;">
+          <canvas id="averagerCanvas" style="touch-action: none;"></canvas>
+          <div class="canvas-hint">Drag yellow anchors ↕ and blue query state $s$ ↔</div>
+        </div>
+
+        <!-- Live Convex Weight Bar Chart -->
+        <div class="weight-panel">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <span style="font-weight: 600; font-size: 0.94rem;">
+              Weights <span class="c-green">$w(s, s_b)$</span> at Query State <span class="c-blue mono" id="avgQueryReadout">s = 2.30</span>
+            </span>
+            <span class="mono" style="font-size: 0.88rem;">
+              Predicted $V(s) =$ <strong id="avgPredReadout" class="c-green">0.00</strong>
+            </span>
+          </div>
+
+          <div class="weight-bars" id="weightBarsContainer">
+            <!-- Populated dynamically by JS -->
+          </div>
+
+          <div class="checks-strip">
+            <span class="check-pill ok" id="chkNonNeg">✓ w(s, s_b) ≥ 0</span>
+            <span class="check-pill ok" id="chkSumOne">✓ Σ w = 1.00</span>
+            <span class="check-pill ok" id="chkHull">✓ Inside Safe Convex Hull</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         CHAPTER 4: THE MASTERSTROKE PROOF — WHY AVERAGERS CONVERGE
+         ===================================================================== -->
+    <section class="chapter" id="ch4">
+      <div class="chapter-header">
+        <div class="chapter-tag c-purple">Chapter 04 • The Central Mathematical Insight</div>
+        <h2>Why Averagers Guarantee Convergence</h2>
+        <p class="chapter-lead">
+          Why is it mathematically <em>impossible</em> for Baird's death spiral to happen with an Averager? Plugging an Averager into the Bellman equation reveals a remarkable algebraic collapse: the approximation secretly defines a <strong>new, smaller, valid MDP</strong> over the anchor states.
+        </p>
+      </div>
+
+      <!-- 4-Step Animated Equation Morph + Live Graph Collapse -->
+      <div class="card">
+        <div class="card-title">
+          <span>Interactive 4-Step Proof &amp; Transition Graph Collapse</span>
+          <div style="display: flex; gap: 0.45rem;">
+            <button type="button" class="btn" id="proofPrevBtn">← Prev</button>
+            <button type="button" class="btn btn-green" id="proofNextBtn">Next →</button>
+          </div>
+        </div>
+
+        <div class="step-pills" id="proofStepPills">
+          <button type="button" class="step-pill active" data-step="0">Step 1: Bellman Equation</button>
+          <button type="button" class="step-pill" data-step="1">Step 2: Substitute Averager</button>
+          <button type="button" class="step-pill" data-step="2">Step 3: Swap Summations</button>
+          <button type="button" class="step-pill" data-step="3">Step 4: Equivalent MDP!</button>
+        </div>
+
+        <div class="grid-2" style="align-items: stretch;">
+          <!-- Left: Progressive Equation Stage -->
+          <div style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="proof-eq-stage" id="proofEqStage">
+              <!-- KaTeX rendered dynamically per step -->
+            </div>
+
+            <div class="proof-caption" id="proofCaption">
+              <!-- Updated dynamically per step -->
+            </div>
+          </div>
+
+          <!-- Right: Synchronized 3-Layer Graph Collapse Canvas -->
+          <div>
+            <div class="canvas-wrap" style="height: 315px;">
+              <canvas id="proofGraphCanvas"></canvas>
+              <div class="canvas-hint" id="proofCanvasHint">s → s' transition probabilities</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Contraction Mapping (Banach Fixed-Point) Visualizer -->
+      <div class="card" style="margin-top: 1.5rem;">
+        <div class="card-title">
+          <span>Contraction Mapping Visualizer (Banach Fixed-Point Theorem)</span>
+          <div class="seg-group">
+            <button type="button" class="seg-btn active mode-green" data-contract-mode="averager">Averager (Contraction)</button>
+            <button type="button" class="seg-btn" data-contract-mode="linear">Unconstrained Linear (Expansion)</button>
+          </div>
+        </div>
+        <p class="card-subtitle">
+          Every valid MDP with $\gamma &lt; 1$ has a Bellman operator $\mathcal{T}$ that shrinks the $L_\infty$ distance between any two value vectors by at least factor $\gamma$: $\|\mathcal{T}V_1 - \mathcal{T}V_2\|_\infty \le \gamma \|V_1 - V_2\|_\infty$. Watch both starting guesses get pulled inevitably into $V^*$.
+        </p>
+
+        <div class="canvas-wrap" style="height: 360px;">
+          <canvas id="contractionCanvas" style="touch-action: none;"></canvas>
+          <div class="canvas-hint">Click/drag $V_1$ or $V_2$ to choose new initial guesses</div>
+        </div>
+
+        <div class="controls-bar" style="justify-content: space-between; margin-top: 1.1rem;">
+          <div style="display: flex; flex-wrap: wrap; gap: 0.55rem;">
+            <button type="button" class="btn btn-green" id="contractStepBtn">Apply Bellman Backup</button>
+            <button type="button" class="btn btn-primary" id="contractPlayBtn">▶ Auto Play</button>
+            <button type="button" class="btn" id="contractResetBtn">↺ Reset</button>
+          </div>
+
+          <div class="slider-group" style="max-width: 260px;">
+            <div class="slider-label">
+              <span>Discount Factor $\gamma$</span>
+              <span class="slider-val c-green" id="contractGammaVal">0.80</span>
+            </div>
+            <input type="range" id="contractGammaSlider" class="slider-green" min="0.50" max="0.95" step="0.05" value="0.80" />
+          </div>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-box-label">Iteration $k$</div>
+            <div class="stat-box-value c-blue" id="contractIterVal">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">Distance $\|V_1 - V_2\|_\infty$</div>
+            <div class="stat-box-value c-green" id="contractDistVal">3.400</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">Theoretical Bound $\gamma^k d_0$</div>
+            <div class="stat-box-value c-purple" id="contractBoundVal">3.400</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">Convergence Guarantee</div>
+            <div class="stat-box-value c-green" id="contractGuaranteeVal">Guaranteed → V*</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         CHAPTER 5: EXAM CHECKLIST & QUICK INTUITION CHECK
+         ===================================================================== -->
+    <section class="chapter" id="ch5">
+      <div class="chapter-header">
+        <div class="chapter-tag c-yellow">Chapter 05 • Synthesis &amp; Mastery</div>
+        <h2>Exam Checklist &amp; Quick Intuition Check</h2>
+        <p class="chapter-lead">
+          Four core ideas to carry into OMSCS CS 7642 exams and homeworks, followed by a quick 3-question intuition check.
+        </p>
+      </div>
+
+      <!-- 4-Card Summary Checklist -->
+      <div class="grid-4">
+        <div class="summary-card">
+          <div class="summary-num c-blue">01 • Generalization</div>
+          <h3>Why Approximate?</h3>
+          <p>Lookup tables cannot store or visit $10^{20}$ or continuous states. Parameterized functions $Q(s,a)\approx f(s)^T\mathbf{w}^a$ generalize knowledge across similar states.</p>
+        </div>
+
+        <div class="summary-card s-red">
+          <div class="summary-num c-red">02 • Deadly Triad</div>
+          <h3>Linear TD Can Diverge</h3>
+          <p>Combining Function Approximation + Bootstrapping (semi-gradient TD) + Off-Policy sampling can cause runaway divergence, as proven by Baird's 7-state counterexample.</p>
+        </div>
+
+        <div class="summary-card s-yellow">
+          <div class="summary-num c-yellow">03 • Gordon's Fix</div>
+          <h3>What Is an Averager?</h3>
+          <p>An approximator whose predictions are convex combinations ($w \ge 0$, $\sum w = 1$) of anchor states $\mathcal{B}$—like $k$-NN or kernel regression. It interpolates and never overshoots.</p>
+        </div>
+
+        <div class="summary-card s-green">
+          <div class="summary-num c-green">04 • The Proof</div>
+          <h3>Why Averagers Converge</h3>
+          <p>Swapping summations in the Bellman equation yields valid transition probabilities $T'(s,a,s_b)$, defining an equivalent smaller MDP whose Bellman backup is a $\gamma$-contraction.</p>
+        </div>
+      </div>
+
+      <!-- 3-Question Interactive Conceptual Mini-Quiz -->
+      <div class="card" style="margin-top: 1.5rem;">
+        <div class="card-title">
+          <span>Quick Conceptual Mini-Quiz</span>
+          <span class="mono c-green" id="quizScoreBadge">Score: 0 / 3</span>
+        </div>
+        <p class="card-subtitle">Test your geometric intuition on all three pillars of Week 5.</p>
+
+        <div class="quiz-grid">
+          <!-- Question 1 -->
+          <div class="quiz-card" data-quiz="0">
+            <p class="quiz-q">1. Which weight vector over 3 anchor states defines a valid Gordon Averager?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" data-correct="false">$[1.4,\; -0.2,\; -0.2]$ (sums to 1)</button>
+              <button type="button" class="quiz-opt" data-correct="true">$[0.25,\; 0.60,\; 0.15]$</button>
+              <button type="button" class="quiz-opt" data-correct="false">$[0.50,\; 0.50,\; 0.20]$ (all positive)</button>
+            </div>
+            <div class="quiz-feedback" id="quizFb0"></div>
+          </div>
+
+          <!-- Question 2 -->
+          <div class="quiz-card" data-quiz="1">
+            <p class="quiz-q">2. You are using Linear Function Approximation and TD Bootstrapping. Which third ingredient completes the Deadly Triad?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" data-correct="false">Discount factor $\gamma &lt; 1$</button>
+              <button type="button" class="quiz-opt" data-correct="false">Deterministic transitions</button>
+              <button type="button" class="quiz-opt" data-correct="true">Off-policy learning / arbitrary state updates</button>
+            </div>
+            <div class="quiz-feedback" id="quizFb1"></div>
+          </div>
+
+          <!-- Question 3 -->
+          <div class="quiz-card" data-quiz="2">
+            <p class="quiz-q">3. Why does swapping the summations in the Averager Bellman equation guarantee convergence?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" data-correct="true">$T'(s,a,s_b)$ is a valid probability distribution, creating an equivalent MDP (contraction mapping).</button>
+              <button type="button" class="quiz-opt" data-correct="false">It forces all true state values $V^*(s)$ to equal zero.</button>
+              <button type="button" class="quiz-opt" data-correct="false">It removes the discount factor $\gamma$ from the update rule.</button>
+            </div>
+            <div class="quiz-feedback" id="quizFb2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    OMSCS CS 7642 • Reinforcement Learning • Week 5 Interactive Visual Explainer — Inspired by 3Blue1Brown &amp; Manim.
+  </footer>
+
+  <!-- =========================================================================
+       COMPLETE INTERACTIVE SIMULATION & VISUALIZATION ENGINE
+       ========================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -----------------------------------------------------------------------
+         GLOBAL PALETTE & UTILITIES
+         ----------------------------------------------------------------------- */
+      const COLORS = {
+        bg: '#090b10',
+        grid: 'rgba(88, 196, 221, 0.08)',
+        axis: 'rgba(236, 239, 244, 0.25)',
+        text: '#eceff4',
+        muted: '#8d99b2',
+        blue: '#58C4DD',
+        yellow: '#F7D060',
+        red: '#FC6255',
+        green: '#83C167',
+        purple: '#9A72AC'
+      };
+
+      /**
+       * Safely render LaTeX inside a target DOM element via KaTeX auto-render.
+       * Gracefully falls back if CDN is slow or unavailable.
+       */
+      function renderMath(el) {
+        if (typeof window.renderMathInElement === 'function') {
+          try {
+            window.renderMathInElement(el || document.body, {
+              delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '$', right: '$', display: false }
+              ],
+              throwOnError: false,
+              trust: true
+            });
+          } catch (err) {
+            // Silent fallback keeps readable LaTeX source
+          }
+        }
+      }
+
+      /**
+       * Resize a canvas to match its container at full devicePixelRatio for razor-sharp Manim rendering.
+       */
+      function setupHiDPICanvas(canvas, onResizeDraw) {
+        const ctx = canvas.getContext('2d');
+        const state = { width: 300, height: 200, dpr: 1 };
+
+        function resize() {
+          const rect = canvas.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+          state.width = Math.max(10, rect.width);
+          state.height = Math.max(10, rect.height);
+          state.dpr = dpr;
+          canvas.width = Math.round(state.width * dpr);
+          canvas.height = Math.round(state.height * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          if (typeof onResizeDraw === 'function') {
+            onResizeDraw();
+          }
+        }
+
+        resize();
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(resize);
+          ro.observe(canvas.parentElement || canvas);
+        } else {
+          window.addEventListener('resize', resize);
+        }
+        return { ctx, state, resize };
+      }
+
+      /**
+       * Draw a subtle Manim-style mathematical coordinate grid.
+       */
+      function drawGrid(ctx, w, h, step = 36) {
+        ctx.save();
+        ctx.strokeStyle = COLORS.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = step; x < w; x += step) {
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+        }
+        for (let y = step; y < h; y += step) {
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      /**
+       * Format large numbers cleanly for Baird's divergence display.
+       */
+      function fmtNum(val) {
+        if (!Number.isFinite(val)) return '∞';
+        const abs = Math.abs(val);
+        if (abs >= 1e6) return val.toExponential(2);
+        if (abs >= 1000) return val.toFixed(0);
+        if (abs >= 100) return val.toFixed(1);
+        return val.toFixed(2);
+      }
+
+      /* -----------------------------------------------------------------------
+         SCROLL PROGRESS & ACTIVE CHAPTER NAV HIGHLIGHTING
+         ----------------------------------------------------------------------- */
+      const progressBar = document.getElementById('scrollProgressBar');
+      const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+      const chapters = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5'].map(id => document.getElementById(id));
+
+      function updateScrollUI() {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        progressBar.style.width = pct.toFixed(2) + '%';
+
+        let activeId = 'ch1';
+        const marker = scrollTop + window.innerHeight * 0.28;
+        for (const ch of chapters) {
+          if (ch && ch.offsetTop <= marker) {
+            activeId = ch.id;
+          }
+        }
+        navLinks.forEach(link => {
+          link.classList.toggle('active', link.dataset.section === activeId);
+        });
+      }
+      window.addEventListener('scroll', updateScrollUI, { passive: true });
+      updateScrollUI();
+
+      /* Track visibility of animated canvases to pause smoothly when off-screen */
+      const visibleMap = new WeakMap();
+      const visObserver = new IntersectionObserver((entries) => {
+        entries.forEach(e => visibleMap.set(e.target, e.isIntersecting));
+      }, { threshold: 0.05 });
+
+      /* =======================================================================
+         0. HERO BACKGROUND CANVAS (CONTRACTING VS. DIVERGING TRAJECTORIES)
+         ======================================================================= */
+      (function initHeroCanvas() {
+        const canvas = document.getElementById('heroCanvas');
+        const { ctx, state } = setupHiDPICanvas(canvas);
+        visObserver.observe(canvas);
+        visibleMap.set(canvas, true);
+
+        let t = 0;
+
+        function animate() {
+          if (visibleMap.get(canvas)) {
+            t += 0.012;
+            const { width: w, height: h } = state;
+            ctx.clearRect(0, 0, w, h);
+
+            // Left center: Contracting trajectories (Manim Green -> Fixed point V*)
+            const lx = w * 0.22;
+            const ly = h * 0.52;
+            const maxR = Math.min(w * 0.22, h * 0.42);
+
+            // Subtle contracting concentric rings
+            ctx.save();
+            for (let k = 1; k <= 4; k++) {
+              const r = maxR * Math.pow(0.74, k - 1);
+              ctx.beginPath();
+              ctx.arc(lx, ly, r, 0, Math.PI * 2);
+              ctx.strokeStyle = `rgba(131, 193, 103, ${0.06 + k * 0.025})`;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+
+            // 6 spiral trajectories flowing smoothly inward
+            for (let i = 0; i < 6; i++) {
+              const baseAngle = (i / 6) * Math.PI * 2 + t * 0.35;
+              ctx.beginPath();
+              for (let s = 0; s <= 70; s++) {
+                const u = s / 70;
+                const r = maxR * Math.pow(1 - u, 1.35);
+                const ang = baseAngle + u * 2.4;
+                const px = lx + Math.cos(ang) * r;
+                const py = ly + Math.sin(ang) * r;
+                if (s === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+              }
+              ctx.strokeStyle = 'rgba(131, 193, 103, 0.32)';
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+
+              // Moving particle flowing inward
+              const phase = ((t * 0.42 + i / 6) % 1);
+              const pr = maxR * Math.pow(1 - phase, 1.35);
+              const pang = baseAngle + phase * 2.4;
+              ctx.beginPath();
+              ctx.arc(lx + Math.cos(pang) * pr, ly + Math.sin(pang) * pr, 3.2, 0, Math.PI * 2);
+              ctx.fillStyle = COLORS.green;
+              ctx.shadowColor = COLORS.green;
+              ctx.shadowBlur = 10;
+              ctx.fill();
+              ctx.shadowBlur = 0;
+            }
+
+            // Fixed point glow
+            ctx.beginPath();
+            ctx.arc(lx, ly, 5, 0, Math.PI * 2);
+            ctx.fillStyle = COLORS.green;
+            ctx.shadowColor = COLORS.green;
+            ctx.shadowBlur = 18;
+            ctx.fill();
+            ctx.restore();
+
+            // Right center: Diverging spiral (Manim Red -> Escaping outward)
+            const rx = w * 0.78;
+            const ry = h * 0.52;
+            ctx.save();
+            for (let i = 0; i < 4; i++) {
+              const baseAngle = (i / 4) * Math.PI * 2 - t * 0.45;
+              ctx.beginPath();
+              for (let s = 0; s <= 75; s++) {
+                const u = s / 75;
+                const r = 10 + maxR * 1.15 * Math.pow(u, 1.55);
+                const ang = baseAngle + u * 3.1;
+                const px = rx + Math.cos(ang) * r;
+                const py = ry + Math.sin(ang) * r;
+                if (s === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+              }
+              ctx.strokeStyle = 'rgba(252, 98, 85, 0.28)';
+              ctx.lineWidth = 1.6;
+              ctx.stroke();
+
+              // Escaping particle
+              const phase = ((t * 0.5 + i / 4) % 1);
+              const pr = 10 + maxR * 1.15 * Math.pow(phase, 1.55);
+              const pang = baseAngle + phase * 3.1;
+              ctx.beginPath();
+              ctx.arc(rx + Math.cos(pang) * pr, ry + Math.sin(pang) * pr, 3.3, 0, Math.PI * 2);
+              ctx.fillStyle = COLORS.red;
+              ctx.shadowColor = COLORS.red;
+              ctx.shadowBlur = 12;
+              ctx.fill();
+              ctx.shadowBlur = 0;
+            }
+            ctx.restore();
+          }
+          requestAnimationFrame(animate);
+        }
+        animate();
+      })();
+
+      /* =======================================================================
+         1A. CHAPTER 1: LOOKUP TABLE EXPLOSION VISUALIZER
+         ======================================================================= */
+      (function initTableExplosion() {
+        const canvas = document.getElementById('tableExplosionCanvas');
+        const slider = document.getElementById('domainSlider');
+        const nameEl = document.getElementById('domainNameLabel');
+        const badgeEl = document.getElementById('domainStateBadge');
+        const entriesEl = document.getElementById('statTableEntries');
+        const memEl = document.getElementById('statTableMem');
+
+        const domains = [
+          {
+            name: 'Small Gridworld (10×10)',
+            statesText: '10² States',
+            entries: '400',
+            mem: '3.2 KB',
+            gridN: 6,
+            logScale: 2,
+            severity: 0.15,
+            note: 'Fits trivially in a lookup table.'
+          },
+          {
+            name: 'Tic-Tac-Toe',
+            statesText: '5.5 × 10³ States',
+            entries: '4.9 × 10⁴',
+            mem: '390 KB',
+            gridN: 10,
+            logScale: 3.7,
+            severity: 0.35,
+            note: 'Still easy for tabular Q-learning.'
+          },
+          {
+            name: 'Backgammon',
+            statesText: '10²⁰ States',
+            entries: '10²⁰',
+            mem: '800 Exabytes',
+            gridN: 18,
+            logScale: 20,
+            severity: 0.78,
+            note: 'Exceeds all RAM ever manufactured!'
+          },
+          {
+            name: 'Game of Go (19×19)',
+            statesText: '10¹⁷⁰ States',
+            entries: '10¹⁷⁰',
+            mem: '> Universe Atoms',
+            gridN: 26,
+            logScale: 170,
+            severity: 0.96,
+            note: '10⁹⁰× more states than atoms in the observable universe.'
+          },
+          {
+            name: 'Continuous Robot Control',
+            statesText: '∞ States (ℝⁿ)',
+            entries: 'Uncountable ∞',
+            mem: 'Impossible',
+            gridN: 34,
+            logScale: 220,
+            severity: 1.0,
+            note: 'Zero chance of visiting the exact same float state twice.'
+          }
+        ];
+
+        const { ctx, state } = setupHiDPICanvas(canvas, draw);
+
+        function draw() {
+          const d = domains[parseInt(slider.value, 10)];
+          const { width: w, height: h } = state;
+          ctx.clearRect(0, 0, w, h);
+          drawGrid(ctx, w, h, 32);
+
+          // Left side: Exploding Q-table grid
+          const leftW = w * 0.54;
+          const pad = 22;
+          const boxSize = Math.min(leftW - pad * 2, h - 72);
+          const ox = pad + (leftW - pad * 2 - boxSize) / 2;
+          const oy = 36;
+
+          ctx.save();
+          ctx.font = '600 12px "Space Grotesk", sans-serif';
+          ctx.fillStyle = d.severity > 0.6 ? COLORS.red : COLORS.blue;
+          ctx.textAlign = 'center';
+          ctx.fillText('Tabular Lookup Q(s, a)', ox + boxSize / 2, 22);
+
+          const n = d.gridN;
+          const cell = boxSize / n;
+          for (let r = 0; r < n; r++) {
+            for (let c = 0; c < n; c++) {
+              const cx = ox + c * cell;
+              const cy = oy + r * cell;
+              // Highlight a few "visited" cells, leave rest unvisited
+              const isVisited = (r * 7 + c * 13) % (n + 3) === 0;
+              if (d.severity > 0.65) {
+                ctx.fillStyle = isVisited ? 'rgba(88, 196, 221, 0.7)' : 'rgba(252, 98, 85, 0.16)';
+                ctx.strokeStyle = 'rgba(252, 98, 85, 0.35)';
+              } else {
+                ctx.fillStyle = isVisited ? 'rgba(88, 196, 221, 0.55)' : 'rgba(88, 196, 221, 0.08)';
+                ctx.strokeStyle = 'rgba(88, 196, 221, 0.25)';
+              }
+              ctx.fillRect(cx + 0.5, cy + 0.5, Math.max(1, cell - 1), Math.max(1, cell - 1));
+              if (n <= 18) {
+                ctx.lineWidth = 0.7;
+                ctx.strokeRect(cx + 0.5, cy + 0.5, Math.max(1, cell - 1), Math.max(1, cell - 1));
+              }
+            }
+          }
+
+          // Danger glow border when infeasible
+          if (d.severity > 0.65) {
+            ctx.strokeStyle = COLORS.red;
+            ctx.lineWidth = 2;
+            ctx.shadowColor = COLORS.red;
+            ctx.shadowBlur = 16;
+            ctx.strokeRect(ox, oy, boxSize, boxSize);
+            ctx.shadowBlur = 0;
+          }
+
+          // Bottom caption under grid
+          ctx.font = '500 11px "Inter", sans-serif';
+          ctx.fillStyle = COLORS.muted;
+          ctx.fillText(d.note, w / 2, h - 12);
+
+          // Divider arrow
+          const midX = leftW + 4;
+          const midY = oy + boxSize / 2;
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = '700 13px "JetBrains Mono", monospace';
+          ctx.fillText('vs.', midX + 8, midY + 4);
+
+          // Right side: Compact Fixed Weight Vector w
+          const rx = leftW + 34;
+          const rw = w - rx - 18;
+          ctx.font = '600 12px "Space Grotesk", sans-serif';
+          ctx.fillStyle = COLORS.yellow;
+          ctx.textAlign = 'center';
+          ctx.fillText('Compact Weights w', rx + rw / 2, 22);
+
+          const vecW = Math.min(46, rw * 0.42);
+          const vecX = rx + rw / 2 - vecW / 2;
+          const vecH = Math.min(148, boxSize * 0.85);
+          const vecY = oy + (boxSize - vecH) / 2;
+          const rows = 5;
+          const rh = vecH / rows;
+          const labels = ['w₀', 'w₁', 'w₂', '⋮', 'wₙ'];
+
+          ctx.strokeStyle = COLORS.yellow;
+          ctx.lineWidth = 1.8;
+          ctx.shadowColor = 'rgba(247, 208, 96, 0.35)';
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = 'rgba(247, 208, 96, 0.1)';
+          ctx.beginPath();
+          ctx.roundRect(vecX, vecY, vecW, vecH, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          ctx.font = '600 12px "JetBrains Mono", monospace';
+          ctx.fillStyle = COLORS.yellow;
+          for (let i = 0; i < rows; i++) {
+            const y0 = vecY + i * rh;
+            if (i > 0) {
+              ctx.beginPath();
+              ctx.moveTo(vecX, y0);
+              ctx.lineTo(vecX + vecW, y0);
+              ctx.strokeStyle = 'rgba(247, 208, 96, 0.25)';
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+            ctx.fillText(labels[i], vecX + vecW / 2, y0 + rh * 0.65);
+          }
+
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = COLORS.green;
+          ctx.fillText('Constant Size!', rx + rw / 2, vecY + vecH + 20);
+          ctx.restore();
+        }
+
+        function updateUI() {
+          const d = domains[parseInt(slider.value, 10)];
+          nameEl.textContent = d.name;
+          badgeEl.textContent = d.statesText;
+          badgeEl.className = 'mono ' + (d.severity > 0.6 ? 'c-red' : 'c-blue');
+          entriesEl.textContent = d.entries;
+          memEl.textContent = d.mem;
+          draw();
+        }
+
+        slider.addEventListener('input', updateUI);
+        updateUI();
+      })();
+
+      /* =======================================================================
+         1B. CHAPTER 1: LINEAR FUNCTION APPROXIMATION SURFACE
+         ======================================================================= */
+      (function initLinearApprox() {
+        const canvas = document.getElementById('linearApproxCanvas');
+        const sW0 = document.getElementById('sliderW0');
+        const sW1 = document.getElementById('sliderW1');
+        const sW2 = document.getElementById('sliderW2');
+        const vW0 = document.getElementById('valW0');
+        const vW1 = document.getElementById('valW1');
+        const vW2 = document.getElementById('valW2');
+
+        const { ctx, state } = setupHiDPICanvas(canvas, draw);
+
+        function evalQ(s, w0, w1, w2) {
+          const f1 = 0.55 * s;
+          const f2 = Math.sin(1.35 * s);
+          return w0 + w1 * f1 + w2 * f2;
+        }
+
+        function draw() {
+          const w0 = parseFloat(sW0.value);
+          const w1 = parseFloat(sW1.value);
+          const w2 = parseFloat(sW2.value);
+          vW0.textContent = w0.toFixed(2);
+          vW1.textContent = w1.toFixed(2);
+          vW2.textContent = w2.toFixed(2);
+
+          const { width: w, height: h } = state;
+          ctx.clearRect(0, 0, w, h);
+          drawGrid(ctx, w, h, 32);
+
+          const padL = 38, padR = 18, padT = 20, padB = 30;
+          const plotW = w - padL - padR;
+          const plotH = h - padT - padB;
+
+          const sMin = -3, sMax = 3;
+          const yMin = -4.2, yMax = 4.2;
+          const toX = s => padL + ((s - sMin) / (sMax - sMin)) * plotW;
+          const toY = y => padT + ((yMax - y) / (yMax - yMin)) * plotH;
+
+          // Axes
+          ctx.save();
+          ctx.strokeStyle = COLORS.axis;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(padL, toY(0));
+          ctx.lineTo(w - padR, toY(0));
+          ctx.moveTo(toX(0), padT);
+          ctx.lineTo(toX(0), h - padB);
+          ctx.stroke();
+
+          ctx.font = '500 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = COLORS.muted;
+          ctx.fillText('State s', w - 58, toY(0) - 7);
+          ctx.fillText('Q(s,a)', toX(0) + 6, padT + 11);
+
+          // Dotted basis component: w1 * f1(s)
+          ctx.beginPath();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(247, 208, 96, 0.35)';
+          ctx.lineWidth = 1.3;
+          for (let i = 0; i <= 120; i++) {
+            const s = sMin + (i / 120) * (sMax - sMin);
+            const y = w1 * 0.55 * s;
+            if (i === 0) ctx.moveTo(toX(s), toY(y));
+            else ctx.lineTo(toX(s), toY(y));
+          }
+          ctx.stroke();
+
+          // Dotted basis component: w2 * f2(s)
+          ctx.beginPath();
+          ctx.strokeStyle = 'rgba(154, 114, 172, 0.4)';
+          for (let i = 0; i <= 120; i++) {
+            const s = sMin + (i / 120) * (sMax - sMin);
+            const y = w2 * Math.sin(1.35 * s);
+            if (i === 0) ctx.moveTo(toX(s), toY(y));
+            else ctx.lineTo(toX(s), toY(y));
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Main combined Q(s, a) curve (Manim Blue)
+          ctx.beginPath();
+          for (let i = 0; i <= 160; i++) {
+            const s = sMin + (i / 160) * (sMax - sMin);
+            const y = evalQ(s, w0, w1, w2);
+            if (i === 0) ctx.moveTo(toX(s), toY(y));
+            else ctx.lineTo(toX(s), toY(y));
+          }
+          ctx.strokeStyle = COLORS.blue;
+          ctx.lineWidth = 3;
+          ctx.shadowColor = 'rgba(88, 196, 221, 0.6)';
+          ctx.shadowBlur = 12;
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          // Highlight State A (visited) and State B (nearby unseen generalized state)
+          const sA = 0.75;
+          const sB = 1.25;
+          const qA = evalQ(sA, w0, w1, w2);
+          const qB = evalQ(sB, w0, w1, w2);
+
+          // Shaded generalization neighborhood between sA and sB
+          ctx.fillStyle = 'rgba(88, 196, 221, 0.1)';
+          ctx.fillRect(toX(sA), padT, toX(sB) - toX(sA), plotH);
+
+          // Marker A
+          ctx.beginPath();
+          ctx.arc(toX(sA), toY(qA), 6, 0, Math.PI * 2);
+          ctx.fillStyle = COLORS.yellow;
+          ctx.fill();
+          ctx.strokeStyle = '#090b10';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = COLORS.yellow;
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          ctx.fillText(`s_A (${qA.toFixed(1)})`, toX(sA) - 42, toY(qA) - 12);
+
+          // Marker B
+          ctx.beginPath();
+          ctx.arc(toX(sB), toY(qB), 6, 0, Math.PI * 2);
+          ctx.fillStyle = COLORS.green;
+          ctx.fill();
+          ctx.strokeStyle = '#090b10';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = COLORS.green;
+          ctx.fillText(`s_B (${qB.toFixed(1)})`, toX(sB) + 8, toY(qB) + 4);
+
+          ctx.restore();
+        }
+
+        [sW0, sW1, sW2].forEach(el => el.addEventListener('input', draw));
+        draw();
+      })();
+
+      /* =======================================================================
+         1C. CHAPTER 1: INTERACTIVE SEMI-GRADIENT EQUATION BREAKDOWN
+         ======================================================================= */
+      (function initEquationBreakdown() {
+        const tokens = document.querySelectorAll('#semiGradEq .eq-token');
+        const box = document.getElementById('eqCalloutBox');
+        const titleEl = document.getElementById('eqCalloutTitle');
+        const bodyEl = document.getElementById('eqCalloutBody');
+
+        const info = {
+          dw: {
+            color: COLORS.yellow,
+            cls: 'c-yellow',
+            title: 'Weight Update: $\\Delta \\mathbf{w}$',
+            body: 'We adjust the shared parameter vector $\\mathbf{w}$ slightly so future predictions move closer to the target. Because $\\mathbf{w}$ is shared across states, this single nudge changes $Q(\\cdot, a)$ everywhere.'
+          },
+          alpha: {
+            color: COLORS.green,
+            cls: 'c-green',
+            title: 'Learning Rate: $\\alpha \\in (0, 1]$',
+            body: 'Controls the step size of each update. Too large, and weights oscillate violently; too small, and learning crawls. Even with tiny $\\alpha$, linear TD can still diverge under the Deadly Triad!'
+          },
+          target: {
+            color: COLORS.purple,
+            cls: 'c-purple',
+            title: 'Bootstrap Target: $r + \\gamma \\max_{a\'} Q(s\', a\')$ (The Semi-Gradient Subtlety!)',
+            body: 'Notice the trap hidden inside this target: $Q(s\', a\')$ <strong>also depends on the very same weights $\\mathbf{w}$</strong> we are updating! Yet TD treats this target as a fixed constant and ignores its derivative—making this a <em>semi-gradient</em> step ("updating a guess using another guess").'
+          },
+          estimate: {
+            color: COLORS.red,
+            cls: 'c-red',
+            title: 'TD Error: $\\delta = \\text{Target} - Q(s, a)$',
+            body: 'Measures how surprised the agent was. If the bootstrap target exceeds our current estimate $Q(s, a)$, the TD error is positive and pushes the weights to increase $Q(s, a)$.'
+          },
+          grad: {
+            color: COLORS.blue,
+            cls: 'c-blue',
+            title: 'Feature Gradient: $\\nabla_{\\mathbf{w}} Q(s, a) = f(s)$',
+            body: 'For a linear approximator $Q(s, a) = f(s)^T \\mathbf{w}$, the gradient with respect to $\\mathbf{w}$ is simply the feature vector $f(s)$ itself—pointing in the direction that raises $Q(s, a)$ fastest.'
+          }
+        };
+
+        function selectToken(key) {
+          tokens.forEach(t => t.classList.toggle('active', t.dataset.key === key));
+          const item = info[key];
+          if (!item) return;
+          box.style.borderLeftColor = item.color;
+          titleEl.className = 'eq-callout-title ' + item.cls;
+          titleEl.innerHTML = item.title;
+          bodyEl.innerHTML = item.body;
+          renderMath(box);
+        }
+
+        tokens.forEach(tok => {
+          tok.addEventListener('click', () => selectToken(tok.dataset.key));
+          tok.addEventListener('mouseenter', () => selectToken(tok.dataset.key));
+        });
+      })();
+
+      /* =======================================================================
+         2A. CHAPTER 2: INTERACTIVE DEADLY TRIAD DIAGRAM
+         ======================================================================= */
+      (function initDeadlyTriad() {
+        const active = { fa: true, boot: true, off: true };
+
+        const triPoly = document.getElementById('triadTriangle');
+        const centerTitle = document.getElementById('triadCenterTitle');
+        const centerSub = document.getElementById('triadCenterSub');
+        const statusBadge = document.getElementById('triadStatusBadge');
+        const statusText = document.getElementById('triadStatusText');
+        const descEl = document.getElementById('triadDesc');
+
+        const mapNodes = {
+          fa: { node: document.getElementById('triadNodeFA'), row: document.getElementById('triadRowFA'), lbl: document.getElementById('triadStateFA') },
+          boot: { node: document.getElementById('triadNodeBoot'), row: document.getElementById('triadRowBoot'), lbl: document.getElementById('triadStateBoot') },
+          off: { node: document.getElementById('triadNodeOff'), row: document.getElementById('triadRowOff'), lbl: document.getElementById('triadStateOff') }
+        };
+
+        function updateTriad() {
+          const count = (active.fa ? 1 : 0) + (active.boot ? 1 : 0) + (active.off ? 1 : 0);
+
+          Object.keys(mapNodes).forEach(k => {
+            const on = active[k];
+            mapNodes[k].node.style.opacity = on ? '1' : '0.32';
+            mapNodes[k].row.classList.toggle('off', !on);
+            mapNodes[k].lbl.textContent = on ? 'ON' : 'OFF';
+          });
+
+          if (count === 3) {
+            triPoly.setAttribute('fill', 'url(#redDangerGrad)');
+            triPoly.setAttribute('stroke', COLORS.red);
+            triPoly.classList.add('triad-danger-pulse');
+            centerTitle.setAttribute('fill', COLORS.red);
+            centerTitle.textContent = 'DIVERGENCE RISK';
+            centerSub.textContent = 'All 3 Active';
+            statusBadge.className = 'triad-status-badge danger';
+            statusText.textContent = 'DEADLY TRIAD ACTIVE — CAN DIVERGE TO ∞';
+            descEl.textContent = 'With all three active, updating states off-policy through shared weights inflates the bootstrap targets of other states faster than Bellman backups can contract them.';
+          } else {
+            triPoly.setAttribute('fill', 'url(#greenSafeGrad)');
+            triPoly.setAttribute('stroke', COLORS.green);
+            triPoly.classList.remove('triad-danger-pulse');
+            centerTitle.setAttribute('fill', COLORS.green);
+            centerTitle.textContent = 'CONVERGENT REGIME';
+            centerSub.textContent = `${count} of 3 Active`;
+            statusBadge.className = 'triad-status-badge safe';
+            statusText.textContent = 'TRIAD BROKEN — STABLE CONVERGENCE';
+
+            if (!active.fa && active.boot && active.off) {
+              descEl.textContent = 'Without Function Approximation, you have Tabular Q-Learning / TD(0): every state updates independently, so convergence is guaranteed.';
+            } else if (active.fa && !active.boot && active.off) {
+              descEl.textContent = 'Without Bootstrapping, you have Monte Carlo supervised regression against true returns—a true gradient descent problem that converges.';
+            } else if (active.fa && active.boot && !active.off) {
+              descEl.textContent = 'Without Off-Policy updates, On-Policy Linear TD(0) follows the stationary distribution of the policy and is proven by Tsitsiklis & Van Roy to converge.';
+            } else {
+              descEl.textContent = 'With fewer than two triad ingredients active, classical convergence guarantees hold cleanly.';
+            }
+          }
+        }
+
+        function toggle(k) {
+          active[k] = !active[k];
+          updateTriad();
+        }
+
+        Object.keys(mapNodes).forEach(k => {
+          mapNodes[k].node.addEventListener('click', () => toggle(k));
+          mapNodes[k].row.addEventListener('click', () => toggle(k));
+        });
+        updateTriad();
+      })();
+
+      /* =======================================================================
+         2B. CHAPTER 2: BAIRD'S 7-STATE COUNTEREXAMPLE LIVE SIMULATION
+         Exact lecture equations:
+           V(i) = w0 + 2*wi  (i = 1..6), transition i -> 7, r = 0
+           V(7) = 7*w0 + w7,             transition 7 -> 7, r = 0
+         ======================================================================= */
+      (function initBairdSim() {
+        const graphCanvas = document.getElementById('bairdGraphCanvas');
+        const plotCanvas = document.getElementById('bairdPlotCanvas');
+
+        const playBtn = document.getElementById('bairdPlayBtn');
+        const stepBtn = document.getElementById('bairdStepBtn');
+        const resetBtn = document.getElementById('bairdResetBtn');
+        const scaleBtn = document.getElementById('bairdScaleBtn');
+        const alphaSlider = document.getElementById('bairdAlphaSlider');
+        const gammaSlider = document.getElementById('bairdGammaSlider');
+        const alphaVal = document.getElementById('bairdAlphaVal');
+        const gammaVal = document.getElementById('bairdGammaVal');
+
+        const sweepEl = document.getElementById('bairdSweepReadout');
+        const w0El = document.getElementById('bairdW0Readout');
+        const v16El = document.getElementById('bairdV16Readout');
+        const v7El = document.getElementById('bairdV7Readout');
+        const mechEl = document.getElementById('bairdMechanismText');
+        const badgeEl = document.getElementById('bairdStatusBadge');
+
+        // Simulation state
+        let w = [1, 1, 1, 1, 1, 1, 1, 1]; // w[0]=w0, w[1..6]=w1..w6, w[7]=w7
+        let sweepCount = 0;
+        let history = [];
+        let isPlaying = false;
+        let logScale = false;
+        let overflowed = false;
+        let pulseEdge = -1; // 1..7 active edge highlight
+        let pulseProgress = 0;
+        let lastFrame = 0;
+        let stepAccum = 0;
+
+        const gObj = setupHiDPICanvas(graphCanvas, drawGraph);
+        const pObj = setupHiDPICanvas(plotCanvas, drawPlot);
+        visObserver.observe(graphCanvas);
+        visibleMap.set(graphCanvas, true);
+
+        function getV(i) {
+          if (i === 7) return 7 * w[0] + w[7];
+          return w[0] + 2 * w[i];
+        }
+
+        function recordHistory() {
+          let avg16 = 0;
+          for (let i = 1; i <= 6; i++) avg16 += getV(i);
+          avg16 /= 6;
+          history.push({
+            sweep: sweepCount,
+            w0: w[0],
+            v16: avg16,
+            v7: getV(7)
+          });
+          if (history.length > 80) history.shift();
+        }
+
+        function resetSim() {
+          isPlaying = false;
+          playBtn.textContent = '▶ Play Divergence';
+          w = [1, 1, 1, 1, 1, 1, 1, 1];
+          sweepCount = 0;
+          overflowed = false;
+          pulseEdge = -1;
+          pulseProgress = 0;
+          history = [];
+          recordHistory();
+          updateReadouts();
+          drawGraph();
+          drawPlot();
+        }
+
+        /**
+         * Perform one round-robin semi-gradient TD update sweep over states 1..7.
+         */
+        function runOneSweep() {
+          if (overflowed) return;
+          const alpha = parseFloat(alphaSlider.value);
+          const gamma = parseFloat(gammaSlider.value);
+
+          // Update states 1..6 sequentially (round-robin as in CS 7642 Week 5 lecture)
+          for (let i = 1; i <= 6; i++) {
+            const v7 = getV(7);
+            const vi = getV(i);
+            const tdError = gamma * v7 - vi; // r = 0
+            // Gradient of V(i) = w0 + 2*wi is [1 for w0, 2 for wi]
+            w[0] += alpha * tdError * 1;
+            w[i] += alpha * tdError * 2;
+          }
+
+          // Update state 7 (self-loop 7 -> 7, r = 0)
+          {
+            const v7 = getV(7);
+            const tdError = gamma * v7 - v7;
+            // Gradient of V(7) = 7*w0 + w7 is [7 for w0, 1 for w7]
+            w[0] += alpha * tdError * 7;
+            w[7] += alpha * tdError * 1;
+          }
+
+          sweepCount++;
+          if (Math.abs(getV(7)) > 1e11 || !Number.isFinite(w[0])) {
+            overflowed = true;
+            isPlaying = false;
+            playBtn.textContent = '▶ Play Divergence';
+          }
+          recordHistory();
+          pulseEdge = 1;
+          pulseProgress = 0;
+          updateReadouts();
+          drawGraph();
+          drawPlot();
+        }
+
+        function updateReadouts() {
+          const v7 = getV(7);
+          let avg16 = 0;
+          for (let i = 1; i <= 6; i++) avg16 += getV(i);
+          avg16 /= 6;
+          const gamma = parseFloat(gammaSlider.value);
+
+          sweepEl.textContent = sweepCount;
+          w0El.textContent = fmtNum(w[0]);
+          v16El.textContent = fmtNum(avg16);
+          v7El.textContent = fmtNum(v7);
+
+          if (overflowed) {
+            badgeEl.textContent = 'EXPLODED → +∞ (Hit 10¹¹ cap)';
+          } else if (v7 > 50) {
+            badgeEl.textContent = `DIVERGING! V(7) = ${fmtNum(v7)} (True V* = 0)`;
+          } else {
+            badgeEl.textContent = 'r = 0 everywhere • True V*(s) = 0';
+          }
+
+          mechEl.innerHTML =
+            `At Sweep <strong>${sweepCount}</strong>, target $\\gamma V(7) = ${fmtNum(gamma * v7)}$ vs. $V(1\\dots 6) = ${fmtNum(avg16)}$. ` +
+            `The positive TD error pulls shared weight <span class="c-yellow">$w_0 = ${fmtNum(w[0])}$</span> upward—and because $V(7) = 7w_0 + w_7$, ` +
+            `every $+1$ increase in $w_0$ pumps $V(7)$ up by <strong>$+7$</strong>, creating an unstoppable runaway loop!`;
+          renderMath(mechEl);
+        }
+
+        function heatColor(val) {
+          const mag = Math.min(1, Math.log10(1 + Math.abs(val)) / 4.2);
+          // Blend from Manim Blue (#58C4DD) -> Yellow (#F7D060) -> Red (#FC6255)
+          if (mag < 0.45) {
+            return COLORS.blue;
+          } else if (mag < 0.72) {
+            return COLORS.yellow;
+          }
+          return COLORS.red;
+        }
+
+        function drawGraph() {
+          const { ctx, state } = gObj;
+          const { width: wid, height: hei } = state;
+          ctx.clearRect(0, 0, wid, hei);
+          drawGrid(ctx, wid, hei, 32);
+
+          // Positions for 6 upper states in an arc and State 7 at bottom center
+          const s7 = { x: wid * 0.5, y: hei * 0.76 };
+          const topNodes = [];
+          const marginX = Math.max(38, wid * 0.1);
+          const spanX = wid - marginX * 2;
+          for (let i = 1; i <= 6; i++) {
+            const u = (i - 1) / 5;
+            const nx = marginX + u * spanX;
+            const ny = hei * 0.25 - Math.sin(u * Math.PI) * 28;
+            topNodes.push({ id: i, x: nx, y: ny });
+          }
+
+          ctx.save();
+
+          // Draw edges 1..6 -> 7
+          topNodes.forEach(n => {
+            const isHot = pulseEdge === n.id;
+            ctx.beginPath();
+            ctx.moveTo(n.x, n.y + 18);
+            ctx.lineTo(s7.x, s7.y - 24);
+            ctx.strokeStyle = isHot ? COLORS.yellow : 'rgba(154, 114, 172, 0.48)';
+            ctx.lineWidth = isHot ? 2.8 : 1.5;
+            ctx.stroke();
+
+            // Animated pulse dot along edge
+            if (pulseEdge > 0 && pulseEdge <= 6) {
+              const p = pulseProgress;
+              const px = n.x + (s7.x - n.x) * p;
+              const py = (n.y + 18) + (s7.y - 24 - (n.y + 18)) * p;
+              ctx.beginPath();
+              ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+              ctx.fillStyle = COLORS.yellow;
+              ctx.shadowColor = COLORS.yellow;
+              ctx.shadowBlur = 10;
+              ctx.fill();
+              ctx.shadowBlur = 0;
+            }
+          });
+
+          // Self-loop on State 7
+          ctx.beginPath();
+          ctx.arc(s7.x + 34, s7.y + 2, 22, -Math.PI * 0.75, Math.PI * 0.75);
+          ctx.strokeStyle = pulseEdge === 7 ? COLORS.red : 'rgba(252, 98, 85, 0.65)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = COLORS.muted;
+          ctx.textAlign = 'left';
+          ctx.fillText('r=0', s7.x + 60, s7.y + 5);
+
+          // Draw top nodes 1..6
+          topNodes.forEach(n => {
+            const val = getV(n.id);
+            const col = heatColor(val);
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, 19, 0, Math.PI * 2);
+            ctx.fillStyle = '#0e1320';
+            ctx.fill();
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 2.4;
+            ctx.shadowColor = col;
+            ctx.shadowBlur = Math.min(18, Math.log10(1 + Math.abs(val)) * 5);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = COLORS.text;
+            ctx.font = '700 11px "Space Grotesk", sans-serif';
+            ctx.fillText('s' + n.id, n.x, n.y - 1);
+
+            ctx.fillStyle = col;
+            ctx.font = '600 9.5px "JetBrains Mono", monospace';
+            ctx.fillText(fmtNum(val), n.x, n.y + 11);
+          });
+
+          // Label upper formula
+          ctx.textAlign = 'center';
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = '500 11px "JetBrains Mono", monospace';
+          ctx.fillText('V(i) = w₀ + 2wᵢ', wid * 0.5, 22);
+
+          // Draw State 7 node (larger, glowing red as it explodes)
+          const v7 = getV(7);
+          const col7 = heatColor(v7);
+          ctx.beginPath();
+          ctx.arc(s7.x, s7.y, 28, 0, Math.PI * 2);
+          ctx.fillStyle = '#14101c';
+          ctx.fill();
+          ctx.strokeStyle = col7;
+          ctx.lineWidth = 3;
+          ctx.shadowColor = col7;
+          ctx.shadowBlur = Math.min(28, 6 + Math.log10(1 + Math.abs(v7)) * 7);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          ctx.fillStyle = COLORS.text;
+          ctx.font = '700 13px "Space Grotesk", sans-serif';
+          ctx.fillText('s7', s7.x, s7.y - 4);
+          ctx.fillStyle = col7;
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.fillText(fmtNum(v7), s7.x, s7.y + 12);
+
+          ctx.fillStyle = COLORS.yellow;
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          ctx.fillText(`V(7) = 7w₀ + w₇   |   w₀ = ${fmtNum(w[0])}`, wid * 0.5, hei - 12);
+
+          ctx.restore();
+        }
+
+        function drawPlot() {
+          const { ctx, state } = pObj;
+          const { width: wid, height: hei } = state;
+          ctx.clearRect(0, 0, wid, hei);
+          drawGrid(ctx, wid, hei, 32);
+
+          const padL = 56, padR = 20, padT = 32, padB = 34;
+          const plotW = wid - padL - padR;
+          const plotH = hei - padT - padB;
+
+          const transformY = v => logScale ? Math.log10(1 + Math.max(0, v)) : Math.max(0, v);
+
+          let maxVal = logScale ? 1.5 : 15;
+          for (const h of history) {
+            maxVal = Math.max(maxVal, transformY(h.v7), transformY(h.v16), transformY(h.w0));
+          }
+          maxVal *= 1.12;
+
+          const minSweep = history.length ? history[0].sweep : 0;
+          const maxSweep = Math.max(minSweep + 8, history.length ? history[history.length - 1].sweep : 8);
+
+          const toX = sw => padL + ((sw - minSweep) / (maxSweep - minSweep)) * plotW;
+          const toY = val => padT + (1 - transformY(val) / maxVal) * plotH;
+
+          ctx.save();
+
+          // Axes
+          ctx.strokeStyle = COLORS.axis;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(padL, padT);
+          ctx.lineTo(padL, hei - padB);
+          ctx.lineTo(wid - padR, hei - padB);
+          ctx.stroke();
+
+          // True V* = 0 baseline (Green dashed)
+          const yZero = toY(0);
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = COLORS.green;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(padL, yZero);
+          ctx.lineTo(wid - padR, yZero);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Y-axis ticks
+          ctx.font = '500 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = COLORS.muted;
+          ctx.textAlign = 'right';
+          for (let t = 0; t <= 4; t++) {
+            const frac = t / 4;
+            const yPos = padT + (1 - frac) * plotH;
+            const rawVal = logScale ? (Math.pow(10, frac * maxVal) - 1) : (frac * maxVal);
+            ctx.fillText(fmtNum(rawVal), padL - 7, yPos + 3);
+          }
+
+          ctx.textAlign = 'center';
+          ctx.fillText('TD Sweeps', padL + plotW / 2, hei - 10);
+
+          // Helper to plot series
+          function plotSeries(getter, color, widthPx) {
+            if (history.length < 1) return;
+            ctx.beginPath();
+            history.forEach((pt, idx) => {
+              const x = toX(pt.sweep);
+              const y = toY(getter(pt));
+              if (idx === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            });
+            ctx.strokeStyle = color;
+            ctx.lineWidth = widthPx;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 8;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            // End dot
+            const last = history[history.length - 1];
+            ctx.beginPath();
+            ctx.arc(toX(last.sweep), toY(getter(last)), 4, 0, Math.PI * 2);
+            ctx.fillStyle = color;
+            ctx.fill();
+          }
+
+          plotSeries(p => p.w0, COLORS.yellow, 2);
+          plotSeries(p => p.v16, COLORS.blue, 2.2);
+          plotSeries(p => p.v7, COLORS.red, 3);
+
+          // Legend top-left inside plot
+          const leg = [
+            { label: 'V(7)', color: COLORS.red },
+            { label: 'V(1..6)', color: COLORS.blue },
+            { label: 'w₀', color: COLORS.yellow },
+            { label: 'True V*=0', color: COLORS.green }
+          ];
+          let lx = padL + 10;
+          ctx.font = '600 10.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          leg.forEach(item => {
+            ctx.fillStyle = item.color;
+            ctx.fillRect(lx, 12, 9, 9);
+            ctx.fillText(item.label, lx + 13, 20);
+            lx += ctx.measureText(item.label).width + 26;
+          });
+
+          ctx.restore();
+        }
+
+        function tick(ts) {
+          if (!lastFrame) lastFrame = ts;
+          const dt = Math.min(100, ts - lastFrame);
+          lastFrame = ts;
+
+          if (visibleMap.get(graphCanvas)) {
+            if (pulseEdge > 0) {
+              pulseProgress += dt * 0.0024;
+              if (pulseProgress >= 1) {
+                pulseProgress = 0;
+                pulseEdge = isPlaying ? 1 : -1;
+              }
+              drawGraph();
+            }
+
+            if (isPlaying && !overflowed) {
+              stepAccum += dt;
+              if (stepAccum >= 460) {
+                stepAccum = 0;
+                runOneSweep();
+              }
+            }
+          }
+          requestAnimationFrame(tick);
+        }
+
+        playBtn.addEventListener('click', () => {
+          if (overflowed) resetSim();
+          isPlaying = !isPlaying;
+          playBtn.textContent = isPlaying ? '⏸ Pause' : '▶ Play Divergence';
+          if (isPlaying) {
+            pulseEdge = 1;
+            stepAccum = 350;
+          }
+        });
+
+        stepBtn.addEventListener('click', () => {
+          if (overflowed) resetSim();
+          runOneSweep();
+        });
+
+        resetBtn.addEventListener('click', resetSim);
+
+        scaleBtn.addEventListener('click', () => {
+          logScale = !logScale;
+          scaleBtn.textContent = logScale ? 'Scale: Log₁₀' : 'Scale: Linear';
+          drawPlot();
+        });
+
+        alphaSlider.addEventListener('input', () => {
+          alphaVal.textContent = parseFloat(alphaSlider.value).toFixed(3);
+        });
+        gammaSlider.addEventListener('input', () => {
+          gammaVal.textContent = parseFloat(gammaSlider.value).toFixed(2);
+          updateReadouts();
+        });
+
+        resetSim();
+        requestAnimationFrame(tick);
+      })();
+
+      /* =======================================================================
+         3. CHAPTER 3: AVERAGER INTERPOLATION VS. EXTRAPOLATION PLAYGROUND
+         ======================================================================= */
+      (function initAveragerPlayground() {
+        const canvas = document.getElementById('averagerCanvas');
+        const modeBtns = document.querySelectorAll('[data-avg-mode]');
+        const resetBtn = document.getElementById('avgResetBtn');
+        const queryReadout = document.getElementById('avgQueryReadout');
+        const predReadout = document.getElementById('avgPredReadout');
+        const barsContainer = document.getElementById('weightBarsContainer');
+        const chkNonNeg = document.getElementById('chkNonNeg');
+        const chkSumOne = document.getElementById('chkSumOne');
+        const chkHull = document.getElementById('chkHull');
+
+        // 4 anchor states in s ∈ [-3, 3], leaving extrapolation zones at edges [-3, -1.6) and (1.6, 3]
+        const defaultAnchors = [
+          { id: 1, s: -1.65, v: -0.9 },
+          { id: 2, s: -0.55, v: 0.35 },
+          { id: 3, s: 0.55, v: 0.95 },
+          { id: 4, s: 1.65, v: 1.85 }
+        ];
+
+        let anchors = defaultAnchors.map(a => ({ ...a }));
+        let queryS = 2.45; // Start in extrapolation zone so linear overshoot is immediately dramatic!
+        let mode = 'kernel'; // 'kernel' | 'knn' | 'linear'
+        let dragging = null; // { type: 'anchor', index } | { type: 'query' }
+
+        const sMin = -3, sMax = 3;
+        const vMin = -3.2, vMax = 4.2;
+
+        const { ctx, state } = setupHiDPICanvas(canvas, renderAll);
+
+        function getPlotGeom() {
+          const padL = 46, padR = 24, padT = 26, padB = 42;
+          const plotW = state.width - padL - padR;
+          const plotH = state.height - padT - padB;
+          return {
+            padL, padR, padT, padB, plotW, plotH,
+            toX: s => padL + ((s - sMin) / (sMax - sMin)) * plotW,
+            toY: v => padT + ((vMax - v) / (vMax - vMin)) * plotH,
+            fromX: x => sMin + ((x - padL) / plotW) * (sMax - sMin),
+            fromY: y => vMax - ((y - padT) / plotH) * (vMax - vMin)
+          };
+        }
+
+        /**
+         * Compute weights w(s, s_b) for all 4 anchors under the active approximator.
+         * Note: Even OLS linear regression can be written as a linear combination
+         * V(s) = Σ c_i(s) V(s_{bi}), revealing negative weights during extrapolation!
+         */
+        function computeWeights(s) {
+          if (mode === 'kernel') {
+            const sigma = 0.72;
+            const raw = anchors.map(a => Math.exp(-0.5 * Math.pow((s - a.s) / sigma, 2)));
+            const sum = raw.reduce((acc, x) => acc + x, 0) || 1;
+            return raw.map(x => x / sum);
+          } else if (mode === 'knn') {
+            // k = 2 nearest anchor states, equal weights 0.5 each
+            const dists = anchors.map((a, idx) => ({ idx, d: Math.abs(s - a.s) }));
+            dists.sort((a, b) => a.d - b.d);
+            const weights = [0, 0, 0, 0];
+            weights[dists[0].idx] = 0.5;
+            weights[dists[1].idx] = 0.5;
+            return weights;
+          } else {
+            // Ordinary Least Squares linear fit: c_i(s) = 1/n + (s - s_bar)(s_i - s_bar) / Σ(s_j - s_bar)^2
+            const n = anchors.length;
+            const meanS = anchors.reduce((acc, a) => acc + a.s, 0) / n;
+            const denom = anchors.reduce((acc, a) => acc + Math.pow(a.s - meanS, 2), 0) || 1;
+            return anchors.map(a => (1 / n) + ((s - meanS) * (a.s - meanS)) / denom);
+          }
+        }
+
+        function predictValue(s) {
+          const ws = computeWeights(s);
+          let val = 0;
+          for (let i = 0; i < anchors.length; i++) val += ws[i] * anchors[i].v;
+          return { val, ws };
+        }
+
+        function renderAll() {
+          const g = getPlotGeom();
+          const { width: wid, height: hei } = state;
+          ctx.clearRect(0, 0, wid, hei);
+          drawGrid(ctx, wid, hei, 36);
+
+          const minAnchorV = Math.min(...anchors.map(a => a.v));
+          const maxAnchorV = Math.max(...anchors.map(a => a.v));
+
+          ctx.save();
+
+          // 1. Safe Convex Hull Band between min V(s_b) and max V(s_b)
+          const yTop = g.toY(maxAnchorV);
+          const yBot = g.toY(minAnchorV);
+          ctx.fillStyle = 'rgba(131, 193, 103, 0.11)';
+          ctx.fillRect(g.padL, yTop, g.plotW, Math.max(2, yBot - yTop));
+
+          ctx.setLineDash([6, 5]);
+          ctx.strokeStyle = 'rgba(131, 193, 103, 0.55)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(g.padL, yTop);
+          ctx.lineTo(wid - g.padR, yTop);
+          ctx.moveTo(g.padL, yBot);
+          ctx.lineTo(wid - g.padR, yBot);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.font = '600 10.5px "JetBrains Mono", monospace';
+          ctx.fillStyle = COLORS.green;
+          ctx.textAlign = 'left';
+          ctx.fillText(`Safe Convex Hull [${minAnchorV.toFixed(2)}, ${maxAnchorV.toFixed(2)}]`, g.padL + 8, yTop - 6);
+
+          // Axes
+          ctx.strokeStyle = COLORS.axis;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(g.padL, g.toY(0));
+          ctx.lineTo(wid - g.padR, g.toY(0));
+          ctx.moveTo(g.padL, g.padT);
+          ctx.lineTo(g.padL, hei - g.padB);
+          ctx.stroke();
+
+          // 2. Plot predicted curve across s ∈ [-3, 3]
+          const steps = 180;
+          for (let i = 0; i < steps; i++) {
+            const s0 = sMin + (i / steps) * (sMax - sMin);
+            const s1 = sMin + ((i + 1) / steps) * (sMax - sMin);
+            const v0 = predictValue(s0).val;
+            const v1 = predictValue(s1).val;
+            const midV = (v0 + v1) * 0.5;
+            const outside = midV > maxAnchorV + 1e-4 || midV < minAnchorV - 1e-4;
+
+            ctx.beginPath();
+            ctx.moveTo(g.toX(s0), g.toY(v0));
+            ctx.lineTo(g.toX(s1), g.toY(v1));
+            ctx.strokeStyle = outside ? COLORS.red : (mode === 'linear' ? COLORS.blue : COLORS.green);
+            ctx.lineWidth = 3;
+            ctx.stroke();
+          }
+
+          // 3. Draw vertical query line & weight tethers from query s to anchors
+          const { val: qVal, ws: qWeights } = predictValue(queryS);
+          const qx = g.toX(queryS);
+          const qy = g.toY(qVal);
+          const qOutside = qVal > maxAnchorV + 1e-4 || qVal < minAnchorV - 1e-4;
+
+          anchors.forEach((a, idx) => {
+            const wt = qWeights[idx];
+            if (Math.abs(wt) < 0.01) return;
+            ctx.beginPath();
+            ctx.moveTo(qx, qy);
+            ctx.lineTo(g.toX(a.s), g.toY(a.v));
+            ctx.strokeStyle = wt < 0 ? 'rgba(252, 98, 85, 0.55)' : `rgba(131, 193, 103, ${0.2 + Math.min(0.7, wt * 0.9)})`;
+            ctx.lineWidth = 1.2 + Math.min(3.5, Math.abs(wt) * 3.5);
+            ctx.setLineDash([4, 4]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          });
+
+          // Vertical guide at query s
+          ctx.beginPath();
+          ctx.moveTo(qx, g.padT);
+          ctx.lineTo(qx, hei - g.padB);
+          ctx.strokeStyle = 'rgba(88, 196, 221, 0.35)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // 4. Draw draggable anchor points (Manim Yellow)
+          anchors.forEach(a => {
+            const ax = g.toX(a.s);
+            const ay = g.toY(a.v);
+            ctx.beginPath();
+            ctx.arc(ax, ay, 8.5, 0, Math.PI * 2);
+            ctx.fillStyle = COLORS.yellow;
+            ctx.shadowColor = COLORS.yellow;
+            ctx.shadowBlur = 12;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = '#090b10';
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+
+            ctx.font = '700 11px "JetBrains Mono", monospace';
+            ctx.fillStyle = COLORS.yellow;
+            ctx.textAlign = 'center';
+            ctx.fillText(`b${a.id}`, ax, ay - 14);
+          });
+
+          // 5. Query state handle on horizontal axis + prediction dot on curve
+          ctx.beginPath();
+          ctx.arc(qx, qy, 7.5, 0, Math.PI * 2);
+          ctx.fillStyle = qOutside ? COLORS.red : COLORS.blue;
+          ctx.shadowColor = qOutside ? COLORS.red : COLORS.blue;
+          ctx.shadowBlur = 14;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Axis slider thumb for query state s
+          const axisY = hei - g.padB + 16;
+          ctx.beginPath();
+          ctx.roundRect(qx - 22, axisY - 10, 44, 20, 10);
+          ctx.fillStyle = 'rgba(88, 196, 221, 0.22)';
+          ctx.strokeStyle = COLORS.blue;
+          ctx.lineWidth = 1.5;
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = COLORS.blue;
+          ctx.font = '700 10.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('s ↔', qx, axisY + 4);
+
+          if (qOutside) {
+            ctx.font = '700 11px "Space Grotesk", sans-serif';
+            ctx.fillStyle = COLORS.red;
+            ctx.fillText('⚠ OVERSHOOTING HULL!', Math.min(wid - 85, Math.max(85, qx)), Math.max(g.padT + 14, qy - 16));
+          }
+
+          ctx.restore();
+
+          // Update weight bars & validation pills
+          updateWeightUI(qVal, qWeights, minAnchorV, maxAnchorV);
+        }
+
+        function updateWeightUI(qVal, ws, minV, maxV) {
+          queryReadout.textContent = `s = ${queryS.toFixed(2)}`;
+          const outside = qVal > maxV + 1e-4 || qVal < minV - 1e-4;
+          predReadout.textContent = qVal.toFixed(2);
+          predReadout.className = outside ? 'c-red' : 'c-green';
+
+          const sumW = ws.reduce((a, b) => a + b, 0);
+          const allNonNeg = ws.every(x => x >= -1e-6);
+
+          barsContainer.innerHTML = ws.map((wt, i) => {
+            const isNeg = wt < -1e-6;
+            const pct = Math.min(100, Math.abs(wt) * 100);
+            const col = isNeg ? COLORS.red : COLORS.green;
+            return `
+              <div class="wbar-item">
+                <div class="wbar-head">
+                  <span class="c-yellow">Anchor s<sub>b${i + 1}</sub></span>
+                  <span style="color: ${col}; font-weight: 700;">${wt.toFixed(2)}</span>
+                </div>
+                <div class="wbar-track">
+                  <div class="wbar-fill" style="width: ${pct.toFixed(1)}%; background: ${col};"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          chkNonNeg.className = 'check-pill ' + (allNonNeg ? 'ok' : 'fail');
+          chkNonNeg.textContent = allNonNeg ? '✓ w(s, s_b) ≥ 0' : '✗ Negative Weight! (Violates Rule 1)';
+
+          const sumOk = Math.abs(sumW - 1) < 1e-3;
+          chkSumOne.className = 'check-pill ' + (sumOk ? 'ok' : 'fail');
+          chkSumOne.textContent = `✓ Σ w = ${sumW.toFixed(2)}`;
+
+          chkHull.className = 'check-pill ' + (!outside ? 'ok' : 'fail');
+          chkHull.textContent = !outside ? '✓ Inside Safe Convex Hull' : '⚠ Extrapolated Outside Convex Hull!';
+        }
+
+        // Pointer drag interactions (mouse + touch)
+        function getPointerPos(e) {
+          const rect = canvas.getBoundingClientRect();
+          return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+          const pos = getPointerPos(e);
+          const g = getPlotGeom();
+
+          // Check anchors first
+          for (let i = 0; i < anchors.length; i++) {
+            const ax = g.toX(anchors[i].s);
+            const ay = g.toY(anchors[i].v);
+            if (Math.hypot(pos.x - ax, pos.y - ay) < 22) {
+              dragging = { type: 'anchor', index: i };
+              canvas.setPointerCapture(e.pointerId);
+              return;
+            }
+          }
+
+          // Otherwise drag query state s
+          dragging = { type: 'query' };
+          queryS = Math.max(sMin, Math.min(sMax, g.fromX(pos.x)));
+          canvas.setPointerCapture(e.pointerId);
+          renderAll();
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const pos = getPointerPos(e);
+          const g = getPlotGeom();
+          if (dragging.type === 'anchor') {
+            anchors[dragging.index].v = Math.max(-2.6, Math.min(3.4, g.fromY(pos.y)));
+          } else {
+            queryS = Math.max(sMin, Math.min(sMax, g.fromX(pos.x)));
+          }
+          renderAll();
+        });
+
+        canvas.addEventListener('pointerup', () => { dragging = null; });
+        canvas.addEventListener('pointercancel', () => { dragging = null; });
+
+        modeBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            mode = btn.dataset.avgMode;
+            modeBtns.forEach(b => {
+              b.classList.remove('active', 'mode-green', 'mode-red');
+              if (b === btn) {
+                b.classList.add('active', mode === 'linear' ? 'mode-red' : 'mode-green');
+              }
+            });
+            renderAll();
+          });
+        });
+
+        resetBtn.addEventListener('click', () => {
+          anchors = defaultAnchors.map(a => ({ ...a }));
+          queryS = 2.45;
+          renderAll();
+        });
+
+        renderAll();
+      })();
+
+      /* =======================================================================
+         4A. CHAPTER 4: 4-STEP EQUATION MORPH + SYNCHRONIZED GRAPH COLLAPSE
+         ======================================================================= */
+      (function initProofMorph() {
+        const canvas = document.getElementById('proofGraphCanvas');
+        const eqStage = document.getElementById('proofEqStage');
+        const captionEl = document.getElementById('proofCaption');
+        const hintEl = document.getElementById('proofCanvasHint');
+        const pills = document.querySelectorAll('#proofStepPills .step-pill');
+        const prevBtn = document.getElementById('proofPrevBtn');
+        const nextBtn = document.getElementById('proofNextBtn');
+
+        // Exact transition probabilities T(s,a,s') and convex weights w(s', s_b)
+        const T_probs = [0.50, 0.30, 0.20]; // sums to 1.00
+        const W_mat = [
+          [0.70, 0.20, 0.10], // from s'1
+          [0.20, 0.60, 0.20], // from s'2
+          [0.10, 0.30, 0.60]  // from s'3
+        ];
+        // Resulting collapsed distribution T'(s, a, s_b) = Σ_{s'} T(s,a,s') w(s',s_b)
+        // = [0.43, 0.34, 0.23] -> sums to 1.00!
+        const T_prime = [0, 1, 2].map(b =>
+          T_probs.reduce((acc, tp, i) => acc + tp * W_mat[i][b], 0)
+        );
+
+        const steps = [
+          {
+            eq: `$$V(s) = \\max_a \\left[ R(s, a) + \\gamma \\sum_{s'} \\color{#9A72AC}{T(s, a, s')} \\, \\color{#58C4DD}{V(s')} \\right]$$`,
+            caption: `<strong>Step 1 — Standard Bellman Equation:</strong> From state <span class="c-blue">$s$</span>, action $a$ transitions to intermediate states <span class="c-purple">$s'$</span> according to probability distribution <span class="c-purple">$T(s, a, s')$</span> (summing to 1.00).`,
+            hint: 'Layer 1 → 2: Transition T(s, a, s′)'
+          },
+          {
+            eq: `$$V(s) = \\max_a \\left[ R(s, a) + \\gamma \\sum_{s'} \\color{#9A72AC}{T(s, a, s')} \\sum_{s_b \\in \\mathcal{B}} \\color{#83C167}{w(s', s_b)} \\, \\color{#F7D060}{V(s_b)} \\right]$$`,
+            caption: `<strong>Step 2 — Substitute the Averager:</strong> Replace each intermediate value $V(s')$ with its convex combination over anchor states <span class="c-yellow">$s_b \\in \\mathcal{B}$</span> using non-negative weights <span class="c-green">$w(s', s_b)$</span> that sum to 1.`,
+            hint: 's → s′ (T) → s_b (Averager weights w)'
+          },
+          {
+            eq: `$$V(s) = \\max_a \\left[ R(s, a) + \\gamma \\sum_{s_b \\in \\mathcal{B}} \\underbrace{\\left( \\sum_{s'} \\color{#9A72AC}{T(s, a, s')} \\, \\color{#83C167}{w(s', s_b)} \\right)}_{\\color{#83C167}{T'(s, a, s_b)}} \\color{#F7D060}{V(s_b)} \\right]$$`,
+            caption: `<strong>Step 3 — Swap the Summations:</strong> Pull $\\sum_{s_b}$ outside! Now all paths through intermediate states $s'$ merge into a single product-sum weight <span class="c-green">$T'(s, a, s_b)$</span> from $s$ directly to each anchor $s_b$.`,
+            hint: 'Summing out intermediate states s′...'
+          },
+          {
+            eq: `$$V(s) = \\max_a \\left[ R(s, a) + \\gamma \\sum_{s_b \\in \\mathcal{B}} \\color{#83C167}{T'(s, a, s_b)} \\, \\color{#F7D060}{V(s_b)} \\right]$$`,
+            caption: `<strong>Step 4 — An Equivalent Smaller MDP!</strong> Because both $T$ and $w$ are valid probability distributions, <span class="c-green">$T'(s,a,s_b)$ is also a valid transition distribution</span> ($0.43 + 0.34 + 0.23 = 1.00$). Value iteration on an Averager is mathematically identical to solving a valid MDP—guaranteeing convergence!`,
+            hint: 'Collapsed MDP: 0.43 + 0.34 + 0.23 = 1.00 ✓'
+          }
+        ];
+
+        let currentStep = 0;
+        let animTime = 0;
+        let collapseAmt = 0; // smoothly lerps 0 -> 1 on steps 2..3
+
+        const { ctx, state } = setupHiDPICanvas(canvas);
+        visObserver.observe(canvas);
+        visibleMap.set(canvas, true);
+
+        function setStep(idx) {
+          currentStep = Math.max(0, Math.min(3, idx));
+          pills.forEach((p, i) => p.classList.toggle('active', i === currentStep));
+          eqStage.innerHTML = steps[currentStep].eq;
+          captionEl.innerHTML = steps[currentStep].caption;
+          hintEl.textContent = steps[currentStep].hint;
+          prevBtn.disabled = currentStep === 0;
+          nextBtn.disabled = currentStep === 3;
+          renderMath(eqStage);
+          renderMath(captionEl);
+        }
+
+        function drawGraph() {
+          const { width: wid, height: hei } = state;
+          ctx.clearRect(0, 0, wid, hei);
+          drawGrid(ctx, wid, hei, 32);
+
+          // Target collapse amount per step
+          const targetCollapse = currentStep === 3 ? 1 : (currentStep === 2 ? 0.52 : 0);
+          collapseAmt += (targetCollapse - collapseAmt) * 0.08;
+
+          const xS = wid * 0.14;
+          const xMid = wid * 0.48;
+          const xAnc = wid * 0.84;
+          const yCenter = hei * 0.5;
+          const ys = [hei * 0.22, hei * 0.5, hei * 0.78];
+
+          const midAlpha = Math.max(0.08, 1 - collapseAmt * 0.92);
+          const ancAlpha = currentStep === 0 ? 0.22 : 1;
+
+          ctx.save();
+
+          // 1. Edges s -> s' (Purple)
+          if (midAlpha > 0.09) {
+            ys.forEach((ym, i) => {
+              ctx.beginPath();
+              ctx.moveTo(xS + 20, yCenter);
+              ctx.lineTo(xMid - 18, ym);
+              ctx.strokeStyle = `rgba(154, 114, 172, ${(0.35 + T_probs[i] * 0.7) * midAlpha})`;
+              ctx.lineWidth = 1.5 + T_probs[i] * 3.5;
+              ctx.stroke();
+
+              // Label T(s,a,s')
+              const lx = (xS + xMid) * 0.5;
+              const ly = (yCenter + ym) * 0.5 - 6;
+              ctx.font = '600 10.5px "JetBrains Mono", monospace';
+              ctx.fillStyle = `rgba(154, 114, 172, ${midAlpha})`;
+              ctx.textAlign = 'center';
+              ctx.fillText(T_probs[i].toFixed(2), lx, ly);
+
+              // Flowing probability particle
+              if (currentStep <= 2) {
+                const u = (animTime * 0.55 + i * 0.28) % 1;
+                const px = xS + 20 + (xMid - 18 - (xS + 20)) * u;
+                const py = yCenter + (ym - yCenter) * u;
+                ctx.beginPath();
+                ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(154, 114, 172, ${midAlpha})`;
+                ctx.fill();
+              }
+            });
+          }
+
+          // 2. Edges s' -> s_b (Green) visible in Steps 2 & 3
+          if (currentStep >= 1 && midAlpha > 0.09) {
+            ys.forEach((ym, i) => {
+              ys.forEach((ya, j) => {
+                const wt = W_mat[i][j];
+                ctx.beginPath();
+                ctx.moveTo(xMid + 18, ym);
+                ctx.lineTo(xAnc - 20, ya);
+                ctx.strokeStyle = `rgba(131, 193, 103, ${(0.12 + wt * 0.78) * midAlpha})`;
+                ctx.lineWidth = 0.8 + wt * 2.8;
+                ctx.stroke();
+
+                if (currentStep === 1 && wt >= 0.3) {
+                  const u = (animTime * 0.55 + i * 0.2 + j * 0.3) % 1;
+                  const px = xMid + 18 + (xAnc - 20 - (xMid + 18)) * u;
+                  const py = ym + (ya - ym) * u;
+                  ctx.beginPath();
+                  ctx.arc(px, py, 2.8, 0, Math.PI * 2);
+                  ctx.fillStyle = COLORS.green;
+                  ctx.fill();
+                }
+              });
+            });
+          }
+
+          // 3. Collapsed direct arcs T'(s, a, s_b) (Glowing Green) in Steps 3 & 4
+          if (collapseAmt > 0.05) {
+            ys.forEach((ya, j) => {
+              const tp = T_prime[j];
+              const cpX = wid * 0.49;
+              const cpY = (yCenter + ya) * 0.5 + (j === 0 ? -36 : (j === 2 ? 36 : -14));
+
+              ctx.beginPath();
+              ctx.moveTo(xS + 22, yCenter);
+              ctx.quadraticCurveTo(cpX, cpY, xAnc - 22, ya);
+              ctx.strokeStyle = `rgba(131, 193, 103, ${collapseAmt * 0.92})`;
+              ctx.lineWidth = 2 + tp * 5.5;
+              ctx.shadowColor = COLORS.green;
+              ctx.shadowBlur = 12 * collapseAmt;
+              ctx.stroke();
+              ctx.shadowBlur = 0;
+
+              // Flowing green particle along quadratic Bezier
+              const u = (animTime * 0.5 + j * 0.33) % 1;
+              const bx = (1 - u) * (1 - u) * (xS + 22) + 2 * (1 - u) * u * cpX + u * u * (xAnc - 22);
+              const by = (1 - u) * (1 - u) * yCenter + 2 * (1 - u) * u * cpY + u * u * ya;
+              ctx.beginPath();
+              ctx.arc(bx, by, 3.8, 0, Math.PI * 2);
+              ctx.fillStyle = COLORS.green;
+              ctx.fill();
+
+              // Direct probability label at midpoint u=0.52
+              const mx = 0.25 * (xS + 22) + 0.5 * cpX + 0.25 * (xAnc - 22);
+              const my = 0.25 * yCenter + 0.5 * cpY + 0.25 * ya;
+              ctx.font = '700 11.5px "JetBrains Mono", monospace';
+              ctx.fillStyle = `rgba(131, 193, 103, ${collapseAmt})`;
+              ctx.textAlign = 'center';
+              ctx.fillText(`T' = ${tp.toFixed(2)}`, mx, my - 7);
+            });
+          }
+
+          // 4. Draw Layer Nodes
+          // Current State s (Manim Blue)
+          ctx.beginPath();
+          ctx.arc(xS, yCenter, 22, 0, Math.PI * 2);
+          ctx.fillStyle = '#0e1624';
+          ctx.fill();
+          ctx.strokeStyle = COLORS.blue;
+          ctx.lineWidth = 2.8;
+          ctx.shadowColor = COLORS.blue;
+          ctx.shadowBlur = 14;
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = COLORS.blue;
+          ctx.font = '700 14px "Space Grotesk", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('s', xS, yCenter + 5);
+
+          // Intermediate States s' (Manim Purple, fades out as graph collapses)
+          if (midAlpha > 0.1) {
+            ys.forEach((ym, i) => {
+              ctx.beginPath();
+              ctx.arc(xMid, ym, 17 * (0.7 + 0.3 * midAlpha), 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(20, 16, 30, ${midAlpha})`;
+              ctx.fill();
+              ctx.strokeStyle = `rgba(154, 114, 172, ${midAlpha})`;
+              ctx.lineWidth = 2;
+              ctx.stroke();
+              ctx.fillStyle = `rgba(236, 239, 244, ${midAlpha})`;
+              ctx.font = '600 11px "JetBrains Mono", monospace';
+              ctx.fillText(`s'${i + 1}`, xMid, ym + 4);
+            });
+          }
+
+          // Anchor States s_b (Manim Yellow)
+          ys.forEach((ya, j) => {
+            ctx.beginPath();
+            ctx.arc(xAnc, ya, 20, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(26, 23, 14, ${ancAlpha})`;
+            ctx.fill();
+            ctx.strokeStyle = `rgba(247, 208, 96, ${ancAlpha})`;
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+            ctx.fillStyle = `rgba(247, 208, 96, ${ancAlpha})`;
+            ctx.font = '700 11.5px "JetBrains Mono", monospace';
+            ctx.fillText(`b${j + 1}`, xAnc, ya + 4);
+          });
+
+          // Column Titles
+          ctx.font = '600 11px "Space Grotesk", sans-serif';
+          ctx.fillStyle = COLORS.blue;
+          ctx.fillText('State s', xS, 20);
+          ctx.fillStyle = `rgba(154, 114, 172, ${midAlpha})`;
+          ctx.fillText("Next States s'", xMid, 20);
+          ctx.fillStyle = `rgba(247, 208, 96, ${ancAlpha})`;
+          ctx.fillText('Anchors B', xAnc, 20);
+
+          // Verification Pill in Step 4
+          if (collapseAmt > 0.75) {
+            ctx.fillStyle = `rgba(131, 193, 103, ${(collapseAmt - 0.75) * 4 * 0.16})`;
+            ctx.strokeStyle = `rgba(131, 193, 103, ${(collapseAmt - 0.75) * 4})`;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.roundRect(wid * 0.5 - 110, hei - 34, 220, 24, 12);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = COLORS.green;
+            ctx.font = '700 11px "JetBrains Mono", monospace';
+            ctx.fillText('Σ T′ = 0.43 + 0.34 + 0.23 = 1.00 ✓', wid * 0.5, hei - 18);
+          }
+
+          ctx.restore();
+        }
+
+        function animate() {
+          if (visibleMap.get(canvas)) {
+            animTime += 0.016;
+            drawGraph();
+          }
+          requestAnimationFrame(animate);
+        }
+
+        pills.forEach(p => p.addEventListener('click', () => setStep(parseInt(p.dataset.step, 10))));
+        prevBtn.addEventListener('click', () => setStep(currentStep - 1));
+        nextBtn.addEventListener('click', () => setStep(currentStep + 1));
+
+        setStep(0);
+        animate();
+      })();
+
+      /* =======================================================================
+         4B. CHAPTER 4: BANACH CONTRACTION MAPPING VISUALIZER
+         ======================================================================= */
+      (function initContractionVisualizer() {
+        const canvas = document.getElementById('contractionCanvas');
+        const modeBtns = document.querySelectorAll('[data-contract-mode]');
+        const stepBtn = document.getElementById('contractStepBtn');
+        const playBtn = document.getElementById('contractPlayBtn');
+        const resetBtn = document.getElementById('contractResetBtn');
+        const gammaSlider = document.getElementById('contractGammaSlider');
+        const gammaVal = document.getElementById('contractGammaVal');
+
+        const iterEl = document.getElementById('contractIterVal');
+        const distEl = document.getElementById('contractDistVal');
+        const boundEl = document.getElementById('contractBoundVal');
+        const guarEl = document.getElementById('contractGuaranteeVal');
+
+        let mode = 'averager'; // 'averager' | 'linear'
+        let iter = 0;
+        let autoPlay = false;
+        let playTimer = null;
+        let draggingPt = null; // 1 or 2
+
+        // Fixed point V* at origin (0, 0) in 2D anchor-value space
+        let v1Start = { x: -2.2, y: 1.7 };
+        let v2Start = { x: 1.9, y: -1.6 };
+        let trail1 = [{ ...v1Start }];
+        let trail2 = [{ ...v2Start }];
+
+        const { ctx, state } = setupHiDPICanvas(canvas, draw);
+
+        function getGeom() {
+          const cx = state.width * 0.5;
+          const cy = state.height * 0.5;
+          const scale = Math.min(state.width, state.height) / 6.8;
+          return {
+            cx, cy, scale,
+            toX: x => cx + x * scale,
+            toY: y => cy - y * scale,
+            fromX: px => (px - cx) / scale,
+            fromY: py => (cy - py) / scale
+          };
+        }
+
+        function lInfDist(a, b) {
+          return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+        }
+
+        /**
+         * Apply one Bellman backup operator T:
+         * - Averager mode: valid stochastic matrix P multiplied by γ -> ||TP||_∞ ≤ γ (strict contraction!)
+         * - Linear mode: unconstrained expansion spiral (spectral radius > 1 -> Baird's divergence!)
+         */
+        function applyBackup() {
+          const gamma = parseFloat(gammaSlider.value);
+          const p1 = trail1[trail1.length - 1];
+          const p2 = trail2[trail2.length - 1];
+
+          function stepPoint(p) {
+            if (mode === 'averager') {
+              // Valid transition matrix P = [[0.78, 0.22], [0.15, 0.85]] scaled by γ (with slight swirl)
+              const nx = gamma * (0.82 * p.x - 0.18 * p.y);
+              const ny = gamma * (0.18 * p.x + 0.82 * p.y);
+              // Notice row L1 norm = 0.82 + 0.18 = 1.00 => exact L_∞ contraction factor = γ!
+              return { x: nx, y: ny };
+            } else {
+              // Expansion spiral (factor > 1) simulating Baird's unconstrained linear TD
+              const expand = 1.06 + (gamma - 0.5) * 0.34;
+              const ang = 0.28;
+              const nx = expand * (Math.cos(ang) * p.x - Math.sin(ang) * p.y);
+              const ny = expand * (Math.sin(ang) * p.x + Math.cos(ang) * p.y);
+              return { x: nx, y: ny };
+            }
+          }
+
+          const n1 = stepPoint(p1);
+          const n2 = stepPoint(p2);
+
+          if (Math.hypot(n1.x, n1.y) > 40) {
+            stopAutoPlay();
+            return;
+          }
+
+          trail1.push(n1);
+          trail2.push(n2);
+          iter++;
+          updateStats();
+          draw();
+        }
+
+        function updateStats() {
+          const gamma = parseFloat(gammaSlider.value);
+          const p1 = trail1[trail1.length - 1];
+          const p2 = trail2[trail2.length - 1];
+          const d0 = lInfDist(v1Start, v2Start);
+          const dNow = lInfDist(p1, p2);
+          const bound = d0 * Math.pow(gamma, iter);
+
+          iterEl.textContent = iter;
+          distEl.textContent = dNow.toFixed(3);
+
+          if (mode === 'averager') {
+            distEl.className = 'stat-box-value c-green';
+            boundEl.textContent = bound.toFixed(3);
+            guarEl.className = 'stat-box-value c-green';
+            guarEl.textContent = 'Guaranteed → V*';
+          } else {
+            distEl.className = 'stat-box-value c-red';
+            boundEl.textContent = 'None (Expands!)';
+            guarEl.className = 'stat-box-value c-red';
+            guarEl.textContent = 'Diverging → ∞';
+          }
+        }
+
+        function draw() {
+          const g = getGeom();
+          const { width: wid, height: hei } = state;
+          ctx.clearRect(0, 0, wid, hei);
+          drawGrid(ctx, wid, hei, 34);
+
+          const p1 = trail1[trail1.length - 1];
+          const p2 = trail2[trail2.length - 1];
+          const maxRadiusInf = Math.max(
+            Math.abs(p1.x), Math.abs(p1.y),
+            Math.abs(p2.x), Math.abs(p2.y)
+          );
+
+          ctx.save();
+
+          // Coordinate axes centered at V*
+          ctx.strokeStyle = COLORS.axis;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(0, g.cy);
+          ctx.lineTo(wid, g.cy);
+          ctx.moveTo(g.cx, 0);
+          ctx.lineTo(g.cx, hei);
+          ctx.stroke();
+
+          ctx.font = '500 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = COLORS.muted;
+          ctx.fillText('V(s_b1)', wid - 58, g.cy - 8);
+          ctx.fillText('V(s_b2)', g.cx + 8, 18);
+
+          // Ghost previous L_∞ boxes (shows shrinking squares!)
+          const boxColor = mode === 'averager' ? COLORS.green : COLORS.red;
+          const startInf = Math.max(
+            Math.abs(v1Start.x), Math.abs(v1Start.y),
+            Math.abs(v2Start.x), Math.abs(v2Start.y)
+          );
+          if (iter > 0) {
+            const sPx = startInf * g.scale;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+            ctx.setLineDash([4, 4]);
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(g.cx - sPx, g.cy - sPx, sPx * 2, sPx * 2);
+            ctx.setLineDash([]);
+          }
+
+          // Current L_∞ bounding square around V*
+          const rPx = maxRadiusInf * g.scale;
+          ctx.fillStyle = mode === 'averager' ? 'rgba(131, 193, 103, 0.08)' : 'rgba(252, 98, 85, 0.08)';
+          ctx.strokeStyle = boxColor;
+          ctx.lineWidth = 2;
+          ctx.shadowColor = boxColor;
+          ctx.shadowBlur = 12;
+          ctx.fillRect(g.cx - rPx, g.cy - rPx, rPx * 2, rPx * 2);
+          ctx.strokeRect(g.cx - rPx, g.cy - rPx, rPx * 2, rPx * 2);
+          ctx.shadowBlur = 0;
+
+          // Draw trajectories for V1 (Blue) and V2 (Yellow)
+          function drawTrail(trail, color, label) {
+            ctx.beginPath();
+            trail.forEach((pt, i) => {
+              const x = g.toX(pt.x);
+              const y = g.toY(pt.y);
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            });
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+
+            // Breadcrumb dots
+            trail.forEach((pt, i) => {
+              const isLast = i === trail.length - 1;
+              ctx.beginPath();
+              ctx.arc(g.toX(pt.x), g.toY(pt.y), isLast ? 7.5 : 3, 0, Math.PI * 2);
+              ctx.fillStyle = color;
+              if (isLast) {
+                ctx.shadowColor = color;
+                ctx.shadowBlur = 14;
+              }
+              ctx.fill();
+              ctx.shadowBlur = 0;
+              if (isLast) {
+                ctx.strokeStyle = '#090b10';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.font = '700 12px "JetBrains Mono", monospace';
+                ctx.fillStyle = color;
+                ctx.fillText(label, g.toX(pt.x) + 11, g.toY(pt.y) - 8);
+              }
+            });
+          }
+
+          drawTrail(trail1, COLORS.blue, `V₁⁽${iter}⁾`);
+          drawTrail(trail2, COLORS.yellow, `V₂⁽${iter}⁾`);
+
+          // Distance connector between current V1 and V2
+          ctx.beginPath();
+          ctx.setLineDash([4, 4]);
+          ctx.moveTo(g.toX(p1.x), g.toY(p1.y));
+          ctx.lineTo(g.toX(p2.x), g.toY(p2.y));
+          ctx.strokeStyle = 'rgba(236, 239, 244, 0.45)';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Fixed point V* at center
+          ctx.beginPath();
+          ctx.arc(g.cx, g.cy, 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = COLORS.green;
+          ctx.shadowColor = COLORS.green;
+          ctx.shadowBlur = 18;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.font = '700 13px "Space Grotesk", sans-serif';
+          ctx.fillStyle = COLORS.green;
+          ctx.fillText('V*', g.cx + 10, g.cy + 16);
+
+          ctx.restore();
+        }
+
+        function stopAutoPlay() {
+          autoPlay = false;
+          if (playTimer) clearInterval(playTimer);
+          playTimer = null;
+          playBtn.textContent = '▶ Auto Play';
+        }
+
+        function reset() {
+          stopAutoPlay();
+          iter = 0;
+          trail1 = [{ ...v1Start }];
+          trail2 = [{ ...v2Start }];
+          updateStats();
+          draw();
+        }
+
+        // Pointer drag to reposition initial V1 or V2
+        canvas.addEventListener('pointerdown', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const px = e.clientX - rect.left;
+          const py = e.clientY - rect.top;
+          const g = getGeom();
+          const cur1 = trail1[trail1.length - 1];
+          const cur2 = trail2[trail2.length - 1];
+          const d1 = Math.hypot(px - g.toX(cur1.x), py - g.toY(cur1.y));
+          const d2 = Math.hypot(px - g.toX(cur2.x), py - g.toY(cur2.y));
+          if (d1 < 28 || d2 < 28) {
+            draggingPt = d1 <= d2 ? 1 : 2;
+            canvas.setPointerCapture(e.pointerId);
+            stopAutoPlay();
+          }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (!draggingPt) return;
+          const rect = canvas.getBoundingClientRect();
+          const g = getGeom();
+          const nx = Math.max(-2.8, Math.min(2.8, g.fromX(e.clientX - rect.left)));
+          const ny = Math.max(-2.8, Math.min(2.8, g.fromY(e.clientY - rect.top)));
+          if (draggingPt === 1) v1Start = { x: nx, y: ny };
+          else v2Start = { x: nx, y: ny };
+          iter = 0;
+          trail1 = [{ ...v1Start }];
+          trail2 = [{ ...v2Start }];
+          updateStats();
+          draw();
+        });
+
+        canvas.addEventListener('pointerup', () => { draggingPt = null; });
+        canvas.addEventListener('pointercancel', () => { draggingPt = null; });
+
+        stepBtn.addEventListener('click', applyBackup);
+        resetBtn.addEventListener('click', reset);
+
+        playBtn.addEventListener('click', () => {
+          if (autoPlay) {
+            stopAutoPlay();
+          } else {
+            autoPlay = true;
+            playBtn.textContent = '⏸ Pause';
+            applyBackup();
+            playTimer = setInterval(() => {
+              if (iter >= 22) {
+                stopAutoPlay();
+                return;
+              }
+              applyBackup();
+            }, 420);
+          }
+        });
+
+        gammaSlider.addEventListener('input', () => {
+          gammaVal.textContent = parseFloat(gammaSlider.value).toFixed(2);
+          updateStats();
+        });
+
+        modeBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            mode = btn.dataset.contractMode;
+            modeBtns.forEach(b => {
+              b.classList.remove('active', 'mode-green', 'mode-red');
+              if (b === btn) {
+                b.classList.add('active', mode === 'averager' ? 'mode-green' : 'mode-red');
+              }
+            });
+            reset();
+          });
+        });
+
+        reset();
+      })();
+
+      /* =======================================================================
+         5. CHAPTER 5: INTERACTIVE CONCEPTUAL MINI-QUIZ
+         ======================================================================= */
+      (function initQuiz() {
+        const cards = document.querySelectorAll('.quiz-card');
+        const scoreBadge = document.getElementById('quizScoreBadge');
+        const answered = [false, false, false];
+        let score = 0;
+
+        const explanations = [
+          'An Averager requires BOTH non-negativity (w ≥ 0) AND sum-to-1 (Σw = 1). Only [0.25, 0.60, 0.15] satisfies both rules!',
+          'The Deadly Triad is Function Approximation + Bootstrapping + Off-Policy Learning. Removing any one restores classical convergence.',
+          'Exact! Swapping the summations shows T′(s,a,s_b) = Σ T(s,a,s′)w(s′,s_b) is a valid transition probability distribution over anchor states, forming an equivalent MDP whose Bellman operator is a γ-contraction.'
+        ];
+
+        cards.forEach((card, qIdx) => {
+          const opts = card.querySelectorAll('.quiz-opt');
+          const fb = document.getElementById('quizFb' + qIdx);
+
+          opts.forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (answered[qIdx]) return;
+              answered[qIdx] = true;
+              const isRight = btn.dataset.correct === 'true';
+
+              opts.forEach(b => {
+                b.disabled = true;
+                if (b.dataset.correct === 'true') b.classList.add('correct');
+              });
+
+              if (isRight) {
+                score++;
+                fb.innerHTML = `<strong class="c-green">Correct!</strong> ${explanations[qIdx]}`;
+              } else {
+                btn.classList.add('wrong');
+                fb.innerHTML = `<strong class="c-red">Not quite.</strong> ${explanations[qIdx]}`;
+              }
+              fb.classList.add('show');
+              scoreBadge.textContent = `Score: ${score} / 3`;
+            });
+          });
+        });
+      })();
+
+      /* -----------------------------------------------------------------------
+         INITIALIZE KATEX AUTO-RENDER ONCE SCRIPTS LOAD
+         ----------------------------------------------------------------------- */
+      window.addEventListener('load', () => {
+        renderMath(document.body);
+      });
+    })();
+  </script>
+</body>
+</html>

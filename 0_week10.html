@@ -1,0 +1,3819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>When the World Learns Back — Game Theory & MARL (CS 7642 Week 10)</title>
+
+  <!-- KaTeX CSS from jsDelivr CDN (only external dependency, with graceful Unicode fallback) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+
+  <style>
+    /* =========================================================================
+       3BLUE1BROWN / MANIM DESIGN SYSTEM & TOKENS
+       ========================================================================= */
+    :root {
+      --bg-deep: #0d1117;
+      --bg-panel: #11151e;
+      --bg-card: #151b26;
+      --bg-elevated: #1b2333;
+      --border-subtle: rgba(236, 239, 244, 0.09);
+      --border-glow: rgba(88, 196, 221, 0.35);
+
+      /* Authentic 3Blue1Brown / Manim Palette */
+      --blue: #58c4dd;
+      --blue-soft: rgba(88, 196, 221, 0.16);
+      --red: #fc6255;
+      --red-soft: rgba(252, 98, 85, 0.16);
+      --gold: #f4d03f;
+      --gold-soft: rgba(244, 208, 63, 0.15);
+      --green: #83c167;
+      --green-soft: rgba(131, 193, 103, 0.16);
+      --purple: #9a72ac;
+      --purple-soft: rgba(154, 114, 172, 0.18);
+
+      --text-main: #eceff4;
+      --text-muted: #9aa6ba;
+      --text-dim: #6e7b91;
+
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-math: "STIX Two Text", "Computer Modern Serif", "Cambria Math", Georgia, "Times New Roman", serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --shadow-card: 0 12px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-color: var(--bg-deep);
+      background-image:
+        linear-gradient(rgba(88, 196, 221, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(88, 196, 221, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4 {
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--text-main);
+    }
+
+    .serif-title {
+      font-family: var(--font-math);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    p {
+      color: #d6dde8;
+      margin-bottom: 1rem;
+      font-size: 1.02rem;
+    }
+
+    .lead {
+      font-size: 1.15rem;
+      color: #c5d0e0;
+      max-width: 72ch;
+    }
+
+    .text-blue { color: var(--blue); }
+    .text-red { color: var(--red); }
+    .text-gold { color: var(--gold); }
+    .text-green { color: var(--green); }
+    .text-purple { color: var(--purple); }
+    .text-muted { color: var(--text-muted); }
+
+    .var {
+      font-family: var(--font-math);
+      font-style: italic;
+      font-size: 1.08em;
+    }
+
+    /* =========================================================================
+       FIXED TOP PROGRESS BAR & CHAPTER NAVIGATION
+       ========================================================================= */
+    .top-nav-wrap {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      background: rgba(13, 17, 23, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue), var(--gold), var(--green));
+      box-shadow: 0 0 12px rgba(88, 196, 221, 0.7);
+      transition: width 0.08s linear;
+    }
+
+    .nav-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0.55rem 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      text-decoration: none;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.92rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--blue);
+      box-shadow: 0 0 10px var(--blue);
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+
+    .nav-tab {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      font-weight: 500;
+      padding: 0.42rem 0.78rem;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .nav-tab.active {
+      color: var(--blue);
+      background: var(--blue-soft);
+      border-color: rgba(88, 196, 221, 0.35);
+      box-shadow: 0 0 14px rgba(88, 196, 221, 0.14);
+    }
+
+    /* =========================================================================
+       LAYOUT & SECTION CONTAINERS
+       ========================================================================= */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 5.5rem 1.25rem 5rem;
+    }
+
+    section.chapter {
+      padding: 4rem 0;
+      border-bottom: 1px solid rgba(236, 239, 244, 0.07);
+      scroll-margin-top: 64px;
+    }
+
+    section.chapter:last-of-type {
+      border-bottom: none;
+    }
+
+    .chapter-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      padding: 0.32rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 0.9rem;
+      border: 1px solid rgba(88, 196, 221, 0.3);
+      background: rgba(88, 196, 221, 0.1);
+      color: var(--blue);
+    }
+
+    .chapter-eyebrow.gold {
+      border-color: rgba(244, 208, 63, 0.35);
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+
+    .chapter-eyebrow.green {
+      border-color: rgba(131, 193, 103, 0.35);
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .chapter-eyebrow.purple {
+      border-color: rgba(154, 114, 172, 0.4);
+      background: var(--purple-soft);
+      color: #c8a2dc;
+    }
+
+    .chapter-title {
+      font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+      margin-bottom: 0.75rem;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-card);
+      margin-top: 1.5rem;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+      margin-bottom: 1.15rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .panel-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.15rem;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.9rem;
+    }
+
+    .callout {
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.35rem;
+      margin: 1.35rem 0;
+      border-left: 4px solid var(--gold);
+      background: linear-gradient(135deg, rgba(244, 208, 63, 0.09), rgba(21, 27, 38, 0.85));
+      border-top: 1px solid rgba(244, 208, 63, 0.2);
+      border-right: 1px solid rgba(244, 208, 63, 0.12);
+      border-bottom: 1px solid rgba(244, 208, 63, 0.12);
+    }
+
+    .callout.blue {
+      border-left-color: var(--blue);
+      background: linear-gradient(135deg, rgba(88, 196, 221, 0.1), rgba(21, 27, 38, 0.85));
+      border-top-color: rgba(88, 196, 221, 0.22);
+    }
+
+    .callout.green {
+      border-left-color: var(--green);
+      background: linear-gradient(135deg, rgba(131, 193, 103, 0.1), rgba(21, 27, 38, 0.85));
+      border-top-color: rgba(131, 193, 103, 0.22);
+    }
+
+    .callout.red {
+      border-left-color: var(--red);
+      background: linear-gradient(135deg, rgba(252, 98, 85, 0.11), rgba(21, 27, 38, 0.85));
+      border-top-color: rgba(252, 98, 85, 0.22);
+    }
+
+    .callout.purple {
+      border-left-color: var(--purple);
+      background: linear-gradient(135deg, rgba(154, 114, 172, 0.13), rgba(21, 27, 38, 0.85));
+      border-top-color: rgba(154, 114, 172, 0.25);
+    }
+
+    .callout-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.35rem;
+      display: block;
+    }
+
+    /* Formula Display Box */
+    .math-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.25rem;
+      margin: 0.9rem 0;
+      overflow-x: auto;
+      text-align: center;
+      font-family: var(--font-math);
+      font-size: 1.08rem;
+    }
+
+    .katex { font-size: 1.08em; }
+    .katex-display { margin: 0.4em 0 !important; overflow-x: auto; overflow-y: hidden; }
+
+    /* =========================================================================
+       INTERACTIVE CONTROLS (BUTTONS, SLIDERS, BADGES)
+       ========================================================================= */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      align-items: center;
+    }
+
+    button.btn {
+      appearance: none;
+      border: 1px solid rgba(236, 239, 244, 0.15);
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 0.55rem 1rem;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      transition: all 0.18s ease;
+      min-height: 38px;
+      user-select: none;
+    }
+
+    button.btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(88, 196, 221, 0.5);
+      background: #232d42;
+    }
+
+    button.btn:active {
+      transform: translateY(0);
+    }
+
+    button.btn.primary {
+      background: rgba(88, 196, 221, 0.16);
+      border-color: var(--blue);
+      color: var(--blue);
+      box-shadow: 0 0 14px rgba(88, 196, 221, 0.18);
+    }
+
+    button.btn.primary:hover {
+      background: rgba(88, 196, 221, 0.25);
+    }
+
+    button.btn.gold {
+      background: rgba(244, 208, 63, 0.16);
+      border-color: var(--gold);
+      color: var(--gold);
+      box-shadow: 0 0 14px rgba(244, 208, 63, 0.18);
+    }
+
+    button.btn.gold:hover {
+      background: rgba(244, 208, 63, 0.26);
+    }
+
+    button.btn.danger {
+      background: rgba(252, 98, 85, 0.16);
+      border-color: var(--red);
+      color: var(--red);
+      box-shadow: 0 0 16px rgba(252, 98, 85, 0.22);
+    }
+
+    button.btn.danger:hover {
+      background: rgba(252, 98, 85, 0.28);
+    }
+
+    button.btn.green {
+      background: rgba(131, 193, 103, 0.16);
+      border-color: var(--green);
+      color: var(--green);
+      box-shadow: 0 0 14px rgba(131, 193, 103, 0.2);
+    }
+
+    button.btn.green:hover {
+      background: rgba(131, 193, 103, 0.26);
+    }
+
+    button.btn.active {
+      background: var(--blue);
+      color: #0b1017;
+      border-color: var(--blue);
+      box-shadow: 0 0 16px rgba(88, 196, 221, 0.4);
+    }
+
+    button.btn.danger.active {
+      background: var(--red);
+      color: #0b1017;
+      border-color: var(--red);
+      box-shadow: 0 0 18px rgba(252, 98, 85, 0.55);
+    }
+
+    button.btn.green.active {
+      background: var(--green);
+      color: #0b1017;
+      border-color: var(--green);
+      box-shadow: 0 0 16px rgba(131, 193, 103, 0.45);
+    }
+
+    /* Custom Manim Range Slider */
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin: 0.75rem 0;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #232d42;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 3px solid #0d1117;
+      box-shadow: 0 0 12px rgba(244, 208, 63, 0.8);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 3px solid #0d1117;
+      box-shadow: 0 0 12px rgba(244, 208, 63, 0.8);
+      cursor: pointer;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.32rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .badge.green { background: var(--green-soft); color: var(--green); border: 1px solid rgba(131, 193, 103, 0.4); }
+    .badge.red { background: var(--red-soft); color: var(--red); border: 1px solid rgba(252, 98, 85, 0.4); }
+    .badge.gold { background: var(--gold-soft); color: var(--gold); border: 1px solid rgba(244, 208, 63, 0.45); }
+    .badge.blue { background: var(--blue-soft); color: var(--blue); border: 1px solid rgba(88, 196, 221, 0.4); }
+    .badge.purple { background: var(--purple-soft); color: #cca8e0; border: 1px solid rgba(154, 114, 172, 0.45); }
+
+    /* Stat Readout Cards */
+    .stat-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    /* Canvas Wrappers */
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .canvas-stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* =========================================================================
+       HERO SECTION
+       ========================================================================= */
+    #hero {
+      padding-top: 2rem;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 2rem;
+      align-items: center;
+    }
+
+    .hero-title {
+      font-size: clamp(2.4rem, 5vw, 3.8rem);
+      line-height: 1.08;
+      margin-bottom: 0.9rem;
+      background: linear-gradient(120deg, #eceff4 20%, var(--blue) 70%, var(--gold) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-subtitle {
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-bottom: 1.4rem;
+    }
+
+    .central-question {
+      position: relative;
+      padding: 1.25rem 1.4rem;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(88, 196, 221, 0.12), rgba(154, 114, 172, 0.12));
+      border: 1px solid rgba(88, 196, 221, 0.42);
+      box-shadow: 0 0 28px rgba(88, 196, 221, 0.14);
+      margin-bottom: 1.5rem;
+    }
+
+    .central-question p {
+      font-family: var(--font-math);
+      font-size: 1.22rem;
+      color: var(--text-main);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .roadmap-card {
+      text-decoration: none;
+      color: inherit;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      transition: all 0.22s ease;
+    }
+
+    .roadmap-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--blue);
+      box-shadow: 0 10px 26px rgba(88, 196, 221, 0.14);
+    }
+
+    .roadmap-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .roadmap-card h4 {
+      font-size: 0.95rem;
+      line-height: 1.3;
+    }
+
+    .roadmap-card p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    /* =========================================================================
+       CHAPTER 1: PAYOFF MATRIX & BACKWARD INDUCTION
+       ========================================================================= */
+    .matrix-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .payoff-table {
+      width: 100%;
+      max-width: 440px;
+      border-collapse: separate;
+      border-spacing: 8px;
+      text-align: center;
+    }
+
+    .payoff-table th {
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 0.45rem;
+      color: var(--text-muted);
+    }
+
+    .payoff-cell {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1rem 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .payoff-cell:hover {
+      border-color: rgba(88, 196, 221, 0.55);
+      transform: scale(1.02);
+    }
+
+    .payoff-cell.selected {
+      border-color: var(--gold);
+      background: rgba(244, 208, 63, 0.1);
+      box-shadow: 0 0 18px rgba(244, 208, 63, 0.22);
+    }
+
+    .payoff-cell.nash-highlight {
+      border-color: var(--red);
+      box-shadow: 0 0 16px rgba(252, 98, 85, 0.25);
+    }
+
+    .payoff-pair {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .cell-tag {
+      display: block;
+      font-size: 0.72rem;
+      margin-top: 0.3rem;
+      color: var(--text-muted);
+    }
+
+    /* Backward Induction Domino Strip */
+    .domino-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 1rem 0.5rem;
+    }
+
+    .domino-tile {
+      width: 62px;
+      height: 76px;
+      border-radius: 12px;
+      background: rgba(88, 196, 221, 0.14);
+      border: 2px solid var(--blue);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.18rem;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+
+    .domino-tile .round-num {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .domino-tile .move-label {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--blue);
+    }
+
+    .domino-tile.defected {
+      background: rgba(252, 98, 85, 0.18);
+      border-color: var(--red);
+      transform: translateY(-4px) scale(1.03);
+      box-shadow: 0 0 18px rgba(252, 98, 85, 0.35);
+    }
+
+    .domino-tile.defected .move-label {
+      color: var(--red);
+    }
+
+    .domino-tile.active-wave {
+      box-shadow: 0 0 26px var(--gold);
+      border-color: var(--gold);
+      transform: translateY(-7px) scale(1.08);
+    }
+
+    .domino-ellipsis {
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      color: var(--text-dim);
+      padding: 0 0.35rem;
+    }
+
+    /* =========================================================================
+       CHAPTER 3: STRATEGY ARENA & TIMELINE
+       ========================================================================= */
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: repeat(14, minmax(0, 1fr));
+      gap: 5px;
+      margin-top: 0.9rem;
+    }
+
+    .round-col {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 0.45rem 0.2rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+      transition: all 0.25s ease;
+      opacity: 0.28;
+    }
+
+    .round-col.revealed {
+      opacity: 1;
+    }
+
+    .round-col.current {
+      border-color: var(--gold);
+      box-shadow: 0 0 14px rgba(244, 208, 63, 0.35);
+      transform: translateY(-3px);
+    }
+
+    .round-col.noise-round {
+      border-color: var(--red);
+      background: rgba(252, 98, 85, 0.14);
+    }
+
+    .round-col.recovered-round {
+      border-color: var(--green);
+      background: rgba(131, 193, 103, 0.12);
+    }
+
+    .r-idx {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-dim);
+    }
+
+    .action-pill {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .action-pill.C {
+      background: rgba(88, 196, 221, 0.2);
+      color: var(--blue);
+      border: 1px solid rgba(88, 196, 221, 0.5);
+    }
+
+    .action-pill.D {
+      background: rgba(252, 98, 85, 0.22);
+      color: var(--red);
+      border: 1px solid rgba(252, 98, 85, 0.55);
+    }
+
+    .action-pill.tremble {
+      background: var(--gold);
+      color: #0d1117;
+      border-color: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+    }
+
+    .r-payoff {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    /* =========================================================================
+       CHAPTER 4: BATTLE OF THE SEXES CRASH ANIMATION
+       ========================================================================= */
+    @keyframes crashShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .shake-crash {
+      animation: crashShake 0.42s ease-in-out;
+    }
+
+    .bos-outcome {
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      text-align: center;
+      border: 2px solid var(--border-subtle);
+      transition: all 0.25s ease;
+    }
+
+    .bos-outcome.coord {
+      background: rgba(131, 193, 103, 0.14);
+      border-color: var(--green);
+      box-shadow: 0 0 18px rgba(131, 193, 103, 0.2);
+    }
+
+    .bos-outcome.crash {
+      background: rgba(252, 98, 85, 0.18);
+      border-color: var(--red);
+      box-shadow: 0 0 24px rgba(252, 98, 85, 0.35);
+    }
+
+    /* =========================================================================
+       CHAPTER 5: MASTER SUMMARY TABLE
+       ========================================================================= */
+    .summary-table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-panel);
+    }
+
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      min-width: 640px;
+    }
+
+    .summary-table th {
+      background: var(--bg-elevated);
+      color: var(--gold);
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.95rem 1.15rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .summary-table td {
+      padding: 0.95rem 1.15rem;
+      border-bottom: 1px solid rgba(236, 239, 244, 0.06);
+      font-size: 0.94rem;
+      color: #d6dde8;
+      vertical-align: top;
+    }
+
+    .summary-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .summary-table tr:hover td {
+      background: rgba(88, 196, 221, 0.04);
+    }
+
+    /* Traffic light signal */
+    .traffic-orb {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.15rem;
+      border: 2px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      transition: all 0.25s ease;
+      flex-shrink: 0;
+    }
+
+    .traffic-orb.opera {
+      background: rgba(88, 196, 221, 0.22);
+      border-color: var(--blue);
+      color: var(--blue);
+      box-shadow: 0 0 22px rgba(88, 196, 221, 0.55);
+    }
+
+    .traffic-orb.football {
+      background: rgba(131, 193, 103, 0.22);
+      border-color: var(--green);
+      color: var(--green);
+      box-shadow: 0 0 22px rgba(131, 193, 103, 0.55);
+    }
+
+    /* Footer */
+    footer {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.86rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    /* =========================================================================
+       RESPONSIVE BREAKPOINTS
+       ========================================================================= */
+    @media (max-width: 980px) {
+      .hero-grid,
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .grid-5 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .timeline-grid {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      main {
+        padding: 5.2rem 0.9rem 3rem;
+      }
+      .panel {
+        padding: 1.1rem;
+      }
+      .grid-3, .grid-5 {
+        grid-template-columns: 1fr;
+      }
+      .nav-brand span {
+        display: none;
+      }
+      .domino-tile {
+        width: 52px;
+        height: 66px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- =========================================================================
+       FIXED TOP PROGRESS BAR & CHAPTER NAVIGATION
+       ========================================================================= -->
+  <header class="top-nav-wrap">
+    <div class="progress-track">
+      <div class="progress-bar" id="scrollProgressBar"></div>
+    </div>
+    <nav class="nav-inner" aria-label="Chapter Navigation">
+      <a href="#hero" class="nav-brand">
+        <span class="brand-dot"></span>
+        <span>CS 7642 • Week 10</span>
+      </a>
+      <div class="nav-tabs" id="navTabs">
+        <a href="#hero" class="nav-tab active" data-target="hero">Intro</a>
+        <a href="#ch1" class="nav-tab" data-target="ch1">1. IPD &amp; γ</a>
+        <a href="#ch2" class="nav-tab" data-target="ch2">2. Folk Theorem</a>
+        <a href="#ch3" class="nav-tab" data-target="ch3">3. Pavlov &amp; SPE</a>
+        <a href="#ch4" class="nav-tab" data-target="ch4">4. Stochastic Games</a>
+        <a href="#ch5" class="nav-tab" data-target="ch5">5. Horizons &amp; Summary</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- =======================================================================
+         HERO SECTION
+         ======================================================================= -->
+    <section id="hero" class="chapter">
+      <div class="hero-grid">
+        <div>
+          <span class="chapter-eyebrow">Georgia Tech OMSCS • CS 7642 Reinforcement Learning</span>
+          <h1 class="hero-title serif-title">When the World Learns Back</h1>
+          <p class="hero-subtitle">Game Theory &amp; Multi-Agent Reinforcement Learning — Week 10 (Isbell &amp; Littman)</p>
+
+          <div class="central-question">
+            <span class="callout-label text-gold">The Central Question</span>
+            <p>“What happens when an RL agent isn’t in a stationary world, but is interacting with other learning and acting agents?”</p>
+          </div>
+
+          <p class="lead">
+            In a standard Markov Decision Process, the environment plays by fixed transition probabilities. The ground beneath your feet stays still while you climb toward an optimal policy. Introduce a second adaptive agent, and the ground itself begins to move—reacting, cooperating, retaliating, and scheming right alongside you.
+          </p>
+
+          <div class="btn-row" style="margin-top: 1.25rem;">
+            <a href="#ch1" style="text-decoration:none;"><button class="btn primary" type="button">Begin the Visual Journey ↓</button></a>
+            <button class="btn" id="heroModeToggle" type="button">Mode: Non-Stationary MARL</button>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:0; padding: 1rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
+            <span style="font-size:0.8rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.08em;" id="heroCanvasTitle">Interactive Signal Flow • Multi-Agent Loop</span>
+            <span class="badge blue" id="heroModeBadge">Non-Stationary</span>
+          </div>
+          <div class="canvas-stage" style="height: 310px; cursor: pointer;" title="Click to toggle Stationary MDP vs Non-Stationary MARL">
+            <canvas id="heroCanvas"></canvas>
+          </div>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin:0.65rem 0 0; text-align:center;">
+            Click the diagram to compare a calm <span class="text-blue">stationary MDP</span> against a co-adapting <span class="text-red">multi-agent</span> feedback loop.
+          </p>
+        </div>
+      </div>
+
+      <!-- 5-Step Big Picture Roadmap -->
+      <div style="margin-top: 2.5rem;">
+        <h3 style="font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 0.9rem;">
+          The Big Picture Roadmap
+        </h3>
+        <div class="grid-5">
+          <a href="#ch1" class="roadmap-card">
+            <span class="roadmap-num">01 • IPD &amp; γ</span>
+            <h4>Iterated Games</h4>
+            <p>When the game might continue, the shadow of the future (<span class="var">γ</span>) unlocks cooperation.</p>
+          </a>
+          <a href="#ch2" class="roadmap-card">
+            <span class="roadmap-num">02 • GEOMETRY</span>
+            <h4>The Folk Theorem</h4>
+            <p>Credible threats can sustain any feasible payoff above each player’s minmax security level.</p>
+          </a>
+          <a href="#ch3" class="roadmap-card">
+            <span class="roadmap-num">03 • CREDIBILITY</span>
+            <h4>Subgame Perfection</h4>
+            <p>Why Grim Trigger’s threat is empty, and how Pavlov self-corrects after noise.</p>
+          </a>
+          <a href="#ch4" class="roadmap-card">
+            <span class="roadmap-num">04 • MARL</span>
+            <h4>Stochastic Games</h4>
+            <p>Minimax-Q solves zero-sum worlds cleanly, while general-sum Nash-Q breaks down.</p>
+          </a>
+          <a href="#ch5" class="roadmap-card">
+            <span class="roadmap-num">05 • BEYOND</span>
+            <h4>Modern Paradigms</h4>
+            <p>Correlated equilibria, cheap talk, cognitive hierarchy, and CoCo values.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         CHAPTER 1: ITERATED PRISONER'S DILEMMA & DISCOUNT FACTOR γ
+         ======================================================================= -->
+    <section id="ch1" class="chapter">
+      <span class="chapter-eyebrow">Chapter 1 • Pages 1–3</span>
+      <h2 class="chapter-title serif-title">Iterated Prisoner’s Dilemma &amp; The Shadow of the Future</h2>
+      <p class="lead">
+        Start with the simplest possible multi-agent world: two prisoners choosing simultaneously whether to <strong class="text-blue">Cooperate (C)</strong> or <strong class="text-red">Defect (D)</strong>. In a one-shot game, individual rationality traps both players in mutual betrayal.
+      </p>
+
+      <!-- Interactive Payoff Matrix + Backward Induction -->
+      <div class="grid-2" style="margin-top: 1.4rem;">
+        <!-- Left: Interactive Payoff Matrix -->
+        <div class="panel" style="margin-top:0;">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="text-blue">1A.</span> Exact Lecture Payoff Matrix
+            </div>
+            <button class="btn" id="toggleDominanceBtn" type="button">Highlight Nash Eq</button>
+          </div>
+
+          <div class="matrix-wrap">
+            <table class="payoff-table" aria-label="Prisoner's Dilemma Payoff Matrix">
+              <thead>
+                <tr>
+                  <th></th>
+                  <th colspan="2" class="text-red">Player 2 (Column)</th>
+                </tr>
+                <tr>
+                  <th class="text-blue">Player 1 (Row)</th>
+                  <th class="text-blue">Cooperate (C)</th>
+                  <th class="text-red">Defect (D)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th class="text-blue">Cooperate (C)</th>
+                  <td class="payoff-cell selected" data-cell="CC">
+                    <div class="payoff-pair">(<span class="text-blue">-1</span>, <span class="text-red">-1</span>)</div>
+                    <span class="cell-tag">Mutual Cooperation</span>
+                  </td>
+                  <td class="payoff-cell" data-cell="CD">
+                    <div class="payoff-pair">(<span class="text-blue">-9</span>, <span class="text-red">0</span>)</div>
+                    <span class="cell-tag">P1 Sucker / P2 Temptation</span>
+                  </td>
+                </tr>
+                <tr>
+                  <th class="text-red">Defect (D)</th>
+                  <td class="payoff-cell" data-cell="DC">
+                    <div class="payoff-pair">(<span class="text-blue">0</span>, <span class="text-red">-9</span>)</div>
+                    <span class="cell-tag">P1 Temptation / P2 Sucker</span>
+                  </td>
+                  <td class="payoff-cell nash-highlight" data-cell="DD">
+                    <div class="payoff-pair">(<span class="text-blue">-6</span>, <span class="text-red">-6</span>)</div>
+                    <span class="cell-tag text-gold">★ Nash Equilibrium</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="callout blue" id="matrixInsight" style="width:100%; margin:0.4rem 0 0;">
+              <span class="callout-label text-blue">Selected Outcome: (C, C) → (-1, -1)</span>
+              <p style="margin:0; font-size:0.92rem;">
+                Both players enjoy their best joint outcome (-1 each). <strong>The catch:</strong> if Player 1 unilaterally switches to <strong class="text-red">D</strong>, their reward jumps from -1 to 0! Because <strong class="text-red">D</strong> beats <strong class="text-blue">C</strong> no matter what the opponent does, Defect is a strictly <em>dominant strategy</em>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Backward Induction Unraveling -->
+        <div class="panel" style="margin-top:0; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div class="panel-header">
+              <div class="panel-title">
+                <span class="text-red">1B.</span> Why a Fixed Horizon Unravels
+              </div>
+              <span class="badge red" id="biStatusBadge">Fixed T = 100 Rounds</span>
+            </div>
+
+            <p style="font-size:0.93rem;">
+              What if we play exactly <strong>100 rounds</strong>? On Round 100, there is no tomorrow—so both players defect. Knowing Round 100 is already doomed, Round 99 becomes the effective last round, so both defect there too. Watch logic collapse cooperation like dominoes falling backward in time:
+            </p>
+
+            <div class="domino-strip" id="dominoStrip">
+              <!-- Populated by JS -->
+            </div>
+
+            <div class="callout red" id="biNarrative" style="margin-top:0.6rem;">
+              <span class="callout-label text-red">Backward Induction Trace</span>
+              <p style="margin:0; font-size:0.9rem;">
+                Click <strong>Run Backward Induction</strong> to watch the known final round poison every preceding round back to Round 1.
+              </p>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-top: 0.75rem;">
+            <button class="btn danger" id="biRunBtn" type="button">▶ Run Backward Induction</button>
+            <button class="btn" id="biStepBtn" type="button">← Step Back</button>
+            <button class="btn" id="biResetBtn" type="button">↺ Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- The Fix: Discount Factor γ -->
+      <div class="callout gold" style="margin-top: 1.75rem;">
+        <span class="callout-label text-gold">The Fix: Uncertain Ending ≡ Discount Factor γ</span>
+        <p style="margin-bottom:0.6rem;">
+          Suppose after every round, a weighted coin decides whether the game continues with probability <span class="math-tex" data-tex="\gamma">γ</span> (or ends with probability <span class="math-tex" data-tex="1 - \gamma">1 − γ</span>). Because neither player knows which round is last, backward induction loses its foothold! The expected number of rounds is a geometric series, and in RL terms, the continuation probability acts <strong>identically to a discount factor <span class="math-tex" data-tex="\gamma">γ</span></strong>:
+        </p>
+        <div class="math-box" style="margin-bottom:0;">
+          <span class="math-tex-display" data-tex="\mathbb{E}[\text{Rounds}] = \sum_{t=0}^{\infty} \gamma^t = \frac{1}{1 - \gamma}">E[Rounds] = 1 / (1 − γ)</span>
+        </div>
+      </div>
+
+      <!-- Interactive Tit-for-Tat Best Response Lab -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="text-gold">1C.</span> Tit-for-Tat (TFT) Best Response Lab
+          </div>
+          <span class="badge green" id="tftVerdictBadge">Cooperate Wins (γ &gt; 1/6)</span>
+        </div>
+
+        <p style="font-size:0.95rem;">
+          <strong>Tit-for-Tat</strong> starts by cooperating on Round 1, then simply mirrors whatever you played in the previous round. Suppose your opponent commits to TFT. Compare your two extreme responses:
+        </p>
+
+        <div class="grid-2" style="margin-bottom: 1rem;">
+          <div class="math-box" style="border-color: rgba(88,196,221,0.35);">
+            <div style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--blue); font-family:var(--font-sans); font-weight:700; margin-bottom:0.35rem;">1. Always Cooperate (C, C, C, …)</div>
+            <span class="math-tex-display" data-tex="V_{\text{Coop}}(\gamma) = \sum_{t=0}^{\infty} \gamma^t (-1) = \frac{-1}{1 - \gamma}">V_Coop(γ) = Σ γ^t (-1) = -1 / (1 − γ)</span>
+          </div>
+          <div class="math-box" style="border-color: rgba(252,98,85,0.35);">
+            <div style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--red); font-family:var(--font-sans); font-weight:700; margin-bottom:0.35rem;">2. Always Defect (D, D, D, …)</div>
+            <span class="math-tex-display" data-tex="V_{\text{Defect}}(\gamma) = 0 + \sum_{t=1}^{\infty} \gamma^t (-6) = \frac{-6\gamma}{1 - \gamma}">V_Defect(γ) = 0 + Σ_{t=1}^∞ γ^t (-6) = -6γ / (1 − γ)</span>
+          </div>
+        </div>
+
+        <div class="math-box" style="border-color: rgba(244,208,63,0.35);">
+          <div style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--gold); font-family:var(--font-sans); font-weight:700; margin-bottom:0.25rem;">Exact Indifference Threshold</div>
+          <span class="math-tex-display" data-tex="\frac{-1}{1 - \gamma} = \frac{-6\gamma}{1 - \gamma} \;\implies\; -6\gamma = -1 \;\implies\; \gamma = \frac{1}{6} \approx 0.167">-1/(1−γ) = -6γ/(1−γ) ⇒ γ = 1/6 ≈ 0.167</span>
+        </div>
+
+        <!-- Slider + Presets -->
+        <div style="background: var(--bg-panel); border:1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1rem 1.2rem; margin: 1.1rem 0;">
+          <div class="slider-group" style="margin:0;">
+            <div class="slider-header">
+              <span>Discount Factor / Continuation Probability <span class="var text-gold">γ</span></span>
+              <span style="font-family:var(--font-mono); font-size:1.1rem; color:var(--gold);" id="gammaValueLabel">γ = 0.50</span>
+            </div>
+            <input type="range" id="gammaSlider" min="0.02" max="0.90" step="0.005" value="0.50" aria-label="Discount factor gamma" />
+          </div>
+          <div class="btn-row" style="margin-top: 0.75rem; justify-content: space-between;">
+            <div class="btn-row">
+              <button class="btn danger" data-gamma="0.10" type="button">Short-sighted (γ = 0.10)</button>
+              <button class="btn gold" data-gamma="0.1667" type="button">Threshold (γ = 1/6)</button>
+              <button class="btn primary" data-gamma="0.50" type="button">Balanced (γ = 0.50)</button>
+              <button class="btn green" data-gamma="0.80" type="button">Patient (γ = 0.80)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Readouts -->
+        <div class="grid-4" style="margin-bottom: 1.15rem;">
+          <div class="stat-card">
+            <div class="stat-label">Expected Rounds E[T]</div>
+            <div class="stat-value text-gold" id="statExpectedRounds">2.00</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Always Cooperate</div>
+            <div class="stat-value text-blue" id="statCoopPayoff">-2.00</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Always Defect</div>
+            <div class="stat-value text-red" id="statDefectPayoff">-6.00</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Cooperation Advantage</div>
+            <div class="stat-value text-green" id="statAdvantage">+4.00</div>
+          </div>
+        </div>
+
+        <!-- Two Canvases: Curve Plot + Discounted Round Bars -->
+        <div class="grid-2">
+          <div>
+            <div style="font-size:0.82rem; font-weight:700; color:var(--text-muted); margin-bottom:0.45rem; text-transform:uppercase; letter-spacing:0.06em;">
+              Total Discounted Reward vs. γ
+            </div>
+            <div class="canvas-stage" style="height: 295px;">
+              <canvas id="tftCurveCanvas"></canvas>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.82rem; font-weight:700; color:var(--text-muted); margin-bottom:0.45rem; text-transform:uppercase; letter-spacing:0.06em;">
+              Discounted Reward Contribution per Round (t = 0 … 8)
+            </div>
+            <div class="canvas-stage" style="height: 295px;">
+              <canvas id="tftBarsCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout purple" style="margin-top: 1.25rem; margin-bottom: 0;">
+          <span class="callout-label text-purple">Connection to MDPs</span>
+          <p style="margin:0; font-size:0.93rem;">
+            Notice something profound: whenever your opponent commits to a <strong>fixed strategy represented by a finite-state machine</strong> (like Tit-for-Tat), the opponent simply becomes part of the environment’s state dynamics. From your perspective, the multi-agent game collapses back into a single-agent <strong>MDP</strong>—meaning you can compute your exact optimal counter-strategy with standard <strong>Value Iteration</strong>!
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         CHAPTER 2: THE FOLK THEOREM & THE GEOMETRY OF THREATS
+         ======================================================================= -->
+    <section id="ch2" class="chapter">
+      <span class="chapter-eyebrow green">Chapter 2 • Pages 4–7</span>
+      <h2 class="chapter-title serif-title">The Folk Theorem &amp; The Geometry of Threats</h2>
+      <p class="lead">
+        Stepping back from Tit-for-Tat, what is the <em>entire universe</em> of average payoffs that two self-interested players can sustain in an infinitely repeated game? The answer turns out to be a stunning piece of 2D geometry.
+      </p>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="text-green">2A.</span> Interactive 2D Payoff Space Explorer
+          </div>
+          <div class="btn-row">
+            <button class="btn" data-folk-step="1" type="button">1. Pure Outcomes</button>
+            <button class="btn" data-folk-step="2" type="button">2. Convex Hull</button>
+            <button class="btn" data-folk-step="3" type="button">3. Minmax Level</button>
+            <button class="btn green active" data-folk-step="4" type="button">4. Folk Region</button>
+            <button class="btn gold" id="folkAnimateBtn" type="button">▶ Animate All</button>
+          </div>
+        </div>
+
+        <div class="grid-2" style="align-items: start;">
+          <div>
+            <div class="canvas-stage" style="height: 420px; cursor: crosshair;">
+              <canvas id="folkCanvas"></canvas>
+            </div>
+            <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0.55rem; text-align:center;">
+              Move your mouse or tap anywhere on the plane to probe an average payoff vector <span class="var">(R₁, R₂)</span>.
+            </p>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:1rem;">
+            <!-- Live Coordinate Probe Card -->
+            <div style="background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1.1rem;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.7rem;">
+                <span style="font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-muted);">Interactive Point Probe</span>
+                <span style="font-family:var(--font-mono); font-size:1rem; font-weight:700; color:var(--gold);" id="probeCoords">(R₁ = -2.50, R₂ = -2.50)</span>
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem; margin-bottom:0.85rem;">
+                <div class="stat-card" style="padding:0.65rem 0.8rem;">
+                  <div class="stat-label">Feasible (Convex Hull)?</div>
+                  <div class="stat-value" style="font-size:0.98rem;" id="probeFeasible">✓ Yes</div>
+                </div>
+                <div class="stat-card" style="padding:0.65rem 0.8rem;">
+                  <div class="stat-label">Strictly &gt; Minmax (-6)?</div>
+                  <div class="stat-value" style="font-size:0.98rem;" id="probeRational">✓ Yes</div>
+                </div>
+              </div>
+
+              <div class="callout green" id="probeVerdictBox" style="margin:0;">
+                <span class="callout-label text-green" id="probeVerdictTitle">✓ Sustainable via Folk Theorem!</span>
+                <p style="margin:0; font-size:0.88rem;" id="probeVerdictDesc">
+                  This average payoff lies inside the Feasible Convex Hull and gives both players strictly more than their -6 security level. When γ is close enough to 1, threat-based strategies sustain it as a Nash Equilibrium.
+                </p>
+              </div>
+            </div>
+
+            <!-- Step Explanation Cards -->
+            <div class="callout gold" style="margin:0;">
+              <span class="callout-label text-gold">The Folk Theorem</span>
+              <p style="margin:0; font-size:0.92rem;">
+                <em>Any feasible payoff profile where each player receives strictly more than their security level (minmax payoff) can be sustained as a Nash Equilibrium of the repeated game, provided <span class="math-tex" data-tex="\gamma">γ</span> is close enough to 1.</em>
+              </p>
+            </div>
+
+            <div style="background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1rem 1.15rem;">
+              <h4 style="font-size:0.95rem; margin-bottom:0.45rem; color:var(--blue);">How Are These Outcomes Enforced? Threats!</h4>
+              <p style="font-size:0.89rem; margin-bottom:0.55rem;">
+                <strong>Security Level (Minmax):</strong> If your opponent maliciously tries to minimize your score by playing <strong class="text-red">D</strong> forever, your best defense is <strong class="text-red">D</strong>, guaranteeing <strong class="text-red">-6</strong>. Nobody can force you below -6.
+              </p>
+              <p style="font-size:0.89rem; margin:0;">
+                <strong>Grim Trigger:</strong> Cooperate (or alternate to hit any target inside the emerald region) until the opponent deviates even once—then switch to <strong class="text-red">D forever</strong>. For large enough <span class="var">γ</span>, a lifetime of -6 punishment dwarfs any one-round temptation.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         CHAPTER 3: SUBGAME PERFECTION, NOISE & PAVLOV
+         ======================================================================= -->
+    <section id="ch3" class="chapter">
+      <span class="chapter-eyebrow gold">Chapter 3 • Pages 8–10</span>
+      <h2 class="chapter-title serif-title">Subgame Perfection, Noise &amp; The Rise of Pavlov</h2>
+      <p class="lead">
+        Grim Trigger enforces cooperation in a sterile, noise-free world—but it hides a fatal flaw: <strong>it relies on an implausible threat</strong>. If your opponent slips just once by accident, Grim Trigger demands you defect forever, condemning <em>yourself</em> to -6 forever when forgiving would give -1.
+      </p>
+
+      <div class="callout blue">
+        <span class="callout-label text-blue">Subgame Perfect Equilibrium (SPE)</span>
+        <p style="margin:0; font-size:0.94rem;">
+          A strategy profile is <strong>Subgame Perfect</strong> only if it remains a Nash Equilibrium (best response) at <strong>every possible subgame / history</strong>—even off the intended equilibrium path after an unexpected mistake. Empty threats fail this test.
+        </p>
+      </div>
+
+      <!-- Interactive Noise & Forgiveness Strategy Arena -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="text-gold">3A.</span> Noise &amp; Forgiveness Strategy Arena
+          </div>
+          <div class="btn-row" id="strategyTabs">
+            <button class="btn" data-strategy="grim" type="button">Grim Trigger vs. Grim</button>
+            <button class="btn" data-strategy="tft" type="button">Tit-for-Tat vs. TFT</button>
+            <button class="btn green active" data-strategy="pavlov" type="button">Pavlov vs. Pavlov</button>
+          </div>
+        </div>
+
+        <!-- Primary Controls Bar -->
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.85rem; background:var(--bg-panel); padding:0.9rem 1.1rem; border-radius:var(--radius-md); border:1px solid var(--border-subtle); margin-bottom:1.2rem;">
+          <div class="btn-row">
+            <button class="btn danger active" id="injectNoiseBtn" type="button">⚡ Accidental Defection at Round 4: ON</button>
+            <button class="btn primary" id="arenaPlayBtn" type="button">▶ Replay Animation</button>
+            <button class="btn" id="arenaStepBtn" type="button">Step +1</button>
+            <button class="btn" id="arenaResetBtn" type="button">↺ Reset</button>
+          </div>
+          <span class="badge green" id="arenaVerdictBadge">✓ Subgame Perfect &amp; Self-Correcting!</span>
+        </div>
+
+        <div class="grid-2" style="align-items: stretch;">
+          <!-- Left: Dynamic FSM Diagram (SVG) -->
+          <div style="background: var(--bg-panel); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:1rem; display:flex; flex-direction:column; justify-content:space-between;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+              <span style="font-size:0.8rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-muted);" id="fsmTitle">Pavlov Finite State Machine</span>
+              <span style="font-family:var(--font-mono); font-size:0.8rem; color:var(--gold);" id="fsmRoundIndicator">Round 14 / 14</span>
+            </div>
+            <div id="fsmSvgContainer" style="width:100%; min-height:230px; display:flex; align-items:center; justify-content:center;">
+              <!-- Dynamically rendered crisp Manim-style SVG -->
+            </div>
+            <p id="fsmRuleDesc" style="font-size:0.88rem; color:var(--text-muted); margin:0.6rem 0 0; line-height:1.45;">
+              <strong>Win-Stay, Lose-Shift:</strong> Play <span class="text-blue">C</span> if both players agreed last round — <span class="var">(C,C)</span> or <span class="var">(D,D)</span>. Play <span class="text-red">D</span> if you disagreed — <span class="var">(C,D)</span> or <span class="var">(D,C)</span>.
+            </p>
+          </div>
+
+          <!-- Right: Live Cumulative Payoff Canvas + Explanation -->
+          <div style="display:flex; flex-direction:column; gap:0.85rem;">
+            <div class="canvas-stage" style="height: 215px;">
+              <canvas id="arenaPayoffCanvas"></canvas>
+            </div>
+            <div class="grid-2" style="gap:0.75rem;">
+              <div class="stat-card" style="padding:0.7rem 0.9rem;">
+                <div class="stat-label">P1 Total (14 Rounds)</div>
+                <div class="stat-value text-blue" id="arenaP1Total">-19</div>
+              </div>
+              <div class="stat-card" style="padding:0.7rem 0.9rem;">
+                <div class="stat-label">P2 Total (14 Rounds)</div>
+                <div class="stat-value text-red" id="arenaP2Total">-28</div>
+              </div>
+            </div>
+            <div class="callout green" id="arenaDiagnosisBox" style="margin:0; padding:0.9rem 1.1rem;">
+              <span class="callout-label text-green" id="arenaDiagnosisLabel">Why Pavlov Wins</span>
+              <p style="margin:0; font-size:0.88rem;" id="arenaDiagnosisText">
+                After P1 accidentally defects at Round 4 (D,C), both players see disagreement and defect at Round 5 (D,D). Immediately, Pavlov notices: “Hey—we agreed!” Both return to (C,C) at Round 6 and stay there!
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 14-Round Action Strip -->
+        <div style="margin-top: 1.15rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.8rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-muted);">14-Round Action &amp; Payoff Timeline</span>
+            <span style="font-size:0.78rem; color:var(--text-dim);">Top: P1 • Bottom: P2 • Payoffs (r₁, r₂)</span>
+          </div>
+          <div class="timeline-grid" id="arenaTimeline">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <div class="callout purple">
+        <span class="callout-label text-purple">Computational Folk Theorem (Littman &amp; Stone)</span>
+        <p style="margin:0; font-size:0.94rem;">
+          Can we automatically construct credible equilibria for arbitrary games? Michael Littman and Peter Stone proved a landmark result: for <strong>any repeated 2-player bimatrix game</strong>, we can compute a <strong>subgame-perfect Nash equilibrium in polynomial time</strong> using Pavlov-like finite state machines that combine mutual cooperation with finite, self-restoring punishment phases.
+        </p>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         CHAPTER 4: STOCHASTIC GAMES — MINIMAX-Q VS. NASH-Q
+         ======================================================================= -->
+    <section id="ch4" class="chapter">
+      <span class="chapter-eyebrow purple">Chapter 4 • Pages 11–13</span>
+      <h2 class="chapter-title serif-title">Stochastic Games: Minimax-Q vs. Nash-Q</h2>
+      <p class="lead">
+        Repeated games replay the <em>exact same matrix</em> forever. Full Multi-Agent Reinforcement Learning moves to <strong>Stochastic Games (Markov Games)</strong>—invented by Lloyd Shapley in 1953, four years <em>before</em> Richard Bellman formulated MDPs!
+      </p>
+
+      <!-- Shapley Stochastic Game Anatomy Bridge -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="text-purple">4A.</span> Anatomy of a Stochastic Game (Shapley, 1953)
+          </div>
+          <span class="badge purple">MDP + Game Theory</span>
+        </div>
+
+        <div class="canvas-stage" style="height: 195px; margin-bottom: 1rem;">
+          <canvas id="stochasticBridgeCanvas"></canvas>
+        </div>
+
+        <div class="grid-4">
+          <div class="stat-card">
+            <div class="stat-label">State Space</div>
+            <div style="font-size:0.92rem; margin-top:0.2rem;"><span class="math-tex" data-tex="s \in S">s ∈ S</span><br><span class="text-muted" style="font-size:0.82rem;">Each state holds its own matrix game.</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Joint Actions</div>
+            <div style="font-size:0.92rem; margin-top:0.2rem;"><span class="math-tex" data-tex="(a, b) \in A_1 \times A_2">(a, b) ∈ A₁ × A₂</span><br><span class="text-muted" style="font-size:0.82rem;">Chosen simultaneously by both agents.</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Transitions</div>
+            <div style="font-size:0.92rem; margin-top:0.2rem;"><span class="math-tex" data-tex="T(s, (a,b), s')">T(s, (a,b), s')</span><br><span class="text-muted" style="font-size:0.82rem;">Next state depends on <em>both</em> moves.</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Reward Functions</div>
+            <div style="font-size:0.92rem; margin-top:0.2rem;"><span class="math-tex" data-tex="R_1(s,a,b), \; R_2(s,a,b)">R₁, R₂</span><br><span class="text-muted" style="font-size:0.82rem;">Opposite in zero-sum; independent in general-sum.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Two-Column Split Lab: Minimax-Q vs Nash-Q -->
+      <div class="grid-2" style="margin-top: 1.5rem; align-items: stretch;">
+        <!-- LEFT PANEL: ZERO-SUM & MINIMAX-Q -->
+        <div class="panel" style="margin-top:0; border-color: rgba(131,193,103,0.35); display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div class="panel-header">
+              <div class="panel-title">
+                <span class="text-green">Zero-Sum (R₁ = −R₂)</span>
+              </div>
+              <span class="badge green">✓ SOLVED • Minimax-Q</span>
+            </div>
+
+            <p style="font-size:0.92rem;">
+              When Player 2’s gain is strictly Player 1’s loss, you know your opponent’s exact motive: minimize your score. Replacing <span class="var">max</span> in Bellman’s equation with <span class="var">max-min</span> yields <strong>Minimax-Q</strong>:
+            </p>
+
+            <div class="math-box" style="font-size:0.92rem; border-color: rgba(131,193,103,0.3);">
+              <span class="math-tex-display" data-tex="Q^*(s, (a,b)) = R(s,(a,b)) + \gamma \sum_{s'} T(s,(a,b),s') \max_{\pi} \min_{b'} \sum_{a'} \pi(a') Q^*(s',(a',b'))">Q*(s,(a,b)) = R + γ Σ T · max_π min_b' Σ π(a') Q*(s',(a',b'))</span>
+            </div>
+
+            <div class="canvas-stage" style="height: 240px; margin: 0.9rem 0;">
+              <canvas id="minimaxCanvas"></canvas>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
+              <div class="btn-row">
+                <button class="btn green" id="minimaxRunBtn" type="button">▶ Run Minimax Value Iteration</button>
+                <button class="btn" id="minimaxResetBtn" type="button">↺ Reset</button>
+              </div>
+              <span style="font-family:var(--font-mono); font-size:0.8rem; color:var(--green);" id="minimaxReadout">Iter k = 0 | Err = 4.20</span>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:0.45rem; padding-top:0.75rem; border-top:1px solid var(--border-subtle);">
+            <span class="badge green">✓ Unique Q* &amp; Convergence</span>
+            <span class="badge blue">✓ Solvable via Linear Programming</span>
+            <span class="badge gold">✓ Independent Policies (No Comms)</span>
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL: GENERAL-SUM & NASH-Q -->
+        <div class="panel" style="margin-top:0; border-color: rgba(252,98,85,0.35); display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div class="panel-header">
+              <div class="panel-title">
+                <span class="text-red">General-Sum Games</span>
+              </div>
+              <span class="badge red">✕ BREAKDOWN • Nash-Q</span>
+            </div>
+
+            <p style="font-size:0.92rem;">
+              In general-sum games, your opponent wants to maximize <em>their own</em> reward. Try replacing <span class="var">minimax</span> with <span class="var">Nash</span> in <strong>Battle of the Sexes</strong>—two Nash equilibria exist, so acting independently causes crashes!
+            </p>
+
+            <!-- Battle of the Sexes Interactive Simulator -->
+            <div style="background: var(--bg-panel); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0.85rem;">
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
+                <div>
+                  <div style="font-size:0.74rem; font-weight:700; text-transform:uppercase; color:var(--blue); margin-bottom:0.35rem;">Player 1 Assumes:</div>
+                  <div class="btn-row" style="gap:0.35rem;">
+                    <button class="btn active" id="bosP1A" type="button" style="flex:1; padding:0.4rem 0.5rem; font-size:0.78rem;">Eq A (Opera)</button>
+                    <button class="btn" id="bosP1B" type="button" style="flex:1; padding:0.4rem 0.5rem; font-size:0.78rem;">Eq B (Football)</button>
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size:0.74rem; font-weight:700; text-transform:uppercase; color:var(--red); margin-bottom:0.35rem;">Player 2 Assumes:</div>
+                  <div class="btn-row" style="gap:0.35rem;">
+                    <button class="btn" id="bosP2A" type="button" style="flex:1; padding:0.4rem 0.5rem; font-size:0.78rem;">Eq A (Opera)</button>
+                    <button class="btn danger active" id="bosP2B" type="button" style="flex:1; padding:0.4rem 0.5rem; font-size:0.78rem;">Eq B (Football)</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Mini 2x2 Matrix + Crash Readout -->
+              <div style="display:grid; grid-template-columns: 1.05fr 0.95fr; gap:0.75rem; align-items:center;">
+                <table class="payoff-table" style="border-spacing:5px; max-width:none;">
+                  <thead>
+                    <tr>
+                      <th></th>
+                      <th class="text-red" style="font-size:0.74rem;">Opera</th>
+                      <th class="text-red" style="font-size:0.74rem;">Football</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th class="text-blue" style="font-size:0.74rem;">Opera</th>
+                      <td class="payoff-cell" id="bosCellOO" style="padding:0.45rem;">
+                        <div style="font-family:var(--font-mono); font-weight:700; font-size:0.95rem;">(<span class="text-blue">3</span>,<span class="text-red">2</span>)</div>
+                        <span style="font-size:0.64rem; color:var(--gold);">★ Eq A</span>
+                      </td>
+                      <td class="payoff-cell" id="bosCellOF" style="padding:0.45rem;">
+                        <div style="font-family:var(--font-mono); font-weight:700; font-size:0.95rem;">(0,0)</div>
+                        <span style="font-size:0.64rem; color:var(--red);">Crash</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <th class="text-blue" style="font-size:0.74rem;">Football</th>
+                      <td class="payoff-cell" id="bosCellFO" style="padding:0.45rem;">
+                        <div style="font-family:var(--font-mono); font-weight:700; font-size:0.95rem;">(0,0)</div>
+                        <span style="font-size:0.64rem; color:var(--red);">Crash</span>
+                      </td>
+                      <td class="payoff-cell" id="bosCellFF" style="padding:0.45rem;">
+                        <div style="font-family:var(--font-mono); font-weight:700; font-size:0.95rem;">(<span class="text-blue">2</span>,<span class="text-red">3</span>)</div>
+                        <span style="font-size:0.64rem; color:var(--gold);">★ Eq B</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div class="bos-outcome crash" id="bosOutcomeBox">
+                  <div style="font-size:1.15rem; font-weight:800; color:var(--red);" id="bosOutcomeTitle">💥 CRASH (0, 0)!</div>
+                  <p style="font-size:0.78rem; margin:0.35rem 0 0; line-height:1.35;" id="bosOutcomeDesc">
+                    P1 went to Opera (Eq A) while P2 went to Football (Eq B). Q-values alone cannot tell them which equilibrium to pick!
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mini Nash-Q Non-Convergence Oscillation Plot -->
+            <div style="margin-top:0.85rem;">
+              <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-bottom:0.35rem;">
+                Nash-Q Iteration Behavior (Non-Convergence / Equilibrium Switching)
+              </div>
+              <div class="canvas-stage" style="height: 120px;">
+                <canvas id="nashOscCanvas"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:0.45rem; padding-top:0.75rem; margin-top:0.85rem; border-top:1px solid var(--border-subtle);">
+            <span class="badge red">✕ No Convergence</span>
+            <span class="badge red">✕ No Unique Q*</span>
+            <span class="badge red">✕ PPAD-Complete</span>
+            <span class="badge red">✕ Q-Values Insufficient</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         CHAPTER 5: WHERE TO GO FROM HERE & MASTER SUMMARY
+         ======================================================================= -->
+    <section id="ch5" class="chapter">
+      <span class="chapter-eyebrow">Chapter 5 • Pages 13–14</span>
+      <h2 class="chapter-title serif-title">Where to Go From Here — &amp; Master Summary</h2>
+      <p class="lead">
+        Because general-sum Nash-Q hits fundamental mathematical walls, MARL researchers escape the trap through four powerful alternative paradigms.
+      </p>
+
+      <div class="grid-2" style="margin-top: 1.4rem;">
+        <!-- Paradigm 1: Folk Theorems for Stochastic Games -->
+        <div class="panel" style="margin-top:0;">
+          <div class="panel-header">
+            <div class="panel-title"><span class="text-green">1.</span> Folk Theorems for Stochastic Games</div>
+            <span class="badge green">Multi-State Threats</span>
+          </div>
+          <p style="font-size:0.9rem;">
+            Extend repeated-game punishment across states: agents follow a high-value cooperative trajectory across states <span class="var">s₁ ↔ s₂</span>, and only transition into a temporary minmax punishment regime if someone deviates.
+          </p>
+          <div class="canvas-stage" style="height: 175px;">
+            <canvas id="sgFolkCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Paradigm 2: Cheap Talk & Correlated Equilibria -->
+        <div class="panel" style="margin-top:0;">
+          <div class="panel-header">
+            <div class="panel-title"><span class="text-gold">2.</span> Cheap Talk &amp; Correlated Equilibria</div>
+            <span class="badge gold">Shared Signal</span>
+          </div>
+          <p style="font-size:0.9rem;">
+            Give both Battle of the Sexes agents a shared public coin (like a traffic light!). Heads → both go to Opera <span class="var">(3,2)</span>; Tails → both go to Football <span class="var">(2,3)</span>. Zero crashes, fair expected payoff <strong class="text-green">(2.5, 2.5)</strong>!
+          </p>
+
+          <div style="display:flex; align-items:center; gap:1rem; background:var(--bg-panel); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0.9rem;">
+            <div class="traffic-orb opera" id="corrOrb">♪</div>
+            <div style="flex:1;">
+              <div style="font-weight:700; font-size:0.95rem;" id="corrSignalText">Signal: BLUE → Both go to Opera (3, 2)</div>
+              <div style="font-family:var(--font-mono); font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem;" id="corrStats">
+                Flips: 0 • Crashes: 0 • Avg Payoff: (—, —)
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-top:0.8rem;">
+            <button class="btn gold" id="corrFlipOneBtn" type="button">🪙 Flip Shared Coin</button>
+            <button class="btn green" id="corrFlip100Btn" type="button">⚡ Simulate 100 Rounds</button>
+            <button class="btn" id="corrResetBtn" type="button">↺ Reset</button>
+          </div>
+        </div>
+
+        <!-- Paradigm 3: Cognitive Hierarchy (Level-k Thinking) -->
+        <div class="panel" style="margin-top:0;">
+          <div class="panel-header">
+            <div class="panel-title"><span class="text-purple">3.</span> Cognitive Hierarchy (Level-<span class="var">k</span>)</div>
+            <span class="badge purple" id="levelKBadge">Level k = 2</span>
+          </div>
+          <p style="font-size:0.9rem;">
+            Instead of assuming infinitely rational Nash opponents, model agents as bounded recursive thinkers—where Level-<span class="var">k</span> plays a best response to Level-(<span class="var">k</span>−1).
+          </p>
+
+          <div class="slider-group" style="margin-bottom:0.75rem;">
+            <div class="slider-header">
+              <span>Recursive Depth <span class="var text-purple">k</span></span>
+              <span style="font-family:var(--font-mono); color:#cca8e0;" id="levelKLabel">k = 2 (“I think that you think…”)</span>
+            </div>
+            <input type="range" id="levelKSlider" min="0" max="3" step="1" value="2" aria-label="Cognitive Hierarchy Level k" />
+          </div>
+
+          <div class="canvas-stage" style="height: 165px;">
+            <canvas id="levelKCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Paradigm 4: CoCo Values -->
+        <div class="panel" style="margin-top:0;">
+          <div class="panel-header">
+            <div class="panel-title"><span class="text-blue">4.</span> CoCo Values (Cooperative–Competitive)</div>
+            <button class="btn primary" id="cocoToggleBtn" type="button" style="padding:0.35rem 0.75rem; font-size:0.78rem;">Show Numerical Example</button>
+          </div>
+          <p style="font-size:0.9rem;">
+            Decompose any general-sum game into two tractable pieces: a <strong>purely cooperative team game</strong> (maximize joint reward) plus a <strong>zero-sum competitive game</strong> (determines fair side payments via minimax!).
+          </p>
+
+          <div class="math-box" style="margin:0.65rem 0; border-color: rgba(88,196,221,0.3);">
+            <span class="math-tex-display" data-tex="\text{CoCo}_1 = \underbrace{\frac{1}{2}\max_{a,b}\big(R_1 + R_2\big)}_{\text{Team Surplus}} \;+\; \underbrace{\frac{1}{2}\operatorname{val}_{\text{minimax}}\big(R_1 - R_2\big)}_{\text{Zero-Sum Advantage}}">CoCo₁ = ½ max(R₁+R₂) + ½ minimax(R₁−R₂)</span>
+          </div>
+
+          <div id="cocoExampleBox" style="background:var(--bg-panel); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0.85rem; font-size:0.86rem; color:#d6dde8;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+              <span><strong class="text-green">Team Max:</strong> <span class="var">max(R₁+R₂)</span></span>
+              <span>+</span>
+              <span><strong class="text-red">Zero-Sum Threat:</strong> <span class="var">minimax(R₁−R₂)</span></span>
+              <span>+</span>
+              <span><strong class="text-gold">Side Payments</strong></span>
+            </div>
+            <div id="cocoNumericDetail" style="display:none; margin-top:0.65rem; padding-top:0.65rem; border-top:1px solid var(--border-subtle); font-family:var(--font-mono); font-size:0.8rem; color:var(--blue);">
+              Battle of the Sexes: max(R₁+R₂) = 5 → ½(5) = 2.5 each. Symmetry makes minimax(R₁−R₂) = 0 → CoCo = (2.5, 2.5)! Both coordinate on Opera (3,2) + P1 pays P2 a 0.5 side payment!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MASTER SUMMARY TABLE -->
+      <div class="panel" style="margin-top: 2rem;">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="text-gold">★</span> Week 10 Master Summary Table
+          </div>
+          <span class="badge blue">CS 7642 Quick Reference</span>
+        </div>
+
+        <div class="summary-table-wrap">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th>Concept</th>
+                <th>Key Idea</th>
+                <th>Why It Matters</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong class="text-gold">Discounting <span class="math-tex" data-tex="\gamma">γ</span></strong></td>
+                <td>Continuation probability; expected length <span class="math-tex" data-tex="1/(1-\gamma)">1/(1−γ)</span></td>
+                <td>Makes future punishment matter; enables cooperation against Tit-for-Tat in IPD whenever <span class="math-tex" data-tex="\gamma > 1/6">γ &gt; 1/6</span>.</td>
+              </tr>
+              <tr>
+                <td><strong class="text-green">Folk Theorem</strong></td>
+                <td>Threats can enforce any feasible payoff strictly above minmax</td>
+                <td>Explains geometrically how mutual cooperation emerges purely out of long-term self-interest.</td>
+              </tr>
+              <tr>
+                <td><strong class="text-blue">Grim Trigger vs. Pavlov</strong></td>
+                <td>Grim Trigger is unforgiving; Pavlov self-corrects via Win-Stay, Lose-Shift</td>
+                <td>Pavlov achieves <strong>Subgame Perfection (SPE)</strong>—threats remain credible even after accidental noise.</td>
+              </tr>
+              <tr>
+                <td><strong class="text-green">Zero-Sum Games (Minimax-Q)</strong></td>
+                <td>Opponent strictly tries to minimize your score (<span class="math-tex" data-tex="R_1 = -R_2">R₁ = −R₂</span>)</td>
+                <td>Guaranteed convergence to a unique <span class="math-tex" data-tex="Q^*">Q*</span>, solvable efficiently via Linear Programming without communication.</td>
+              </tr>
+              <tr>
+                <td><strong class="text-red">General-Sum Games (Nash-Q)</strong></td>
+                <td>Both agents maximize their own distinct rewards</td>
+                <td>Breaks down: multiple equilibria cause crashes, value iteration fails to converge, PPAD-complete, and Q-values alone are insufficient.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Interactive Visual Explainer • Georgia Tech OMSCS CS 7642 (Reinforcement Learning) — Week 10: Game Theory &amp; MARL • Inspired by 3Blue1Brown &amp; Manim.
+  </footer>
+
+  <!-- KaTeX JS from jsDelivr CDN (deferred for non-blocking render, with graceful fallback) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous" onload="renderAllKaTeX()"></script>
+
+  <script>
+    /* =========================================================================
+       UTILITIES: KATEX RENDERER, HIDPI CANVAS SETUP, COLOR CONSTANTS
+       ========================================================================= */
+    const COLORS = {
+      bg: '#11151e',
+      grid: 'rgba(88, 196, 221, 0.08)',
+      axis: 'rgba(236, 239, 244, 0.28)',
+      blue: '#58c4dd',
+      red: '#fc6255',
+      gold: '#f4d03f',
+      green: '#83c167',
+      purple: '#9a72ac',
+      white: '#eceff4',
+      muted: '#9aa6ba',
+      dim: '#6e7b91'
+    };
+
+    /**
+     * Renders all inline (.math-tex) and display (.math-tex-display) LaTeX elements
+     * using KaTeX if available; otherwise preserves the readable Unicode fallback.
+     */
+    function renderAllKaTeX() {
+      if (typeof window.katex === 'undefined') return;
+      try {
+        document.querySelectorAll('.math-tex').forEach(el => {
+          const tex = el.getAttribute('data-tex');
+          if (tex) window.katex.render(tex, el, { displayMode: false, throwOnError: false });
+        });
+        document.querySelectorAll('.math-tex-display').forEach(el => {
+          const tex = el.getAttribute('data-tex');
+          if (tex) window.katex.render(tex, el, { displayMode: true, throwOnError: false });
+        });
+      } catch (err) {
+        console.warn('KaTeX rendering fallback active:', err);
+      }
+    }
+
+    /**
+     * Configures an HTML5 Canvas for razor-sharp HiDPI (Retina) rendering
+     * matching its CSS container dimensions.
+     */
+    function setupHiDPICanvas(canvas) {
+      if (!canvas) return null;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const w = Math.max(100, Math.floor(rect.width));
+      const h = Math.max(100, Math.floor(rect.height));
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawGlowingCircle(ctx, x, y, r, color, glow = 14) {
+      ctx.save();
+      ctx.shadowColor = color;
+      ctx.shadowBlur = glow;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       SCROLL PROGRESS BAR & ACTIVE CHAPTER HIGHLIGHTER
+       ========================================================================= */
+    function initNavigation() {
+      const progressBar = document.getElementById('scrollProgressBar');
+      const tabs = Array.from(document.querySelectorAll('.nav-tab'));
+      const sections = tabs.map(t => document.getElementById(t.dataset.target)).filter(Boolean);
+
+      function updateScroll() {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        progressBar.style.width = pct + '%';
+
+        // Find current visible section
+        let activeId = sections[0]?.id || 'hero';
+        const triggerY = scrollTop + 140;
+        for (const sec of sections) {
+          if (sec.offsetTop <= triggerY) activeId = sec.id;
+        }
+        tabs.forEach(t => t.classList.toggle('active', t.dataset.target === activeId));
+      }
+
+      window.addEventListener('scroll', updateScroll, { passive: true });
+      updateScroll();
+    }
+
+    /* =========================================================================
+       HERO ANIMATION: STATIONARY MDP VS NON-STATIONARY MARL SIGNAL LOOP
+       ========================================================================= */
+    const heroState = { marl: true, t: 0 };
+
+    function initHeroCanvas() {
+      const canvas = document.getElementById('heroCanvas');
+      const toggleBtn = document.getElementById('heroModeToggle');
+      const badge = document.getElementById('heroModeBadge');
+      const title = document.getElementById('heroCanvasTitle');
+
+      function flipMode() {
+        heroState.marl = !heroState.marl;
+        if (heroState.marl) {
+          toggleBtn.textContent = 'Mode: Non-Stationary MARL';
+          badge.textContent = 'Non-Stationary';
+          badge.className = 'badge red';
+          title.textContent = 'Interactive Signal Flow • Multi-Agent Loop';
+        } else {
+          toggleBtn.textContent = 'Mode: Stationary MDP';
+          badge.textContent = 'Stationary MDP';
+          badge.className = 'badge blue';
+          title.textContent = 'Interactive Signal Flow • Single-Agent MDP';
+        }
+      }
+
+      toggleBtn.addEventListener('click', flipMode);
+      canvas.parentElement.addEventListener('click', flipMode);
+    }
+
+    function drawHeroFrame(dt) {
+      const canvas = document.getElementById('heroCanvas');
+      const info = setupHiDPICanvas(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+      heroState.t += dt;
+      const t = heroState.t;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle Manim grid
+      ctx.strokeStyle = COLORS.grid;
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 32) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y < h; y += 32) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const leftX = w * 0.21;
+      const rightX = w * 0.79;
+      const nodeY = cy;
+
+      // Helper to draw curved Bezier path + traveling signal dot
+      function drawSignalArc(x1, y1, cpx, cpy, x2, y2, color, phase, label) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo(cpx, cpy, x2, y2);
+        ctx.stroke();
+
+        // Moving glowing pulse along quadratic Bezier
+        const u = (phase % 1 + 1) % 1;
+        const px = (1 - u) * (1 - u) * x1 + 2 * (1 - u) * u * cpx + u * u * x2;
+        const py = (1 - u) * (1 - u) * y1 + 2 * (1 - u) * u * cpy + u * u * y2;
+        ctx.globalAlpha = 1;
+        drawGlowingCircle(ctx, px, py, 5, color, 14);
+
+        if (label) {
+          ctx.fillStyle = color;
+          ctx.font = 'italic 600 13px "STIX Two Text", Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(label, (x1 + 2 * cpx + x2) / 4, (y1 + 2 * cpy + y2) / 4 - 8);
+        }
+        ctx.restore();
+      }
+
+      if (heroState.marl) {
+        // Environment core pulsing/shifting gently (non-stationary!)
+        const envY = cy + Math.sin(t * 2.1) * 14;
+        const envX = cx + Math.cos(t * 1.4) * 10;
+
+        // Ripples around shifting environment
+        for (let i = 0; i < 2; i++) {
+          const r = 36 + ((t * 28 + i * 30) % 60);
+          ctx.strokeStyle = COLORS.purple;
+          ctx.globalAlpha = Math.max(0, 1 - (r - 36) / 60) * 0.45;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(envX, envY, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // Action & Reward arcs
+        drawSignalArc(leftX + 26, nodeY - 14, (leftX + envX) / 2, cy - 82, envX - 28, envY - 12, COLORS.blue, t * 0.45, 'a₁');
+        drawSignalArc(envX - 28, envY + 12, (leftX + envX) / 2, cy + 82, leftX + 26, nodeY + 14, COLORS.gold, t * 0.45 + 0.5, 'r₁, s′');
+
+        drawSignalArc(rightX - 26, nodeY - 14, (rightX + envX) / 2, cy - 82, envX + 28, envY - 12, COLORS.red, t * 0.52 + 0.2, 'a₂');
+        drawSignalArc(envX + 28, envY + 12, (rightX + envX) / 2, cy + 82, rightX - 26, nodeY + 14, COLORS.green, t * 0.52 + 0.7, 'r₂, s′');
+
+        // Direct policy-adaptation coupling arc across top
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = 'rgba(244, 208, 63, 0.32)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(leftX, nodeY - 38);
+        ctx.quadraticCurveTo(cx, cy - 130, rightX, nodeY - 38);
+        ctx.stroke();
+        ctx.fillStyle = COLORS.gold;
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Both policies adapt simultaneously → moving target!', cx, 26);
+        ctx.restore();
+
+        // Central Environment Node
+        drawNode(ctx, envX, envY, 32, COLORS.purple, 'World', 'T(s,a₁,a₂)');
+        // Agent 1 & Agent 2
+        drawNode(ctx, leftX, nodeY, 30, COLORS.blue, 'Agent 1', 'π₁(s)');
+        drawNode(ctx, rightX, nodeY, 30, COLORS.red, 'Agent 2', 'π₂(s)');
+      } else {
+        // Stationary MDP mode
+        const mdpEnvX = w * 0.70;
+        const mdpAgentX = w * 0.30;
+
+        drawSignalArc(mdpAgentX + 28, cy - 14, cx, cy - 84, mdpEnvX - 32, cy - 14, COLORS.blue, t * 0.45, 'aₜ');
+        drawSignalArc(mdpEnvX - 32, cy + 14, cx, cy + 84, mdpAgentX + 28, cy + 14, COLORS.gold, t * 0.45 + 0.5, 'rₜ, sₜ₊₁');
+
+        ctx.fillStyle = COLORS.blue;
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Fixed stationary transition dynamics T(s, a, s′)', cx, 26);
+
+        drawNode(ctx, mdpAgentX, cy, 32, COLORS.blue, 'Agent', 'π(s)');
+        drawNode(ctx, mdpEnvX, cy, 36, COLORS.green, 'MDP', 'Fixed T, R');
+      }
+    }
+
+    function drawNode(ctx, x, y, r, color, title, sub) {
+      ctx.save();
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#151b26';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = COLORS.white;
+      ctx.font = '700 12px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, x, y - 2);
+      ctx.fillStyle = color;
+      ctx.font = 'italic 600 11px "STIX Two Text", Georgia, serif';
+      ctx.fillText(sub, x, y + 13);
+    }
+
+    /* =========================================================================
+       CHAPTER 1: PAYOFF MATRIX, BACKWARD INDUCTION & TFT BEST RESPONSE LAB
+       ========================================================================= */
+    function initChapter1() {
+      // --- 1A. Interactive Payoff Matrix ---
+      const insights = {
+        CC: {
+          label: 'Selected Outcome: (C, C) → (-1, -1)',
+          tone: 'blue',
+          html: 'Both players enjoy their best joint outcome (-1 each). <strong>The catch:</strong> if Player 1 unilaterally switches to <strong class="text-red">D</strong>, their reward jumps from -1 to 0! Because <strong class="text-red">D</strong> beats <strong class="text-blue">C</strong> no matter what the opponent does, Defect is a strictly <em>dominant strategy</em>.'
+        },
+        CD: {
+          label: 'Selected Outcome: (C, D) → (-9, 0)',
+          tone: 'red',
+          html: 'Player 1 cooperated and got exploited (-9), while Player 2 walked free (0). Player 1 can immediately improve from -9 to -6 by switching to <strong class="text-red">D</strong>. Thus (C, D) is not stable.'
+        },
+        DC: {
+          label: 'Selected Outcome: (D, C) → (0, -9)',
+          tone: 'red',
+          html: 'Player 1 took the temptation payoff (0) while Player 2 suffered the sucker’s payoff (-9). Player 2 will immediately switch to <strong class="text-red">D</strong> to improve from -9 to -6.'
+        },
+        DD: {
+          label: 'Selected Outcome: (D, D) → (-6, -6) — Nash Equilibrium',
+          tone: 'gold',
+          html: 'Neither player can improve by unilaterally changing their move (switching to C drops your score from -6 to -9). Despite (-1, -1) being strictly better for <em>both</em>, <strong>(D, D) is the unique Nash Equilibrium</strong> of the one-shot game.'
+        }
+      };
+
+      const cells = document.querySelectorAll('#ch1 .payoff-cell');
+      const insightBox = document.getElementById('matrixInsight');
+      const toggleDomBtn = document.getElementById('toggleDominanceBtn');
+
+      function selectCell(key) {
+        cells.forEach(c => c.classList.toggle('selected', c.dataset.cell === key));
+        const info = insights[key];
+        insightBox.className = 'callout ' + info.tone;
+        insightBox.innerHTML = `<span class="callout-label text-${info.tone}">${info.label}</span><p style="margin:0; font-size:0.92rem;">${info.html}</p>`;
+      }
+
+      cells.forEach(c => c.addEventListener('click', () => selectCell(c.dataset.cell)));
+      toggleDomBtn.addEventListener('click', () => selectCell('DD'));
+
+      // --- 1B. Backward Induction Domino Animator ---
+      const rounds = [1, 2, 3, '...', 97, 98, 99, 100];
+      const strip = document.getElementById('dominoStrip');
+      const biNarrative = document.getElementById('biNarrative');
+      const biBadge = document.getElementById('biStatusBadge');
+      let biTiles = [];
+      let biStepIdx = -1; // counts from end: 0 = Round 100, ..., 6 = Round 1
+      let biTimer = null;
+
+      function buildDominoes() {
+        strip.innerHTML = '';
+        biTiles = [];
+        rounds.forEach(r => {
+          if (r === '...') {
+            const el = document.createElement('div');
+            el.className = 'domino-ellipsis';
+            el.textContent = '⋯';
+            strip.appendChild(el);
+          } else {
+            const tile = document.createElement('div');
+            tile.className = 'domino-tile';
+            tile.dataset.round = r;
+            tile.innerHTML = `<span class="round-num">R${r}</span><span class="move-label">(C,C)</span>`;
+            strip.appendChild(tile);
+            biTiles.push(tile);
+          }
+        });
+      }
+
+      const biMessages = [
+        '<strong>Round 100 (Final Round):</strong> There is no tomorrow—no future retaliation is possible. Dominant strategy forces <strong>(D, D)</strong>!',
+        '<strong>Round 99:</strong> Since Round 100 is already guaranteed to be (D, D), cooperating now buys zero goodwill. Round 99 falls to <strong>(D, D)</strong>!',
+        '<strong>Round 98:</strong> Rounds 99–100 are sealed as mutual defection. Best response here is <strong>(D, D)</strong>!',
+        '<strong>Round 97:</strong> The cascade continues relentlessly backward through rounds 96, 95, …, 4…',
+        '<strong>Round 3:</strong> Every future round is already doomed. Cooperating is pointless → <strong>(D, D)</strong>!',
+        '<strong>Round 2:</strong> One step from the start, logic still forces <strong>(D, D)</strong>!',
+        '<strong>Round 1 (Complete Unraveling!):</strong> Even in a 100-round game, a <em>known finite ending</em> forces both rational players to defect from the very first move!'
+      ];
+
+      function renderDominoState() {
+        const total = biTiles.length;
+        biTiles.forEach((tile, idx) => {
+          const fromEnd = total - 1 - idx;
+          const isDefected = fromEnd <= biStepIdx;
+          const isActive = fromEnd === biStepIdx;
+          tile.classList.toggle('defected', isDefected);
+          tile.classList.toggle('active-wave', isActive);
+          tile.querySelector('.move-label').textContent = isDefected ? '(D,D)' : '(C,C)';
+        });
+
+        if (biStepIdx < 0) {
+          biBadge.textContent = 'Optimistic Start (C, C)';
+          biBadge.className = 'badge blue';
+          biNarrative.className = 'callout blue';
+          biNarrative.innerHTML = `<span class="callout-label text-blue">Backward Induction Trace</span><p style="margin:0; font-size:0.9rem;">Click <strong>Run Backward Induction</strong> to watch the known final round poison every preceding round back to Round 1.</p>`;
+        } else {
+          const done = biStepIdx >= total - 1;
+          biBadge.textContent = done ? 'Collapsed to All (D, D)!' : `Unraveling Round ${biTiles[total - 1 - biStepIdx].dataset.round}`;
+          biBadge.className = 'badge red';
+          biNarrative.className = 'callout red';
+          biNarrative.innerHTML = `<span class="callout-label text-red">Backward Induction Step ${biStepIdx + 1} / ${total}</span><p style="margin:0; font-size:0.9rem;">${biMessages[biStepIdx]}</p>`;
+        }
+      }
+
+      function stepBackward() {
+        if (biStepIdx < biTiles.length - 1) {
+          biStepIdx++;
+          renderDominoState();
+        } else {
+          clearInterval(biTimer);
+          biTimer = null;
+        }
+      }
+
+      document.getElementById('biRunBtn').addEventListener('click', () => {
+        clearInterval(biTimer);
+        biStepIdx = -1;
+        renderDominoState();
+        biTimer = setInterval(stepBackward, 520);
+      });
+
+      document.getElementById('biStepBtn').addEventListener('click', () => {
+        clearInterval(biTimer);
+        stepBackward();
+      });
+
+      document.getElementById('biResetBtn').addEventListener('click', () => {
+        clearInterval(biTimer);
+        biStepIdx = -1;
+        renderDominoState();
+      });
+
+      buildDominoes();
+      renderDominoState();
+
+      // --- 1C. TFT Best Response Slider & Presets ---
+      const slider = document.getElementById('gammaSlider');
+      slider.addEventListener('input', () => updateTFTLab(parseFloat(slider.value)));
+
+      document.querySelectorAll('[data-gamma]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = parseFloat(btn.dataset.gamma);
+          slider.value = val;
+          updateTFTLab(val);
+        });
+      });
+
+      updateTFTLab(parseFloat(slider.value));
+    }
+
+    let currentGamma = 0.50;
+
+    function updateTFTLab(gamma) {
+      currentGamma = gamma;
+      const expRounds = 1 / (1 - gamma);
+      const vCoop = -1 / (1 - gamma);
+      const vDefect = (-6 * gamma) / (1 - gamma);
+      const adv = vCoop - vDefect; // (6γ - 1)/(1 - γ)
+
+      document.getElementById('gammaValueLabel').textContent =
+        Math.abs(gamma - 1 / 6) < 0.004 ? 'γ = 1/6 ≈ 0.167' : `γ = ${gamma.toFixed(3)}`;
+      document.getElementById('statExpectedRounds').textContent = expRounds.toFixed(2);
+      document.getElementById('statCoopPayoff').textContent = vCoop.toFixed(2);
+      document.getElementById('statDefectPayoff').textContent = vDefect.toFixed(2);
+
+      const advEl = document.getElementById('statAdvantage');
+      advEl.textContent = (adv >= 0 ? '+' : '') + adv.toFixed(2);
+
+      const badge = document.getElementById('tftVerdictBadge');
+      if (Math.abs(gamma - 1 / 6) < 0.004) {
+        badge.className = 'badge gold';
+        badge.textContent = '⚖ Exact Indifference (γ = 1/6)';
+        advEl.className = 'stat-value text-gold';
+      } else if (gamma > 1 / 6) {
+        badge.className = 'badge green';
+        badge.textContent = '✓ Cooperate Wins (γ > 1/6)';
+        advEl.className = 'stat-value text-green';
+      } else {
+        badge.className = 'badge red';
+        badge.textContent = '✕ Defect Wins (γ < 1/6)';
+        advEl.className = 'stat-value text-red';
+      }
+
+      drawTFTCurveCanvas();
+      drawTFTBarsCanvas();
+    }
+
+    function drawTFTCurveCanvas() {
+      const canvas = document.getElementById('tftCurveCanvas');
+      const info = setupHiDPICanvas(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { l: 50, r: 22, t: 24, b: 38 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      const xMin = 0, xMax = 0.85;
+      const yMin = -18, yMax = 1;
+
+      const toX = g => pad.l + ((g - xMin) / (xMax - xMin)) * pw;
+      const toY = v => pad.t + ((yMax - v) / (yMax - yMin)) * ph;
+
+      // Grid lines
+      ctx.strokeStyle = COLORS.grid;
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 0.8; g += 0.2) {
+        const x = toX(g);
+        ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+      }
+      for (let v = 0; v >= -18; v -= 3) {
+        const y = toY(v);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      }
+
+      // Axes
+      ctx.strokeStyle = COLORS.axis;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.l, pad.t);
+      ctx.lineTo(pad.l, h - pad.b);
+      ctx.lineTo(w - pad.r, h - pad.b);
+      ctx.stroke();
+
+      // Zero line
+      ctx.strokeStyle = 'rgba(236,239,244,0.18)';
+      ctx.beginPath();
+      ctx.moveTo(pad.l, toY(0));
+      ctx.lineTo(w - pad.r, toY(0));
+      ctx.stroke();
+
+      // Axis labels
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      for (let g = 0; g <= 0.8; g += 0.2) {
+        ctx.fillText(g.toFixed(1), toX(g), h - pad.b + 16);
+      }
+      ctx.fillText('Discount Factor γ', pad.l + pw / 2, h - 6);
+
+      ctx.textAlign = 'right';
+      for (let v = 0; v >= -18; v -= 6) {
+        ctx.fillText(v.toString(), pad.l - 8, toY(v) + 4);
+      }
+
+      // Clip plotting area
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad.l, pad.t, pw, ph);
+      ctx.clip();
+
+      // Shaded regions (Defect wins left of 1/6, Cooperate wins right of 1/6)
+      const gCross = 1 / 6;
+      ctx.fillStyle = 'rgba(252, 98, 85, 0.08)';
+      ctx.fillRect(pad.l, pad.t, toX(gCross) - pad.l, ph);
+      ctx.fillStyle = 'rgba(88, 196, 221, 0.05)';
+      ctx.fillRect(toX(gCross), pad.t, w - pad.r - toX(gCross), ph);
+
+      // Draw curves
+      function plotCurve(fn, color) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.6;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i <= 220; i++) {
+          const g = xMin + (i / 220) * (xMax - xMin);
+          const v = fn(g);
+          const x = toX(g);
+          const y = toY(v);
+          if (!started) { ctx.moveTo(x, y); started = true; }
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      plotCurve(g => (-6 * g) / (1 - g), COLORS.red);
+      plotCurve(g => -1 / (1 - g), COLORS.blue);
+
+      // Vertical gold threshold line at γ = 1/6
+      const gx = toX(gCross);
+      const gy = toY(-1.2);
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = COLORS.gold;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(gx, pad.t);
+      ctx.lineTo(gx, h - pad.b);
+      ctx.stroke();
+      ctx.restore();
+
+      drawGlowingCircle(ctx, gx, gy, 5.5, COLORS.gold, 16);
+
+      // Current gamma vertical tracker
+      const curG = Math.min(currentGamma, xMax - 0.005);
+      const cx = toX(curG);
+      const yC = toY(-1 / (1 - curG));
+      const yD = toY((-6 * curG) / (1 - curG));
+
+      ctx.strokeStyle = 'rgba(236, 239, 244, 0.38)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(cx, pad.t);
+      ctx.lineTo(cx, h - pad.b);
+      ctx.stroke();
+
+      drawGlowingCircle(ctx, cx, yC, 5, COLORS.blue, 12);
+      drawGlowingCircle(ctx, cx, yD, 5, COLORS.red, 12);
+
+      ctx.restore();
+
+      // Annotations (outside clip)
+      ctx.fillStyle = COLORS.gold;
+      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('γ = 1/6', gx + 6, pad.t + 14);
+
+      // Legend
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.fillStyle = COLORS.blue;
+      ctx.textAlign = 'right';
+      ctx.fillText('— Always Cooperate', w - pad.r - 4, pad.t + 16);
+      ctx.fillStyle = COLORS.red;
+      ctx.fillText('— Always Defect', w - pad.r - 4, pad.t + 32);
+    }
+
+    function drawTFTBarsCanvas() {
+      const canvas = document.getElementById('tftBarsCanvas');
+      const info = setupHiDPICanvas(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { l: 44, r: 16, t: 30, b: 36 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      const rounds = 9; // t = 0..8
+      const maxCost = 6.2; // bars grow downward from 0 (negative rewards)
+      const zeroY = pad.t;
+      const toY = val => zeroY + (Math.abs(val) / maxCost) * ph;
+
+      // Grid lines
+      ctx.strokeStyle = COLORS.grid;
+      ctx.lineWidth = 1;
+      for (let c = 0; c <= 6; c += 2) {
+        const y = toY(-c);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(c === 0 ? '0' : `-${c}`, pad.l - 7, y + 3);
+      }
+
+      // Zero baseline
+      ctx.strokeStyle = COLORS.axis;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.l, zeroY);
+      ctx.lineTo(w - pad.r, zeroY);
+      ctx.stroke();
+
+      const groupW = pw / rounds;
+      const barW = Math.max(6, groupW * 0.34);
+
+      for (let t = 0; t < rounds; t++) {
+        const gx = pad.l + t * groupW + groupW / 2;
+        const coopTerm = -Math.pow(currentGamma, t) * 1;
+        const defectTerm = t === 0 ? 0 : -Math.pow(currentGamma, t) * 6;
+
+        // Blue bar (Cooperate)
+        const hCoop = toY(coopTerm) - zeroY;
+        ctx.fillStyle = COLORS.blue;
+        ctx.fillRect(gx - barW - 1.5, zeroY, barW, Math.max(1.5, hCoop));
+
+        // Red bar (Defect)
+        const hDef = toY(defectTerm) - zeroY;
+        ctx.fillStyle = COLORS.red;
+        if (hDef > 0.4) {
+          ctx.fillRect(gx + 1.5, zeroY, barW, hDef);
+        } else if (t === 0) {
+          // Highlight 0 temptation reward at t=0
+          ctx.fillStyle = COLORS.gold;
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('0!', gx + barW / 2 + 2, zeroY - 5);
+        }
+
+        // Round label
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`t=${t}`, gx, h - 12);
+      }
+
+      // Header note
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Shorter downward bar = less penalty (better!)', pad.l, 16);
+    }
+
+    /* =========================================================================
+       CHAPTER 2: FOLK THEOREM 2D PAYOFF SPACE EXPLORER
+       ========================================================================= */
+    const folkState = {
+      step: 4,            // 1..4
+      animProgress: 1,    // 0..1 smooth transition
+      autoTimer: null,
+      probe: { r1: -2.5, r2: -2.5 },
+      vertices: [
+        { r1: -1, r2: -1, label: '(C,C) (-1,-1)', color: COLORS.blue },
+        { r1: 0,  r2: -9, label: '(D,C) (0,-9)',  color: COLORS.muted },
+        { r1: -6, r2: -6, label: '(D,D) (-6,-6)', color: COLORS.red },
+        { r1: -9, r2: 0,  label: '(C,D) (-9,0)',  color: COLORS.muted }
+      ],
+      // Exact Folk Theorem intersection polygon: Convex Hull ∩ {R1 >= -6, R2 >= -6}
+      folkPoly: [
+        { r1: -1, r2: -1 },
+        { r1: -0.375, r2: -6 },
+        { r1: -6, r2: -6 },
+        { r1: -6, r2: -0.375 }
+      ]
+    };
+
+    /**
+     * Exact point-in-convex-polygon test for the PD payoff hull:
+     * Clockwise vertices: (-1,-1) -> (0,-9) -> (-6,-6) -> (-9,0).
+     */
+    function isPointInConvexHull(r1, r2) {
+      const pts = folkState.vertices;
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i];
+        const b = pts[(i + 1) % pts.length];
+        // For clockwise polygon in standard Cartesian (x right, y up),
+        // interior points have cross product (b-a) x (p-a) <= 0
+        const cross = (b.r1 - a.r1) * (r2 - a.r2) - (b.r2 - a.r2) * (r1 - a.r1);
+        if (cross > 1e-6) return false;
+      }
+      return true;
+    }
+
+    function updateFolkProbeUI() {
+      const { r1, r2 } = folkState.probe;
+      const feasible = isPointInConvexHull(r1, r2);
+      const rational = r1 > -6 && r2 > -6;
+      const sustainable = feasible && rational;
+
+      document.getElementById('probeCoords').textContent = `(R₁ = ${r1.toFixed(2)}, R₂ = ${r2.toFixed(2)})`;
+
+      const fEl = document.getElementById('probeFeasible');
+      fEl.textContent = feasible ? '✓ Yes' : '✕ Outside';
+      fEl.style.color = feasible ? COLORS.blue : COLORS.red;
+
+      const rEl = document.getElementById('probeRational');
+      rEl.textContent = rational ? '✓ Yes' : '✕ Below -6';
+      rEl.style.color = rational ? COLORS.green : COLORS.red;
+
+      const box = document.getElementById('probeVerdictBox');
+      const title = document.getElementById('probeVerdictTitle');
+      const desc = document.getElementById('probeVerdictDesc');
+
+      if (sustainable) {
+        box.className = 'callout green';
+        title.className = 'callout-label text-green';
+        title.textContent = '✓ Sustainable via Folk Theorem!';
+        desc.textContent = 'Feasible AND strictly above both players’ -6 security level. Threats (like Grim Trigger) can enforce this exact average payoff as a Nash Equilibrium for γ close enough to 1.';
+      } else if (!feasible) {
+        box.className = 'callout red';
+        title.className = 'callout-label text-red';
+        title.textContent = '✕ Infeasible Outcome';
+        desc.textContent = 'No sequence or mixture of the 4 pure action profiles can ever produce this average payoff—it lies outside the Convex Hull.';
+      } else {
+        box.className = 'callout gold';
+        title.className = 'callout-label text-gold';
+        title.textContent = '⚠ Fails Individual Rationality (≤ -6)';
+        desc.textContent = 'Although feasible, at least one player gets ≤ -6. That player can simply defect forever to guarantee at least -6, so this outcome cannot be a Nash Equilibrium.';
+      }
+    }
+
+    function initChapter2() {
+      const stepBtns = document.querySelectorAll('[data-folk-step]');
+      const animBtn = document.getElementById('folkAnimateBtn');
+      const canvas = document.getElementById('folkCanvas');
+
+      function setStep(s) {
+        folkState.step = s;
+        folkState.animProgress = 0;
+        stepBtns.forEach(b => b.classList.toggle('active', parseInt(b.dataset.folkStep, 10) === s));
+      }
+
+      stepBtns.forEach(b => b.addEventListener('click', () => {
+        clearInterval(folkState.autoTimer);
+        setStep(parseInt(b.dataset.folkStep, 10));
+      }));
+
+      animBtn.addEventListener('click', () => {
+        clearInterval(folkState.autoTimer);
+        let s = 1;
+        setStep(s);
+        folkState.autoTimer = setInterval(() => {
+          s++;
+          if (s > 4) {
+            clearInterval(folkState.autoTimer);
+            return;
+          }
+          setStep(s);
+        }, 1150);
+      });
+
+      function handlePointer(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        const pad = { l: 48, r: 22, t: 22, b: 42 };
+        const pw = rect.width - pad.l - pad.r;
+        const ph = rect.height - pad.t - pad.b;
+        const r1 = -10 + ((x - pad.l) / pw) * 11;
+        const r2 = 1 - ((y - pad.t) / ph) * 11;
+        folkState.probe.r1 = Math.max(-10, Math.min(1, r1));
+        folkState.probe.r2 = Math.max(-10, Math.min(1, r2));
+        updateFolkProbeUI();
+      }
+
+      canvas.addEventListener('mousemove', e => handlePointer(e.clientX, e.clientY));
+      canvas.addEventListener('click', e => handlePointer(e.clientX, e.clientY));
+      canvas.addEventListener('touchstart', e => {
+        if (e.touches[0]) handlePointer(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      canvas.addEventListener('touchmove', e => {
+        if (e.touches[0]) handlePointer(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      updateFolkProbeUI();
+    }
+
+    function drawFolkCanvas(dt) {
+      const canvas = document.getElementById('folkCanvas');
+      const info = setupHiDPICanvas(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+      folkState.animProgress = Math.min(1, folkState.animProgress + dt * 2.2);
+      const p = folkState.animProgress;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { l: 48, r: 22, t: 22, b: 42 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      const toX = r1 => pad.l + ((r1 - (-10)) / 11) * pw;
+      const toY = r2 => pad.t + ((1 - r2) / 11) * ph;
+
+      // Grid lines
+      ctx.strokeStyle = COLORS.grid;
+      ctx.lineWidth = 1;
+      for (let v = -10; v <= 1; v++) {
+        const x = toX(v), y = toY(v);
+        ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      }
+
+      // Main 0-axes
+      ctx.strokeStyle = 'rgba(236,239,244,0.22)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(toX(0), pad.t); ctx.lineTo(toX(0), h - pad.b); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad.l, toY(0)); ctx.lineTo(w - pad.r, toY(0)); ctx.stroke();
+
+      // Frame axes & tick labels
+      ctx.strokeStyle = COLORS.axis;
+      ctx.strokeRect(pad.l, pad.t, pw, ph);
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      for (let v = -10; v <= 0; v += 2) {
+        ctx.fillText(v.toString(), toX(v), h - pad.b + 15);
+      }
+      ctx.fillStyle = COLORS.blue;
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.fillText('Player 1 Payoff (R₁)', pad.l + pw / 2, h - 8);
+
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      for (let v = -10; v <= 0; v += 2) {
+        ctx.fillText(v.toString(), pad.l - 7, toY(v) + 3);
+      }
+      ctx.save();
+      ctx.translate(14, pad.t + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = COLORS.red;
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Player 2 Payoff (R₂)', 0, 0);
+      ctx.restore();
+
+      const step = folkState.step;
+
+      // STEP 2+: Convex Hull (Feasible Region)
+      if (step >= 2) {
+        const alpha = step === 2 ? p : 1;
+        ctx.save();
+        ctx.beginPath();
+        folkState.vertices.forEach((v, i) => {
+          if (i === 0) ctx.moveTo(toX(v.r1), toY(v.r2));
+          else ctx.lineTo(toX(v.r1), toY(v.r2));
+        });
+        ctx.closePath();
+        ctx.fillStyle = `rgba(88, 196, 221, ${0.13 * alpha})`;
+        ctx.fill();
+        ctx.strokeStyle = `rgba(88, 196, 221, ${0.85 * alpha})`;
+        ctx.lineWidth = 2.2;
+        ctx.shadowColor = COLORS.blue;
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // STEP 3+: Minmax Security Level lines at R1 = -6 and R2 = -6
+      if (step >= 3) {
+        const alpha = step === 3 ? p : 1;
+        const x6 = toX(-6);
+        const y6 = toY(-6);
+
+        // Shade below security levels softly
+        ctx.save();
+        ctx.fillStyle = `rgba(252, 98, 85, ${0.07 * alpha})`;
+        ctx.fillRect(pad.l, pad.t, x6 - pad.l, ph);
+        ctx.fillRect(x6, y6, w - pad.r - x6, h - pad.b - y6);
+
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = `rgba(252, 98, 85, ${0.9 * alpha})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x6, pad.t); ctx.lineTo(x6, h - pad.b); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad.l, y6); ctx.lineTo(w - pad.r, y6); ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = COLORS.red;
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('Minmax R₁ = -6', x6 + 5, pad.t + 14);
+        ctx.textAlign = 'right';
+        ctx.fillText('Minmax R₂ = -6', w - pad.r - 6, y6 + 14);
+      }
+
+      // STEP 4: Glowing Emerald Folk Theorem Region
+      if (step >= 4) {
+        const pulse = 0.25 + 0.08 * Math.sin(heroState.t * 3.0);
+        ctx.save();
+        ctx.beginPath();
+        folkState.folkPoly.forEach((v, i) => {
+          if (i === 0) ctx.moveTo(toX(v.r1), toY(v.r2));
+          else ctx.lineTo(toX(v.r1), toY(v.r2));
+        });
+        ctx.closePath();
+        ctx.fillStyle = `rgba(131, 193, 103, ${pulse * p})`;
+        ctx.fill();
+        ctx.strokeStyle = COLORS.green;
+        ctx.lineWidth = 2.6;
+        ctx.shadowColor = COLORS.green;
+        ctx.shadowBlur = 16;
+        ctx.stroke();
+        ctx.restore();
+
+        // Region Label
+        ctx.fillStyle = COLORS.green;
+        ctx.font = '700 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Folk Theorem', toX(-3.3), toY(-3.6));
+        ctx.font = '600 10.5px Inter, sans-serif';
+        ctx.fillText('Sustainable Region', toX(-3.3), toY(-4.35));
+      }
+
+      // STEP 1+: Pure Outcome Vertices
+      folkState.vertices.forEach(v => {
+        const vx = toX(v.r1);
+        const vy = toY(v.r2);
+        drawGlowingCircle(ctx, vx, vy, 5.5, v.color, 12);
+        ctx.fillStyle = COLORS.white;
+        ctx.font = '700 10.5px "JetBrains Mono", monospace';
+        ctx.textAlign = v.r1 < -5 ? 'left' : 'right';
+        const dx = v.r1 < -5 ? 8 : -8;
+        const dy = v.r2 > -2 ? -8 : 14;
+        ctx.fillText(v.label, vx + dx, vy + dy);
+      });
+
+      // Interactive Probe Crosshair
+      const px = toX(folkState.probe.r1);
+      const py = toY(folkState.probe.r2);
+      const isOk = isPointInConvexHull(folkState.probe.r1, folkState.probe.r2) &&
+                   folkState.probe.r1 > -6 && folkState.probe.r2 > -6;
+      const probeColor = isOk ? COLORS.green : COLORS.gold;
+
+      ctx.save();
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = 'rgba(244, 208, 63, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, h - pad.b); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(w - pad.r, py); ctx.stroke();
+      ctx.restore();
+
+      drawGlowingCircle(ctx, px, py, 6, probeColor, 16);
+    }
+
+    /* =========================================================================
+       CHAPTER 3: SUBGAME PERFECTION, NOISE & PAVLOV ARENA
+       ========================================================================= */
+    const arenaState = {
+      strategy: 'pavlov', // 'grim' | 'tft' | 'pavlov'
+      noise: true,
+      rounds: [],
+      revealed: 14,
+      timer: null
+    };
+
+    const PAYOFFS = {
+      CC: [-1, -1],
+      CD: [-9, 0],
+      DC: [0, -9],
+      DD: [-6, -6]
+    };
+
+    /**
+     * Simulates 14 rounds of two symmetric players using the selected strategy,
+     * optionally injecting an accidental defection by Player 1 on Round 4.
+     */
+    function simulateArena(strategy, noiseOn) {
+      const history = [];
+      let p1Triggered = false;
+      let p2Triggered = false;
+
+      for (let r = 1; r <= 14; r++) {
+        let a1 = 'C', a2 = 'C';
+        if (r > 1) {
+          const prev = history[r - 2];
+          if (strategy === 'grim') {
+            if (prev.a2 === 'D') p1Triggered = true;
+            if (prev.a1 === 'D') p2Triggered = true;
+            a1 = p1Triggered ? 'D' : 'C';
+            a2 = p2Triggered ? 'D' : 'C';
+          } else if (strategy === 'tft') {
+            a1 = prev.a2;
+            a2 = prev.a1;
+          } else if (strategy === 'pavlov') {
+            // Cooperate if agreed last round (CC or DD), defect if disagreed (CD or DC)
+            const agreed = prev.a1 === prev.a2;
+            a1 = agreed ? 'C' : 'D';
+            a2 = agreed ? 'C' : 'D';
+          }
+        }
+
+        let trembled = false;
+        if (noiseOn && r === 4) {
+          a1 = 'D';
+          trembled = true;
+        }
+
+        const [r1, r2] = PAYOFFS[a1 + a2];
+        history.push({ round: r, a1, a2, r1, r2, trembled });
+      }
+      return history;
+    }
+
+    /**
+     * Renders crisp Manim-style Finite State Machine SVG highlighting the current state
+     * of Player 2 (or symmetric player) at the active round.
+     */
+    function renderArenaFSM(strategy, activeState) {
+      const container = document.getElementById('fsmSvgContainer');
+      const titleEl = document.getElementById('fsmTitle');
+      const descEl = document.getElementById('fsmRuleDesc');
+
+      const cActive = activeState === 'C';
+      const dActive = activeState === 'D';
+      const glowC = cActive ? 'filter: drop-shadow(0 0 10px #58c4dd);' : '';
+      const glowD = dActive ? 'filter: drop-shadow(0 0 10px #fc6255);' : '';
+      const strokeC = cActive ? '#f4d03f' : '#58c4dd';
+      const strokeD = dActive ? '#f4d03f' : '#fc6255';
+
+      if (strategy === 'grim') {
+        titleEl.textContent = 'Grim Trigger Finite State Machine';
+        descEl.innerHTML = '<strong>Grim Trigger:</strong> Cooperate until the opponent defects even once, then enter the inescapable <span class="text-red">Defect Forever</span> trap state.';
+        container.innerHTML = `
+          <svg viewBox="0 0 420 205" style="width:100%; max-width:420px; height:auto;">
+            <defs>
+              <marker id="arrBlue" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#58c4dd"/></marker>
+              <marker id="arrRed" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#fc6255"/></marker>
+            </defs>
+            <!-- Self loop on C -->
+            <path d="M 85 78 C 52 18, 152 18, 122 78" fill="none" stroke="#58c4dd" stroke-width="2" marker-end="url(#arrBlue)"/>
+            <text x="103" y="25" fill="#58c4dd" font-size="11" font-family="monospace" text-anchor="middle">Opp plays C</text>
+            <!-- Transition C -> D -->
+            <line x1="146" y1="112" x2="262" y2="112" stroke="#fc6255" stroke-width="2.4" marker-end="url(#arrRed)"/>
+            <text x="205" y="102" fill="#fc6255" font-size="11" font-family="monospace" text-anchor="middle">Opp plays D!</text>
+            <!-- Trap self loop on D -->
+            <path d="M 294 78 C 264 18, 364 18, 334 78" fill="none" stroke="#fc6255" stroke-width="2.2" marker-end="url(#arrRed)"/>
+            <text x="314" y="25" fill="#fc6255" font-size="11" font-family="monospace" text-anchor="middle">Always (No Exit!)</text>
+            <!-- Nodes -->
+            <g style="${glowC}">
+              <circle cx="105" cy="112" r="38" fill="#151b26" stroke="${strokeC}" stroke-width="3"/>
+              <text x="105" y="108" fill="#eceff4" font-size="13" font-weight="700" text-anchor="middle">Play C</text>
+              <text x="105" y="124" fill="#58c4dd" font-size="10" text-anchor="middle">Start State</text>
+            </g>
+            <g style="${glowD}">
+              <circle cx="314" cy="112" r="38" fill="#151b26" stroke="${strokeD}" stroke-width="3"/>
+              <text x="314" y="108" fill="#eceff4" font-size="13" font-weight="700" text-anchor="middle">Play D</text>
+              <text x="314" y="124" fill="#fc6255" font-size="10" text-anchor="middle">Trap Forever</text>
+            </g>
+            <text x="210" y="182" fill="#9aa6ba" font-size="11" text-anchor="middle">No return arrow → implausible self-harming threat</text>
+          </svg>`;
+      } else if (strategy === 'tft') {
+        titleEl.textContent = 'Tit-for-Tat Finite State Machine';
+        descEl.innerHTML = '<strong>Tit-for-Tat:</strong> Start with <span class="text-blue">C</span>, then echo whatever your opponent played on the previous round. One mistake creates an endless ping-pong echo!';
+        container.innerHTML = `
+          <svg viewBox="0 0 420 205" style="width:100%; max-width:420px; height:auto;">
+            <defs>
+              <marker id="arrBlue2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#58c4dd"/></marker>
+              <marker id="arrRed2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#fc6255"/></marker>
+            </defs>
+            <path d="M 85 74 C 52 16, 152 16, 122 74" fill="none" stroke="#58c4dd" stroke-width="2" marker-end="url(#arrBlue2)"/>
+            <text x="103" y="23" fill="#58c4dd" font-size="11" font-family="monospace" text-anchor="middle">Opp = C</text>
+            <path d="M 294 74 C 264 16, 364 16, 334 74" fill="none" stroke="#fc6255" stroke-width="2" marker-end="url(#arrRed2)"/>
+            <text x="314" y="23" fill="#fc6255" font-size="11" font-family="monospace" text-anchor="middle">Opp = D</text>
+            <!-- Bidirectional transitions -->
+            <path d="M 142 96 Q 210 68 274 96" fill="none" stroke="#fc6255" stroke-width="2.2" marker-end="url(#arrRed2)"/>
+            <text x="210" y="75" fill="#fc6255" font-size="11" font-family="monospace" text-anchor="middle">Opp = D</text>
+            <path d="M 274 128 Q 210 156 142 128" fill="none" stroke="#58c4dd" stroke-width="2.2" marker-end="url(#arrBlue2)"/>
+            <text x="210" y="158" fill="#58c4dd" font-size="11" font-family="monospace" text-anchor="middle">Opp = C</text>
+            <!-- Nodes -->
+            <g style="${glowC}">
+              <circle cx="105" cy="112" r="38" fill="#151b26" stroke="${strokeC}" stroke-width="3"/>
+              <text x="105" y="108" fill="#eceff4" font-size="13" font-weight="700" text-anchor="middle">Play C</text>
+              <text x="105" y="124" fill="#58c4dd" font-size="10" text-anchor="middle">Start State</text>
+            </g>
+            <g style="${glowD}">
+              <circle cx="314" cy="112" r="38" fill="#151b26" stroke="${strokeD}" stroke-width="3"/>
+              <text x="314" y="108" fill="#eceff4" font-size="13" font-weight="700" text-anchor="middle">Play D</text>
+              <text x="314" y="124" fill="#fc6255" font-size="10" text-anchor="middle">Retaliate</text>
+            </g>
+            <text x="210" y="190" fill="#9aa6ba" font-size="11" text-anchor="middle">Mirrors opponent → traps pairs in (D,C) ↔ (C,D) echo!</text>
+          </svg>`;
+      } else {
+        titleEl.textContent = 'Pavlov (Win-Stay, Lose-Shift) FSM';
+        descEl.innerHTML = '<strong>Pavlov Rule:</strong> Play <span class="text-blue">C</span> if both agreed last round (<span class="var">C,C</span> or <span class="var">D,D</span>). Play <span class="text-red">D</span> if you disagreed (<span class="var">C,D</span> or <span class="var">D,C</span>).';
+        container.innerHTML = `
+          <svg viewBox="0 0 420 205" style="width:100%; max-width:420px; height:auto;">
+            <defs>
+              <marker id="arrGreen" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#83c167"/></marker>
+              <marker id="arrRed3" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#fc6255"/></marker>
+            </defs>
+            <path d="M 85 74 C 52 16, 152 16, 122 74" fill="none" stroke="#83c167" stroke-width="2.2" marker-end="url(#arrGreen)"/>
+            <text x="103" y="23" fill="#83c167" font-size="11" font-family="monospace" text-anchor="middle">Agreed (C,C)</text>
+            <path d="M 294 74 C 264 16, 364 16, 334 74" fill="none" stroke="#fc6255" stroke-width="2" marker-end="url(#arrRed3)"/>
+            <text x="314" y="23" fill="#fc6255" font-size="11" font-family="monospace" text-anchor="middle">Disagreed</text>
+            <!-- C -> D on disagreement -->
+            <path d="M 142 96 Q 210 68 274 96" fill="none" stroke="#fc6255" stroke-width="2.2" marker-end="url(#arrRed3)"/>
+            <text x="210" y="75" fill="#fc6255" font-size="11" font-family="monospace" text-anchor="middle">(C,D) or (D,C)</text>
+            <!-- D -> C on mutual punishment (D,D) -->
+            <path d="M 274 128 Q 210 158 142 128" fill="none" stroke="#83c167" stroke-width="2.6" marker-end="url(#arrGreen)"/>
+            <text x="210" y="160" fill="#83c167" font-size="11" font-weight="700" font-family="monospace" text-anchor="middle">Agreed (D,D) → Forgive!</text>
+            <!-- Nodes -->
+            <g style="${glowC}">
+              <circle cx="105" cy="112" r="38" fill="#151b26" stroke="${strokeC}" stroke-width="3"/>
+              <text x="105" y="108" fill="#eceff4" font-size="13" font-weight="700" text-anchor="middle">Play C</text>
+              <text x="105" y="124" fill="#83c167" font-size="10" text-anchor="middle">Cooperate</text>
+            </g>
+            <g style="${glowD}">
+              <circle cx="314" cy="112" r="38" fill="#151b26" stroke="${strokeD}" stroke-width="3"/>
+              <text x="314" y="108" fill="#eceff4" font-size="13" font-weight="700" text-anchor="middle">Play D</text>
+              <text x="314" y="124" fill="#fc6255" font-size="10" text-anchor="middle">1-Step Punish</text>
+            </g>
+            <text x="210" y="190" fill="#83c167" font-size="11" font-weight="600" text-anchor="middle">Self-correcting &amp; Subgame Perfect!</text>
+          </svg>`;
+      }
+    }
+
+    function renderArenaUI() {
+      const hist = arenaState.rounds;
+      const rev = arenaState.revealed;
+      const timeline = document.getElementById('arenaTimeline');
+      timeline.innerHTML = '';
+
+      let sum1 = 0, sum2 = 0;
+      hist.forEach((h, idx) => {
+        const isShown = idx < rev;
+        if (isShown) { sum1 += h.r1; sum2 += h.r2; }
+        const col = document.createElement('div');
+        let cls = 'round-col' + (isShown ? ' revealed' : '');
+        if (idx === rev - 1) cls += ' current';
+        if (h.trembled && isShown) cls += ' noise-round';
+        if (arenaState.strategy === 'pavlov' && arenaState.noise && h.round >= 6 && isShown) cls += ' recovered-round';
+
+        col.className = cls;
+        col.innerHTML = `
+          <span class="r-idx">R${h.round}</span>
+          <div class="action-pill ${h.a1} ${h.trembled ? 'tremble' : ''}" title="Player 1">${h.a1}</div>
+          <div class="action-pill ${h.a2}" title="Player 2">${h.a2}</div>
+          <span class="r-payoff">${h.r1},${h.r2}</span>
+        `;
+        timeline.appendChild(col);
+      });
+
+      document.getElementById('arenaP1Total').textContent = sum1;
+      document.getElementById('arenaP2Total').textContent = sum2;
+      document.getElementById('fsmRoundIndicator').textContent = `Round ${rev} / 14`;
+
+      const currentRound = hist[Math.max(0, rev - 1)];
+      renderArenaFSM(arenaState.strategy, currentRound ? currentRound.a2 : 'C');
+
+      const badge = document.getElementById('arenaVerdictBadge');
+      const dBox = document.getElementById('arenaDiagnosisBox');
+      const dLabel = document.getElementById('arenaDiagnosisLabel');
+      const dText = document.getElementById('arenaDiagnosisText');
+
+      if (!arenaState.noise) {
+        badge.className = 'badge blue';
+        badge.textContent = 'Clean Run: Mutual (C, C)';
+        dBox.className = 'callout blue';
+        dLabel.className = 'callout-label text-blue';
+        dLabel.textContent = 'Noise-Free World';
+        dText.textContent = 'Without mistakes, all three strategies look identical: pure (-1, -1) cooperation. Click "Accidental Defection at Round 4" to reveal who survives reality!';
+      } else if (arenaState.strategy === 'grim') {
+        badge.className = 'badge red';
+        badge.textContent = '✕ Not Subgame Perfect — Eternal Doom Loop';
+        dBox.className = 'callout red';
+        dLabel.className = 'callout-label text-red';
+        dLabel.textContent = 'Grim Trigger Implodes';
+        dText.textContent = 'One accidental slip at Round 4 triggers Player 2 on Round 5, which triggers Player 1 on Round 6—locking both into (-6, -6) forever! Because hurting yourself forever isn’t rational, this threat is not Subgame Perfect.';
+      } else if (arenaState.strategy === 'tft') {
+        badge.className = 'badge gold';
+        badge.textContent = '⚠ Echo Death Spiral — Not SPE in Noise';
+        dBox.className = 'callout gold';
+        dLabel.className = 'callout-label text-gold';
+        dLabel.textContent = 'Tit-for-Tat Echo Effect';
+        dText.textContent = 'After Round 4’s slip (D, C), Player 2 retaliates while Player 1 returns to C → (C, D), then (D, C), bouncing back and forth in a permanent (-9, 0) ↔ (0, -9) revenge spiral!';
+      } else {
+        badge.className = 'badge green';
+        badge.textContent = '✓ Subgame Perfect & Self-Correcting!';
+        dBox.className = 'callout green';
+        dLabel.className = 'callout-label text-green';
+        dLabel.textContent = 'Pavlov Recovers in 2 Rounds';
+        dText.textContent = 'Round 4 slips to (D, C) → both see disagreement and play (D, D) at Round 5 → Pavlov says “We agreed!” → Round 6 snaps right back to mutual cooperation (C, C)!';
+      }
+
+      drawArenaPayoffCanvas();
+    }
+
+    function drawArenaPayoffCanvas() {
+      const canvas = document.getElementById('arenaPayoffCanvas');
+      const info = setupHiDPICanvas(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { l: 42, r: 16, t: 24, b: 30 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      const toX = r => pad.l + ((r - 1) / 13) * pw;
+      const toY = val => pad.t + ((0.5 - val) / 10.5) * ph;
+
+      // Grid lines
+      ctx.strokeStyle = COLORS.grid;
+      ctx.lineWidth = 1;
+      for (const v of [0, -1, -6, -9]) {
+        const y = toY(v);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(v.toString(), pad.l - 7, y + 3);
+      }
+
+      // Noise marker at Round 4
+      if (arenaState.noise) {
+        const x4 = toX(4);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(244, 208, 63, 0.55)';
+        ctx.beginPath(); ctx.moveTo(x4, pad.t); ctx.lineTo(x4, h - pad.b); ctx.stroke();
+        ctx.fillStyle = COLORS.gold;
+        ctx.font = '700 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚡ Slip (R4)', x4, pad.t - 6);
+        ctx.restore();
+      }
+
+      const slice = arenaState.rounds.slice(0, arenaState.revealed);
+      if (slice.length > 0) {
+        // Plot P1 (blue) and P2 (red) per-round payoffs
+        function drawSeries(key, color, yOffset) {
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.4;
+          ctx.shadowColor = color;
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          slice.forEach((d, i) => {
+            const x = toX(d.round);
+            const y = toY(d[key]) + yOffset;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+          ctx.restore();
+
+          slice.forEach(d => {
+            drawGlowingCircle(ctx, toX(d.round), toY(d[key]) + yOffset, 3.6, color, 8);
+          });
+        }
+        drawSeries('r1', COLORS.blue, -1.5);
+        drawSeries('r2', COLORS.red, 1.5);
+      }
+
+      // Legend & X-axis
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      for (let r = 1; r <= 14; r += 2) {
+        ctx.fillText(`R${r}`, toX(r), h - 10);
+      }
+      ctx.textAlign = 'right';
+      ctx.font = '600 10.5px Inter, sans-serif';
+      ctx.fillStyle = COLORS.blue;
+      ctx.fillText('● P1 Payoff', w - pad.r - 78, 15);
+      ctx.fillStyle = COLORS.red;
+      ctx.fillText('● P2 Payoff', w - pad.r - 4, 15);
+    }
+
+    function initChapter3() {
+      const stratBtns = document.querySelectorAll('#strategyTabs button');
+      const noiseBtn = document.getElementById('injectNoiseBtn');
+
+      function startRollout() {
+        clearInterval(arenaState.timer);
+        arenaState.rounds = simulateArena(arenaState.strategy, arenaState.noise);
+        arenaState.revealed = 1;
+        renderArenaUI();
+        arenaState.timer = setInterval(() => {
+          if (arenaState.revealed < 14) {
+            arenaState.revealed++;
+            renderArenaUI();
+          } else {
+            clearInterval(arenaState.timer);
+          }
+        }, 230);
+      }
+
+      stratBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          arenaState.strategy = btn.dataset.strategy;
+          stratBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          startRollout();
+        });
+      });
+
+      noiseBtn.addEventListener('click', () => {
+        arenaState.noise = !arenaState.noise;
+        noiseBtn.classList.toggle('active', arenaState.noise);
+        noiseBtn.textContent = arenaState.noise
+          ? '⚡ Accidental Defection at Round 4: ON'
+          : '⚡ Inject Accidental Defection at Round 4';
+        startRollout();
+      });
+
+      document.getElementById('arenaPlayBtn').addEventListener('click', startRollout);
+      document.getElementById('arenaStepBtn').addEventListener('click', () => {
+        clearInterval(arenaState.timer);
+        if (arenaState.revealed >= 14) arenaState.revealed = 1;
+        else arenaState.revealed++;
+        renderArenaUI();
+      });
+      document.getElementById('arenaResetBtn').addEventListener('click', () => {
+        clearInterval(arenaState.timer);
+        arenaState.revealed = 1;
+        renderArenaUI();
+      });
+
+      arenaState.rounds = simulateArena(arenaState.strategy, arenaState.noise);
+      arenaState.revealed = 14;
+      renderArenaUI();
+    }
+
+    /* =========================================================================
+       CHAPTER 4: STOCHASTIC GAMES, MINIMAX-Q CONVERGENCE & NASH-Q BREAKDOWN
+       ========================================================================= */
+    // Exact 2x2 Zero-Sum LP Solver for Minimax-Q Value Iteration
+    function solve2x2Minimax(a, b, c, d) {
+      // Check pure saddle points first
+      const row0Min = Math.min(a, b);
+      const row1Min = Math.min(c, d);
+      const maxMin = Math.max(row0Min, row1Min);
+      const col0Max = Math.max(a, c);
+      const col1Max = Math.max(b, d);
+      const minMax = Math.min(col0Max, col1Max);
+
+      if (Math.abs(maxMin - minMax) < 1e-9) {
+        return { val: maxMin, pi0: row0Min >= row1Min ? 1 : 0 };
+      }
+      // Mixed strategy equilibrium
+      const denom = (a - b - c + d);
+      const pi0 = Math.max(0, Math.min(1, (d - c) / denom));
+      const val = (a * d - b * c) / denom;
+      return { val, pi0 };
+    }
+
+    const minimaxState = {
+      iter: 0,
+      maxIter: 26,
+      gamma: 0.75,
+      history: [],
+      running: false,
+      timer: null,
+      exactQStar: null,
+      // 2-state zero-sum stochastic game payoff matrices
+      R0: [[3, -2], [-1, 4]],
+      R1: [[-2, 2], [3, -1]],
+      // Transition prob to s1 from s0, and to s0 from s1
+      P0to1: [[0.8, 0.2], [0.25, 0.85]],
+      P1to0: [[0.75, 0.3], [0.35, 0.7]]
+    };
+
+    function computeMinimaxTrajectory() {
+      // First compute ground truth Q* via 120 iterations
+      let Q0 = [[0, 0], [0, 0]], Q1 = [[0, 0], [0, 0]];
+      const g = minimaxState.gamma;
+      for (let k = 0; k < 140; k++) {
+        const v0 = solve2x2Minimax(Q0[0][0], Q0[0][1], Q0[1][0], Q0[1][1]).val;
+        const v1 = solve2x2Minimax(Q1[0][0], Q1[0][1], Q1[1][0], Q1[1][1]).val;
+        const nQ0 = [[0, 0], [0, 0]], nQ1 = [[0, 0], [0, 0]];
+        for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
+          const p01 = minimaxState.P0to1[a][b];
+          nQ0[a][b] = minimaxState.R0[a][b] + g * ((1 - p01) * v0 + p01 * v1);
+          const p10 = minimaxState.P1to0[a][b];
+          nQ1[a][b] = minimaxState.R1[a][b] + g * (p10 * v0 + (1 - p10) * v1);
+        }
+        Q0 = nQ0; Q1 = nQ1;
+      }
+      const solStar = solve2x2Minimax(Q0[0][0], Q0[0][1], Q0[1][0], Q0[1][1]);
+      minimaxState.exactQStar = { Q0, V0: solStar.val, pi0: solStar.pi0 };
+
+      // Now record trajectory from perturbed initial guesses
+      Q0 = [[6.5, -5.0], [-4.5, 7.2]];
+      Q1 = [[-4.0, 4.5], [5.5, -3.5]];
+      const hist = [];
+
+      for (let k = 0; k <= minimaxState.maxIter; k++) {
+        const sol = solve2x2Minimax(Q0[0][0], Q0[0][1], Q0[1][0], Q0[1][1]);
+        let err = 0;
+        for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
+          err = Math.max(err, Math.abs(Q0[a][b] - minimaxState.exactQStar.Q0[a][b]));
+        }
+        hist.push({
+          k,
+          q00: Q0[0][0], q01: Q0[0][1], q10: Q0[1][0], q11: Q0[1][1],
+          v0: sol.val, pi0: sol.pi0, err
+        });
+        const v0 = sol.val;
+        const v1 = solve2x2Minimax(Q1[0][0], Q1[0][1], Q1[1][0], Q1[1][1]).val;
+        const nQ0 = [[0, 0], [0, 0]], nQ1 = [[0, 0], [0, 0]];
+        for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
+          const p01 = minimaxState.P0to1[a][b];
+          nQ0[a][b] = minimaxState.R0[a][b] + g * ((1 - p01) * v0 + p01 * v1);
+          const p10 = minimaxState.P1to0[a][b];
+          nQ1[a][b] = minimaxState.R1[a][b] + g * (p10 * v0 + (1 - p10) * v1);
+        }
+        Q0 = nQ0; Q1 = nQ1;
+      }
+      minimaxState.history = hist;
+    }
+
+    function drawMinimaxCanvas() {
+      const canvas = document.getElementById('minimaxCanvas');
+      const info = setupHiDPICanvas(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { l: 42, r: 18, t: 26, b: 30 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      const yMin = -6, yMax = 8;
+      const toX = k => pad.l + (k / minimaxState.maxIter) * pw;
+      const toY = v => pad.t + ((yMax - v) / (yMax - yMin)) * ph;
+
+      // Grid
+      ctx.strokeStyle = COLORS.grid;
+      ctx.lineWidth = 1;
+      for (let v = -4; v <= 8; v += 4) {
+        const y = toY(v);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(v.toString(), pad.l - 6, y + 3);
+      }
+
+      // Unique V*(s0) dashed emerald target line
+      const vStarY = toY(minimaxState.exactQStar.V0);
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = 'rgba(131, 193, 103, 0.55)';
+      ctx.beginPath(); ctx.moveTo(pad.l, vStarY); ctx.lineTo(w - pad.r, vStarY); ctx.stroke();
+      ctx.restore();
+
+      const slice = minimaxState.history.slice(0, minimaxState.iter + 1);
+      const series = [
+        { key: 'q00', color: 'rgba(88, 196, 221, 0.55)', width: 1.6 },
+        { key: 'q01', color: 'rgba(252, 98, 85, 0.55)', width: 1.6 },
+        { key: 'q10', color: 'rgba(154, 114, 172, 0.55)', width: 1.6 },
+        { key: 'q11', color: 'rgba(244, 208, 63, 0.55)', width: 1.6 },
+        { key: 'v0',  color: COLORS.green, width: 3.0 }
+      ];
+
+      series.forEach(s => {
+        ctx.save();
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.width;
+        if (s.key === 'v0') { ctx.shadowColor = COLORS.green; ctx.shadowBlur = 12; }
+        ctx.beginPath();
+        slice.forEach((d, i) => {
+          const x = toX(d.k), y = toY(d[s.key]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      const last = slice[slice.length - 1];
+      if (last) {
+        drawGlowingCircle(ctx, toX(last.k), toY(last.v0), 5.5, COLORS.green, 16);
+        document.getElementById('minimaxReadout').textContent =
+          `Iter k = ${last.k} | V* ≈ ${last.v0.toFixed(2)} | π*(a₀)=${(last.pi0 * 100).toFixed(0)}% | Err=${last.err.toFixed(3)}`;
+      }
+
+      ctx.fillStyle = COLORS.green;
+      ctx.font = '700 10.5px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('— Unique Minimax Value V*(s₀) (LP)', pad.l + 4, 15);
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Value Iteration Steps (k)', pad.l + pw / 2, h - 8);
+    }
+
+    // Battle of the Sexes Interactive Simulator
+    const bosState = { p1: 'A', p2: 'B' };
+
+    function updateBOS(triggerShake = false) {
+      document.getElementById('bosP1A').classList.toggle('active', bosState.p1 === 'A');
+      document.getElementById('bosP1B').classList.toggle('active', bosState.p1 === 'B');
+      document.getElementById('bosP2A').classList.toggle('active', bosState.p2 === 'A');
+      document.getElementById('bosP2B').classList.toggle('active', bosState.p2 === 'B');
+
+      ['OO', 'OF', 'FO', 'FF'].forEach(id => {
+        const el = document.getElementById('bosCell' + id);
+        el.classList.remove('selected', 'nash-highlight');
+      });
+
+      const box = document.getElementById('bosOutcomeBox');
+      const title = document.getElementById('bosOutcomeTitle');
+      const desc = document.getElementById('bosOutcomeDesc');
+
+      box.classList.remove('shake-crash');
+      void box.offsetWidth; // reflow for re-triggering CSS shake
+
+      if (bosState.p1 === 'A' && bosState.p2 === 'A') {
+        document.getElementById('bosCellOO').classList.add('selected');
+        box.className = 'bos-outcome coord';
+        title.style.color = COLORS.green;
+        title.textContent = '✓ Coordinated: Opera (3, 2)';
+        desc.textContent = 'Both luckily assumed Equilibrium A—P1 gets 3, P2 gets 2.';
+      } else if (bosState.p1 === 'B' && bosState.p2 === 'B') {
+        document.getElementById('bosCellFF').classList.add('selected');
+        box.className = 'bos-outcome coord';
+        title.style.color = COLORS.green;
+        title.textContent = '✓ Coordinated: Football (2, 3)';
+        desc.textContent = 'Both luckily assumed Equilibrium B—P1 gets 2, P2 gets 3.';
+      } else {
+        const cellId = bosState.p1 === 'A' ? 'bosCellOF' : 'bosCellFO';
+        document.getElementById(cellId).classList.add('nash-highlight');
+        box.className = 'bos-outcome crash' + (triggerShake ? ' shake-crash' : '');
+        title.style.color = COLORS.red;
+        title.textContent = '💥 MISCOORDINATION CRASH (0, 0)!';
+        desc.textContent = bosState.p1 === 'A'
+          ? 'P1 assumed Eq A (Opera) while P2 assumed Eq B (Football). Without coordination, independent Q-values crash!'
+          : 'P1 assumed Eq B (Football) while P2 assumed Eq A (Opera). Multiple equilibria break independent decision making!';
+      }
+    }
+
+    function drawStochasticBridgeCanvas(t) {
+      const canvas = document.getElementById('stochasticBridgeCanvas');
+      const info = setupHiDPICanvas(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+      ctx.clearRect(0, 0, w, h);
+
+      const s1x = w * 0.22, s2x = w * 0.56, s3x = w * 0.84;
+      const cy = h * 0.52;
+
+      // Transition arcs between state matrices
+      function drawTransArrow(x1, y1, cpx, cpy, x2, y2, color, phase, label) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo(cpx, cpy, x2, y2);
+        ctx.stroke();
+
+        const u = (phase % 1 + 1) % 1;
+        const px = (1 - u) * (1 - u) * x1 + 2 * (1 - u) * u * cpx + u * u * x2;
+        const py = (1 - u) * (1 - u) * y1 + 2 * (1 - u) * u * cpy + u * u * y2;
+        ctx.globalAlpha = 1;
+        drawGlowingCircle(ctx, px, py, 4.5, color, 12);
+
+        if (label) {
+          ctx.fillStyle = color;
+          ctx.font = '600 10.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(label, cpx, cpy + (cpy < cy ? 14 : -6));
+        }
+        ctx.restore();
+      }
+
+      drawTransArrow(s1x + 48, cy - 16, (s1x + s2x) / 2, cy - 68, s2x - 48, cy - 16, COLORS.blue, t * 0.35, 'T(s₁, (a,b), s₂)');
+      drawTransArrow(s2x - 48, cy + 16, (s1x + s2x) / 2, cy + 68, s1x + 48, cy + 16, COLORS.purple, t * 0.35 + 0.5, 'T(s₂, (a,b), s₁)');
+      drawTransArrow(s2x + 48, cy, (s2x + s3x) / 2, cy - 42, s3x - 44, cy - 6, COLORS.gold, t * 0.42 + 0.2, '(a′, b′)');
+
+      // Draw State Matrix Boxes
+      function drawStateMatrix(cx, y, name, borderCol) {
+        const bw = 92, bh = 74;
+        ctx.save();
+        ctx.fillStyle = '#151b26';
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 2;
+        ctx.shadowColor = borderCol;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.roundRect(cx - bw / 2, y - bh / 2, bw, bh, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Mini 2x2 internal grid
+        ctx.strokeStyle = 'rgba(236,239,244,0.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, y - 16); ctx.lineTo(cx, y + 26);
+        ctx.moveTo(cx - 32, y + 5); ctx.lineTo(cx + 32, y + 5);
+        ctx.stroke();
+
+        ctx.fillStyle = borderCol;
+        ctx.font = '700 11.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(name, cx, y - 21);
+
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '9px "JetBrains Mono", monospace';
+        ctx.fillText('R₁,R₂', cx - 16, y - 2);
+        ctx.fillText('R₁,R₂', cx + 16, y - 2);
+        ctx.fillText('R₁,R₂', cx - 16, y + 19);
+        ctx.fillText('R₁,R₂', cx + 16, y + 19);
+      }
+
+      drawStateMatrix(s1x, cy, 'State s₁', COLORS.blue);
+      drawStateMatrix(s2x, cy, 'State s₂', COLORS.purple);
+      drawStateMatrix(s3x, cy, 'State s₃', COLORS.gold);
+    }
+
+    function drawNashOscCanvas(t) {
+      const canvas = document.getElementById('nashOscCanvas');
+      const info = setupHiDPICanvas(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { l: 16, r: 16, t: 18, b: 18 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      // Dashed competing equilibrium bands
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(244, 208, 63, 0.35)';
+      ctx.beginPath(); ctx.moveTo(pad.l, pad.t + ph * 0.22); ctx.lineTo(w - pad.r, pad.t + ph * 0.22); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad.l, pad.t + ph * 0.78); ctx.lineTo(w - pad.r, pad.t + ph * 0.78); ctx.stroke();
+      ctx.restore();
+
+      // Oscillating non-converging Q trajectories
+      function plotWave(color, phaseShift, amp) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        for (let i = 0; i <= 100; i++) {
+          const u = i / 100;
+          const x = pad.l + u * pw;
+          const wave = Math.sin(u * 14 - t * 2.6 + phaseShift) * amp + Math.cos(u * 6.5 + t * 1.4) * (amp * 0.35);
+          const y = pad.t + ph * 0.5 + wave * (ph * 0.34);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      plotWave(COLORS.blue, 0, 0.85);
+      plotWave(COLORS.red, 1.9, 0.85);
+
+      ctx.fillStyle = COLORS.red;
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('Oscillating / Switching Equilibria (No Fixed Point Q*)', pad.l, 12);
+    }
+
+    function initChapter4() {
+      computeMinimaxTrajectory();
+      minimaxState.iter = minimaxState.maxIter;
+      drawMinimaxCanvas();
+
+      document.getElementById('minimaxRunBtn').addEventListener('click', () => {
+        clearInterval(minimaxState.timer);
+        minimaxState.iter = 0;
+        drawMinimaxCanvas();
+        minimaxState.timer = setInterval(() => {
+          if (minimaxState.iter < minimaxState.maxIter) {
+            minimaxState.iter++;
+            drawMinimaxCanvas();
+          } else {
+            clearInterval(minimaxState.timer);
+          }
+        }, 90);
+      });
+
+      document.getElementById('minimaxResetBtn').addEventListener('click', () => {
+        clearInterval(minimaxState.timer);
+        minimaxState.iter = 0;
+        drawMinimaxCanvas();
+      });
+
+      // Battle of the Sexes toggles
+      document.getElementById('bosP1A').addEventListener('click', () => { bosState.p1 = 'A'; updateBOS(true); });
+      document.getElementById('bosP1B').addEventListener('click', () => { bosState.p1 = 'B'; updateBOS(true); });
+      document.getElementById('bosP2A').addEventListener('click', () => { bosState.p2 = 'A'; updateBOS(true); });
+      document.getElementById('bosP2B').addEventListener('click', () => { bosState.p2 = 'B'; updateBOS(true); });
+      updateBOS(false);
+    }
+
+    /* =========================================================================
+       CHAPTER 5: ALTERNATIVE MARL PARADIGMS
+       ========================================================================= */
+    const ch5State = {
+      flips: 0,
+      sum1: 0,
+      sum2: 0,
+      levelK: 2
+    };
+
+    function drawSGFolkCanvas(t) {
+      const canvas = document.getElementById('sgFolkCanvas');
+      const info = setupHiDPICanvas(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+      ctx.clearRect(0, 0, w, h);
+
+      const x1 = w * 0.24, y1 = h * 0.36;
+      const x2 = w * 0.76, y2 = h * 0.36;
+      const xp = w * 0.50, yp = h * 0.78;
+
+      // Cooperative path arrows
+      ctx.strokeStyle = COLORS.green;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(x1 + 30, y1 - 8); ctx.quadraticCurveTo(w * 0.5, y1 - 36, x2 - 30, y2 - 8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x2 - 30, y2 + 8); ctx.quadraticCurveTo(w * 0.5, y1 + 30, x1 + 30, y1 + 8); ctx.stroke();
+
+      // Moving green cooperative token
+      const u = (t * 0.45) % 1;
+      const tx = x1 + 30 + (x2 - x1 - 60) * (u < 0.5 ? u * 2 : (1 - u) * 2);
+      const ty = u < 0.5 ? y1 - 18 : y1 + 14;
+      drawGlowingCircle(ctx, tx, ty, 4.5, COLORS.green, 12);
+
+      // Dashed red deviation triggers to Punishment State
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = 'rgba(252, 98, 85, 0.75)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(x1 + 14, y1 + 24); ctx.lineTo(xp - 26, yp - 16); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x2 - 14, y2 + 24); ctx.lineTo(xp + 26, yp - 16); ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = COLORS.green;
+      ctx.font = '700 10.5px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Cooperative Equilibrium Path', w * 0.5, 18);
+
+      ctx.fillStyle = COLORS.red;
+      ctx.font = '600 10px Inter, sans-serif';
+      ctx.fillText('If deviation →', w * 0.25, yp - 6);
+      ctx.fillText('← If deviation', w * 0.75, yp - 6);
+
+      drawNode(ctx, x1, y1, 27, COLORS.green, 's₁', 'Coop');
+      drawNode(ctx, x2, y2, 27, COLORS.green, 's₂', 'Coop');
+      drawNode(ctx, xp, yp, 26, COLORS.red, 's_pun', 'Minmax');
+    }
+
+    function drawLevelKCanvas() {
+      const canvas = document.getElementById('levelKCanvas');
+      const info = setupHiDPICanvas(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+      ctx.clearRect(0, 0, w, h);
+
+      const k = ch5State.levelK;
+      const cx = w * 0.5;
+      const cy = h * 0.54;
+
+      const levels = [
+        { r: 24, color: COLORS.muted,  text: 'L0: Random' },
+        { r: 44, color: COLORS.blue,   text: 'L1: BR(L0)' },
+        { r: 64, color: COLORS.gold,   text: 'L2: BR(L1)' },
+        { r: 82, color: COLORS.purple, text: 'L3: BR(L2)' }
+      ];
+
+      // Draw concentric thought bubbles up to k
+      for (let i = k; i >= 0; i--) {
+        const lv = levels[i];
+        ctx.save();
+        ctx.fillStyle = i === k ? 'rgba(154, 114, 172, 0.14)' : 'rgba(21, 27, 38, 0.55)';
+        ctx.strokeStyle = lv.color;
+        ctx.lineWidth = i === k ? 2.8 : 1.5;
+        if (i === k) { ctx.shadowColor = lv.color; ctx.shadowBlur = 14; }
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, lv.r * 1.9, lv.r * 0.85, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = i === k ? COLORS.white : lv.color;
+        ctx.font = i === k ? '700 11px "JetBrains Mono", monospace' : '600 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        const labelY = i === 0 ? cy + 4 : cy - lv.r * 0.85 + 14;
+        ctx.fillText(lv.text, cx, labelY);
+      }
+    }
+
+    function initChapter5() {
+      // Correlated Equilibrium Coin Flipper
+      const orb = document.getElementById('corrOrb');
+      const sigText = document.getElementById('corrSignalText');
+      const statsEl = document.getElementById('corrStats');
+
+      function flipCoins(count) {
+        let lastOpera = true;
+        for (let i = 0; i < count; i++) {
+          ch5State.flips++;
+          lastOpera = Math.random() < 0.5;
+          if (lastOpera) {
+            ch5State.sum1 += 3;
+            ch5State.sum2 += 2;
+          } else {
+            ch5State.sum1 += 2;
+            ch5State.sum2 += 3;
+          }
+        }
+        orb.className = 'traffic-orb ' + (lastOpera ? 'opera' : 'football');
+        orb.textContent = lastOpera ? '♪' : '⚽';
+        sigText.textContent = lastOpera
+          ? 'Signal: BLUE → Both go to Opera (3, 2)'
+          : 'Signal: GREEN → Both go to Football (2, 3)';
+        const avg1 = (ch5State.sum1 / ch5State.flips).toFixed(2);
+        const avg2 = (ch5State.sum2 / ch5State.flips).toFixed(2);
+        statsEl.textContent = `Flips: ${ch5State.flips} • Crashes: 0 • Avg Payoff: (${avg1}, ${avg2})`;
+      }
+
+      document.getElementById('corrFlipOneBtn').addEventListener('click', () => flipCoins(1));
+      document.getElementById('corrFlip100Btn').addEventListener('click', () => flipCoins(100));
+      document.getElementById('corrResetBtn').addEventListener('click', () => {
+        ch5State.flips = 0; ch5State.sum1 = 0; ch5State.sum2 = 0;
+        statsEl.textContent = 'Flips: 0 • Crashes: 0 • Avg Payoff: (—, —)';
+      });
+
+      // Cognitive Hierarchy Level-k Slider
+      const kDescriptions = [
+        'k = 0 (Acts uniformly at random)',
+        'k = 1 (“Best response assuming you are L0”)',
+        'k = 2 (“I think that you think…”)',
+        'k = 3 (“I think that you think that I think…”)'
+      ];
+      const kSlider = document.getElementById('levelKSlider');
+      function updateLevelK() {
+        ch5State.levelK = parseInt(kSlider.value, 10);
+        document.getElementById('levelKBadge').textContent = `Level k = ${ch5State.levelK}`;
+        document.getElementById('levelKLabel').textContent = kDescriptions[ch5State.levelK];
+        drawLevelKCanvas();
+      }
+      kSlider.addEventListener('input', updateLevelK);
+      updateLevelK();
+
+      // CoCo Values Numerical Example Toggle
+      const cocoBtn = document.getElementById('cocoToggleBtn');
+      const cocoDetail = document.getElementById('cocoNumericDetail');
+      cocoBtn.addEventListener('click', () => {
+        const show = cocoDetail.style.display === 'none';
+        cocoDetail.style.display = show ? 'block' : 'none';
+        cocoBtn.textContent = show ? 'Hide Numerical Example' : 'Show Numerical Example';
+      });
+    }
+
+    /* =========================================================================
+       MASTER ANIMATION LOOP & RESPONSIVE RESIZE HANDLER
+       ========================================================================= */
+    let lastTime = performance.now();
+
+    function animationLoop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      try {
+        drawHeroFrame(dt);
+        drawFolkCanvas(dt);
+        drawStochasticBridgeCanvas(heroState.t);
+        drawNashOscCanvas(heroState.t);
+        drawSGFolkCanvas(heroState.t);
+      } catch (err) {
+        console.error('Canvas animation error:', err);
+      }
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    function redrawStaticCanvases() {
+      drawTFTCurveCanvas();
+      drawTFTBarsCanvas();
+      drawArenaPayoffCanvas();
+      drawMinimaxCanvas();
+      drawLevelKCanvas();
+    }
+
+    window.addEventListener('load', () => {
+      renderAllKaTeX();
+      initNavigation();
+      initHeroCanvas();
+      initChapter1();
+      initChapter2();
+      initChapter3();
+      initChapter4();
+      initChapter5();
+
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(redrawStaticCanvases, 80);
+      });
+
+      requestAnimationFrame(animationLoop);
+    });
+  </script>
+</body>
+</html>

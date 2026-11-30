@@ -1,0 +1,2535 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>From RL to Game Theory — 3Blue1Brown Style Visual Explainer</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter, EB Garamond (Computer Modern feel), JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX CSS & JS (jsDelivr CDN) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0b0e14',
+            surface: '#141923',
+            surfaceLight: '#1b2230',
+            manimBlue: '#58C4DD',
+            manimRed: '#FC6255',
+            manimGold: '#F7DC6F',
+            manimGreen: '#83C167',
+            manimPurple: '#9A72AC',
+            manimGray: '#8B949E',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['"EB Garamond"', 'Georgia', 'serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-obsidian: #0b0e14;
+      --bg-surface: #141923;
+      --manim-blue: #58C4DD;
+      --manim-red: #FC6255;
+      --manim-gold: #F7DC6F;
+      --manim-green: #83C167;
+      --manim-purple: #9A72AC;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      color: #e6edf3;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      background-image:
+        linear-gradient(to right, rgba(88, 196, 221, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(88, 196, 221, 0.045) 1px, transparent 1px);
+      background-size: 44px 44px;
+      background-attachment: fixed;
+    }
+
+    /* Subtle radial vignette for depth */
+    .bg-vignette {
+      background: radial-gradient(circle at 50% 0%, rgba(88, 196, 221, 0.08) 0%, rgba(11, 14, 20, 0) 55%);
+    }
+
+    /* Manim Panel Card */
+    .manim-card {
+      background: rgba(20, 25, 35, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    /* Glow Utilities */
+    .glow-blue { box-shadow: 0 0 18px rgba(88, 196, 221, 0.35); }
+    .glow-red { box-shadow: 0 0 18px rgba(252, 98, 85, 0.35); }
+    .glow-gold { box-shadow: 0 0 20px rgba(247, 220, 111, 0.4); }
+    .glow-green { box-shadow: 0 0 20px rgba(131, 193, 103, 0.4); }
+    .glow-purple { box-shadow: 0 0 18px rgba(154, 114, 172, 0.35); }
+
+    /* SVG Transitions */
+    .svg-edge {
+      transition: stroke 0.35s ease, stroke-width 0.35s ease, opacity 0.35s ease, filter 0.35s ease;
+    }
+    .svg-node {
+      transition: transform 0.35s ease, fill 0.35s ease, stroke 0.35s ease, opacity 0.35s ease;
+    }
+    .svg-active-path {
+      filter: drop-shadow(0 0 6px rgba(247, 220, 111, 0.85));
+    }
+    .svg-policy-dashed {
+      stroke-dasharray: 6 5;
+      animation: dashFlow 1.4s linear infinite;
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -22; }
+    }
+
+    /* Information Set Pulse */
+    .info-set-bubble {
+      stroke-dasharray: 8 6;
+      animation: infoPulse 3s ease-in-out infinite;
+    }
+    @keyframes infoPulse {
+      0%, 100% { stroke-opacity: 0.7; fill-opacity: 0.07; }
+      50% { stroke-opacity: 1; fill-opacity: 0.14; }
+    }
+
+    /* Custom Range Slider (Manim Gold) */
+    input[type="range"].manim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #58C4DD 0%, #F7DC6F 40%, #FC6255 100%);
+      outline: none;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #F7DC6F;
+      border: 3px solid #0b0e14;
+      box-shadow: 0 0 14px rgba(247, 220, 111, 0.85);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    input[type="range"].manim-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #F7DC6F;
+      border: 3px solid #0b0e14;
+      box-shadow: 0 0 14px rgba(247, 220, 111, 0.85);
+      cursor: pointer;
+    }
+
+    /* KaTeX dark mode readability */
+    .katex { font-size: 1.04em; color: #f0f6fc; }
+    .katex-display { margin: 0.65rem 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; }
+
+    /* Nav Active Pill */
+    .nav-pill.active {
+      background: rgba(88, 196, 221, 0.18);
+      color: #58C4DD;
+      border-color: rgba(88, 196, 221, 0.45);
+    }
+
+    /* Subtle animated reveal for scene containers */
+    .scene-section {
+      scroll-margin-top: 88px;
+    }
+
+    /* Folded node animation classes */
+    .chance-sub-branch {
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-box: fill-box;
+      transform-origin: top center;
+    }
+    .folded .chance-sub-branch {
+      opacity: 0;
+      transform: scaleY(0.1) translateY(-18px);
+      pointer-events: none;
+    }
+    .folded-badge {
+      opacity: 0;
+      transform: scale(0.75);
+      transition: opacity 0.5s ease 0.2s, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .folded .folded-badge {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Matrix cell transitions */
+    .matrix-cell {
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-vignette antialiased selection:bg-manimBlue/30 selection:text-white">
+
+  <!-- ==================== STICKY NAVIGATION & SCROLL PROGRESS ==================== -->
+  <header class="fixed top-0 left-0 right-0 z-50 bg-obsidian/85 backdrop-blur-md border-b border-white/10">
+    <!-- Top Scroll Progress Bar -->
+    <div class="w-full h-1 bg-white/5">
+      <div id="scrollProgressBar" class="h-full w-0 bg-gradient-to-r from-manimBlue via-manimPurple to-manimGold transition-all duration-75"></div>
+    </div>
+
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex items-center justify-between gap-4">
+      <a href="#intro" class="flex items-center gap-2.5 shrink-0 group">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-manimBlue/25 to-manimPurple/25 border border-manimBlue/40 flex items-center justify-center font-serif font-bold text-manimBlue text-lg group-hover:glow-blue transition">
+          &pi;
+        </div>
+        <div class="hidden sm:block">
+          <div class="text-xs font-mono uppercase tracking-widest text-manimBlue">Week 9 Visual Essay</div>
+          <div class="text-sm font-serif font-semibold text-white leading-tight">RL &rarr; Game Theory</div>
+        </div>
+      </a>
+
+      <!-- Chapter Pills -->
+      <nav aria-label="Chapters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+        <a href="#intro" data-section="intro" class="nav-pill active whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-white/5 transition">0. Roadmap</a>
+        <a href="#part1" data-section="part1" class="nav-pill whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-white/5 transition">1. Simplest Game</a>
+        <a href="#part2" data-section="part2" class="nav-pill whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-white/5 transition">2. Stochastic</a>
+        <a href="#part3" data-section="part3" class="nav-pill whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-white/5 transition">3. Hidden Info</a>
+        <a href="#part4" data-section="part4" class="nav-pill whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-white/5 transition">4. General-Sum</a>
+        <a href="#summary" data-section="summary" class="nav-pill whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-white/5 transition">5. Cheat-Sheet</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-24 pb-24 space-y-24">
+
+    <!-- ==================== HERO & INTRO: THE GRAND ROADMAP ==================== -->
+    <section id="intro" class="scene-section space-y-10">
+      <div class="text-center space-y-5 pt-4">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-manimBlue/10 border border-manimBlue/30 text-manimBlue text-xs font-mono tracking-wider uppercase">
+          <span class="w-2 h-2 rounded-full bg-manimBlue animate-pulse"></span>
+          Week 9 Lecture &bull; Profs. Charles Isbell &amp; Michael Littman
+        </div>
+        <h1 class="font-serif text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-white leading-tight">
+          From <span class="text-manimBlue">Reinforcement Learning</span><br class="hidden sm:inline" />
+          to <span class="text-manimGold">Game Theory</span>
+        </h1>
+        <p class="max-w-2xl mx-auto text-slate-300 text-base sm:text-lg leading-relaxed">
+          In traditional RL, an agent learns against a <strong class="text-white">static environment</strong> (an MDP).
+          In the real world, your environment contains <strong class="text-manimRed">other agents</strong> who are also learning, optimizing, and adapting to you.
+        </p>
+      </div>
+
+      <!-- Visual Contrast: Static MDP vs Multi-Agent Game -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="manim-card rounded-2xl p-6 flex flex-col justify-between gap-4 border-l-4 border-l-manimBlue">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono uppercase tracking-wider text-manimBlue">Traditional RL (MDP)</span>
+            <span class="text-xs font-mono text-slate-400">Stationary World</span>
+          </div>
+          <svg viewBox="0 0 340 100" class="w-full h-24">
+            <defs>
+              <marker id="arrBlueIntro" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#58C4DD" />
+              </marker>
+              <marker id="arrGrayIntro" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#8B949E" />
+              </marker>
+            </defs>
+            <!-- Agent A -->
+            <rect x="18" y="26" width="96" height="48" rx="12" fill="rgba(88,196,221,0.14)" stroke="#58C4DD" stroke-width="2" />
+            <text x="66" y="47" text-anchor="middle" fill="#58C4DD" font-family="Inter" font-weight="600" font-size="13">Agent A</text>
+            <text x="66" y="63" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="10">Policy π(s)</text>
+            <!-- Static Env -->
+            <rect x="218" y="26" width="106" height="48" rx="12" fill="rgba(139,148,158,0.12)" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3" />
+            <text x="271" y="47" text-anchor="middle" fill="#cbd5e1" font-family="Inter" font-weight="600" font-size="12">Static MDP</text>
+            <text x="271" y="63" text-anchor="middle" fill="#64748b" font-family="JetBrains Mono" font-size="10">Fixed T(s,a,s')</text>
+            <!-- Arrows -->
+            <path d="M 118 40 Q 166 16 212 40" fill="none" stroke="#58C4DD" stroke-width="2" marker-end="url(#arrBlueIntro)" />
+            <text x="165" y="22" text-anchor="middle" fill="#58C4DD" font-family="JetBrains Mono" font-size="10">action a</text>
+            <path d="M 214 60 Q 166 84 120 60" fill="none" stroke="#8B949E" stroke-width="2" marker-end="url(#arrGrayIntro)" />
+            <text x="165" y="88" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="10">state s', reward r</text>
+          </svg>
+          <p class="text-sm text-slate-400">Optimal policy exists because the transition dynamics never push back against you.</p>
+        </div>
+
+        <div class="manim-card rounded-2xl p-6 flex flex-col justify-between gap-4 border-l-4 border-l-manimGold">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono uppercase tracking-wider text-manimGold">Game Theory (Multi-Agent)</span>
+            <span class="text-xs font-mono text-manimRed">Adaptive Opponents</span>
+          </div>
+          <svg viewBox="0 0 340 100" class="w-full h-24">
+            <defs>
+              <marker id="arrRedIntro" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#FC6255" />
+              </marker>
+            </defs>
+            <!-- Agent A -->
+            <rect x="18" y="26" width="96" height="48" rx="12" fill="rgba(88,196,221,0.14)" stroke="#58C4DD" stroke-width="2" />
+            <text x="66" y="47" text-anchor="middle" fill="#58C4DD" font-family="Inter" font-weight="600" font-size="13">Player A</text>
+            <text x="66" y="63" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="10">Adapting π_A</text>
+            <!-- Agent B -->
+            <rect x="224" y="26" width="96" height="48" rx="12" fill="rgba(252,98,85,0.14)" stroke="#FC6255" stroke-width="2" />
+            <text x="272" y="47" text-anchor="middle" fill="#FC6255" font-family="Inter" font-weight="600" font-size="13">Player B</text>
+            <text x="272" y="63" text-anchor="middle" fill="#fca5a5" font-family="JetBrains Mono" font-size="10">Adapting π_B</text>
+            <!-- Mutual adaptation arrows -->
+            <path d="M 118 40 Q 170 14 218 40" fill="none" stroke="#58C4DD" stroke-width="2.2" marker-end="url(#arrBlueIntro)" />
+            <text x="169" y="20" text-anchor="middle" fill="#58C4DD" font-family="JetBrains Mono" font-size="10">counters B</text>
+            <path d="M 220 60 Q 170 86 120 60" fill="none" stroke="#FC6255" stroke-width="2.2" marker-end="url(#arrRedIntro)" />
+            <text x="169" y="88" text-anchor="middle" fill="#FC6255" font-family="JetBrains Mono" font-size="10">counters A</text>
+          </svg>
+          <p class="text-sm text-slate-400">Your best move depends on what the opponent does—and their best move depends on you.</p>
+        </div>
+      </div>
+
+      <!-- Interactive 4-Dimension Assumptions Dashboard -->
+      <div class="manim-card rounded-2xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <div class="text-xs font-mono uppercase tracking-widest text-manimGold mb-1">The Grand Roadmap</div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white">4 Game Dimensions &amp; Progressive Relaxation</h2>
+            <p class="text-sm text-slate-400 mt-1">
+              Start with the strictest assumptions, then flip one switch at a time to see how modern Game Theory unfolds.
+            </p>
+          </div>
+          <!-- Preset Chapter Buttons -->
+          <div class="flex flex-wrap gap-2">
+            <button onclick="applyRoadmapPreset(1)" id="preset-btn-1" class="px-3 py-1.5 rounded-lg text-xs font-mono border border-manimBlue/50 bg-manimBlue/15 text-manimBlue hover:bg-manimBlue/25 transition">Part 1</button>
+            <button onclick="applyRoadmapPreset(2)" id="preset-btn-2" class="px-3 py-1.5 rounded-lg text-xs font-mono border border-white/15 bg-white/5 text-slate-300 hover:border-manimPurple/60 hover:text-manimPurple transition">Part 2</button>
+            <button onclick="applyRoadmapPreset(3)" id="preset-btn-3" class="px-3 py-1.5 rounded-lg text-xs font-mono border border-white/15 bg-white/5 text-slate-300 hover:border-manimGold/60 hover:text-manimGold transition">Part 3</button>
+            <button onclick="applyRoadmapPreset(4)" id="preset-btn-4" class="px-3 py-1.5 rounded-lg text-xs font-mono border border-white/15 bg-white/5 text-slate-300 hover:border-manimGreen/60 hover:text-manimGreen transition">Part 4</button>
+          </div>
+        </div>
+
+        <!-- 4 Interactive Dimension Switches -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Dim 1: Players -->
+          <button onclick="toggleDimension('players')" id="dim-card-players" class="text-left p-4 rounded-xl border border-white/10 bg-obsidian/70 hover:border-manimBlue/50 transition group">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-mono text-slate-400">1. PLAYERS</span>
+              <span id="dim-badge-players" class="px-2 py-0.5 rounded text-[10px] font-mono bg-manimBlue/15 text-manimBlue">BASE</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-sm font-semibold">
+              <span id="dim-val-players" class="text-white">2 Players</span>
+              <span class="text-xs text-slate-500 group-hover:text-manimBlue transition">flip &#8644;</span>
+            </div>
+            <div class="mt-2.5 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+              <div id="dim-bar-players" class="h-full w-1/2 bg-manimBlue rounded-full transition-all duration-300"></div>
+            </div>
+            <div class="mt-2 text-[11px] text-slate-400 flex justify-between">
+              <span>2-player</span>
+              <span>$n$-player</span>
+            </div>
+          </button>
+
+          <!-- Dim 2: Sum -->
+          <button onclick="toggleDimension('sum')" id="dim-card-sum" class="text-left p-4 rounded-xl border border-white/10 bg-obsidian/70 hover:border-manimGreen/50 transition group">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-mono text-slate-400">2. SUM</span>
+              <span id="dim-badge-sum" class="px-2 py-0.5 rounded text-[10px] font-mono bg-manimBlue/15 text-manimBlue">BASE</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-sm font-semibold">
+              <span id="dim-val-sum" class="text-white">Zero-Sum</span>
+              <span class="text-xs text-slate-500 group-hover:text-manimGreen transition">flip &#8644;</span>
+            </div>
+            <div class="mt-2.5 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+              <div id="dim-bar-sum" class="h-full w-1/2 bg-manimBlue rounded-full transition-all duration-300"></div>
+            </div>
+            <div class="mt-2 text-[11px] text-slate-400 flex justify-between">
+              <span>Zero-sum</span>
+              <span>General-sum</span>
+            </div>
+          </button>
+
+          <!-- Dim 3: Determinism -->
+          <button onclick="toggleDimension('determinism')" id="dim-card-determinism" class="text-left p-4 rounded-xl border border-white/10 bg-obsidian/70 hover:border-manimPurple/50 transition group">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-mono text-slate-400">3. DETERMINISM</span>
+              <span id="dim-badge-determinism" class="px-2 py-0.5 rounded text-[10px] font-mono bg-manimBlue/15 text-manimBlue">BASE</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-sm font-semibold">
+              <span id="dim-val-determinism" class="text-white">Deterministic</span>
+              <span class="text-xs text-slate-500 group-hover:text-manimPurple transition">flip &#8644;</span>
+            </div>
+            <div class="mt-2.5 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+              <div id="dim-bar-determinism" class="h-full w-1/2 bg-manimBlue rounded-full transition-all duration-300"></div>
+            </div>
+            <div class="mt-2 text-[11px] text-slate-400 flex justify-between">
+              <span>Deterministic</span>
+              <span>Stochastic</span>
+            </div>
+          </button>
+
+          <!-- Dim 4: Information -->
+          <button onclick="toggleDimension('info')" id="dim-card-info" class="text-left p-4 rounded-xl border border-white/10 bg-obsidian/70 hover:border-manimGold/50 transition group">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-mono text-slate-400">4. INFORMATION</span>
+              <span id="dim-badge-info" class="px-2 py-0.5 rounded text-[10px] font-mono bg-manimBlue/15 text-manimBlue">BASE</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-sm font-semibold">
+              <span id="dim-val-info" class="text-white">Perfect Info</span>
+              <span class="text-xs text-slate-500 group-hover:text-manimGold transition">flip &#8644;</span>
+            </div>
+            <div class="mt-2.5 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+              <div id="dim-bar-info" class="h-full w-1/2 bg-manimBlue rounded-full transition-all duration-300"></div>
+            </div>
+            <div class="mt-2 text-[11px] text-slate-400 flex justify-between">
+              <span>Perfect</span>
+              <span>Hidden</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Live Regime Readout Banner -->
+        <div id="roadmapReadout" class="rounded-xl bg-obsidian/90 border border-manimBlue/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span id="roadmapRegimeTag" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-manimBlue/20 text-manimBlue">PART 1 REGIME</span>
+              <span id="roadmapRegimeTitle" class="font-serif text-lg font-semibold text-white">The Simplest Game (Chess, Checkers, Tic-Tac-Toe)</span>
+            </div>
+            <p id="roadmapRegimeDesc" class="text-sm text-slate-300">
+              2-player, zero-sum, deterministic, perfect information. Optimal <strong class="text-manimGold">pure strategies</strong> always exist, and Minimax = Maximin.
+            </p>
+          </div>
+          <a id="roadmapJumpLink" href="#part1" class="shrink-0 px-4 py-2 rounded-lg bg-manimBlue/15 border border-manimBlue/40 text-manimBlue text-xs font-mono hover:bg-manimBlue/25 transition text-center">
+            Explore Scene &rarr;
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PART 1: THE SIMPLEST GAME ==================== -->
+    <section id="part1" class="scene-section space-y-8">
+      <!-- Scene Header -->
+      <div class="space-y-2 border-b border-white/10 pb-4">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+          <span class="px-2.5 py-1 rounded bg-manimBlue/15 text-manimBlue border border-manimBlue/30">SCENE 01</span>
+          <span class="text-slate-400">2-Player &bull; Zero-Sum &bull; Deterministic &bull; Perfect Information</span>
+        </div>
+        <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">Part 1: Pure Strategies &amp; Minimax</h2>
+        <p class="text-slate-300 max-w-3xl leading-relaxed">
+          In game theory, a <strong class="text-manimBlue">pure strategy</strong> works just like a policy $\pi(s)$ in RL:
+          it must specify an action for <em>every single state you own</em>—even states that might never be reached during play.
+        </p>
+      </div>
+
+      <!-- Interactive Tree + Strategy Selectors -->
+      <div class="manim-card rounded-2xl p-5 sm:p-7 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h3 class="font-serif text-xl sm:text-2xl font-semibold text-white">1A. The Game Tree &amp; Complete Strategy Books</h3>
+            <p class="text-sm text-slate-400 mt-0.5">
+              Player A acts at <span class="text-manimBlue font-medium">Node 1</span> ($L, R$) &amp; <span class="text-manimBlue font-medium">Node 4</span> ($L, R$) $\Rightarrow 2 \times 2 = \mathbf{4}$ strategies.
+              Player B acts at <span class="text-manimRed font-medium">Node 2</span> ($L, M, R$) &amp; <span class="text-manimRed font-medium">Node 3</span> ($R$) $\Rightarrow 3 \times 1 = \mathbf{3}$ strategies.
+            </p>
+          </div>
+          <div id="part1OutcomePill" class="px-4 py-2 rounded-xl bg-manimGold/15 border border-manimGold/40 font-mono text-sm text-manimGold shrink-0 text-center">
+            Payoff for A: <span class="font-bold text-lg">+3</span>
+          </div>
+        </div>
+
+        <!-- Strategy Selectors -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-obsidian/70 p-4 rounded-xl border border-white/10">
+          <!-- Player A Controls -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-manimBlue font-semibold">PLAYER A STRATEGY (Node 1, Node 4)</span>
+              <span class="text-slate-400">4 pure strategies</span>
+            </div>
+            <div class="grid grid-cols-4 gap-2" id="stratAButtons">
+              <button onclick="selectPart1Strategy('LL', null)" data-strat-a="LL" class="p1-btn-a px-2 py-2 rounded-lg font-mono text-xs sm:text-sm border border-white/10 bg-surface text-slate-300 hover:border-manimBlue transition">(L, L)</button>
+              <button onclick="selectPart1Strategy('LR', null)" data-strat-a="LR" class="p1-btn-a px-2 py-2 rounded-lg font-mono text-xs sm:text-sm border border-manimBlue bg-manimBlue/20 text-manimBlue font-semibold glow-blue transition">(L, R)</button>
+              <button onclick="selectPart1Strategy('RL', null)" data-strat-a="RL" class="p1-btn-a px-2 py-2 rounded-lg font-mono text-xs sm:text-sm border border-white/10 bg-surface text-slate-300 hover:border-manimBlue transition">(R, L)</button>
+              <button onclick="selectPart1Strategy('RR', null)" data-strat-a="RR" class="p1-btn-a px-2 py-2 rounded-lg font-mono text-xs sm:text-sm border border-white/10 bg-surface text-slate-300 hover:border-manimBlue transition">(R, R)</button>
+            </div>
+          </div>
+
+          <!-- Player B Controls -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-manimRed font-semibold">PLAYER B STRATEGY (Node 2, Node 3)</span>
+              <span class="text-slate-400">3 pure strategies</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2" id="stratBButtons">
+              <button onclick="selectPart1Strategy(null, 'LR')" data-strat-b="LR" class="p1-btn-b px-2 py-2 rounded-lg font-mono text-xs sm:text-sm border border-white/10 bg-surface text-slate-300 hover:border-manimRed transition">(L, R)</button>
+              <button onclick="selectPart1Strategy(null, 'MR')" data-strat-b="MR" class="p1-btn-b px-2 py-2 rounded-lg font-mono text-xs sm:text-sm border border-manimRed bg-manimRed/20 text-manimRed font-semibold glow-red transition">(M, R)</button>
+              <button onclick="selectPart1Strategy(null, 'RR')" data-strat-b="RR" class="p1-btn-b px-2 py-2 rounded-lg font-mono text-xs sm:text-sm border border-white/10 bg-surface text-slate-300 hover:border-manimRed transition">(R, R)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SVG Game Tree -->
+        <div class="rounded-xl bg-obsidian/90 border border-white/10 p-3 sm:p-5 overflow-hidden">
+          <svg id="part1TreeSvg" viewBox="0 0 760 360" class="w-full h-auto select-none">
+            <!-- Edges -->
+            <!-- Node 1 -> Node 2 (L) & Node 3 (R) -->
+            <line id="edge-n1-L" x1="380" y1="52" x2="215" y2="145" stroke="#334155" stroke-width="3" class="svg-edge" />
+            <line id="edge-n1-R" x1="380" y1="52" x2="575" y2="145" stroke="#334155" stroke-width="3" class="svg-edge" />
+
+            <!-- Node 2 -> Leaves / Node 4 -->
+            <line id="edge-n2-L" x1="215" y1="145" x2="85" y2="245" stroke="#334155" stroke-width="3" class="svg-edge" />
+            <line id="edge-n2-M" x1="215" y1="145" x2="215" y2="245" stroke="#334155" stroke-width="3" class="svg-edge" />
+            <line id="edge-n2-R" x1="215" y1="145" x2="345" y2="245" stroke="#334155" stroke-width="3" class="svg-edge" />
+
+            <!-- Node 3 -> Leaf (R only) -->
+            <line id="edge-n3-R" x1="575" y1="145" x2="645" y2="245" stroke="#334155" stroke-width="3" class="svg-edge" />
+
+            <!-- Node 4 -> Leaves (L, R) -->
+            <line id="edge-n4-L" x1="215" y1="245" x2="155" y2="322" stroke="#334155" stroke-width="3" class="svg-edge" />
+            <line id="edge-n4-R" x1="215" y1="245" x2="275" y2="322" stroke="#334155" stroke-width="3" class="svg-edge" />
+
+            <!-- Edge Labels -->
+            <g font-family="JetBrains Mono" font-size="13" font-weight="600" text-anchor="middle">
+              <rect x="278" y="84" width="24" height="20" rx="5" fill="#0b0e14" />
+              <text id="lbl-n1-L" x="290" y="99" fill="#58C4DD">L</text>
+
+              <rect x="472" y="84" width="24" height="20" rx="5" fill="#0b0e14" />
+              <text id="lbl-n1-R" x="484" y="99" fill="#58C4DD">R</text>
+
+              <rect x="132" y="182" width="24" height="20" rx="5" fill="#0b0e14" />
+              <text id="lbl-n2-L" x="144" y="197" fill="#FC6255">L</text>
+
+              <rect x="203" y="182" width="24" height="20" rx="5" fill="#0b0e14" />
+              <text id="lbl-n2-M" x="215" y="197" fill="#FC6255">M</text>
+
+              <rect x="274" y="182" width="24" height="20" rx="5" fill="#0b0e14" />
+              <text id="lbl-n2-R" x="286" y="197" fill="#FC6255">R</text>
+
+              <rect x="601" y="182" width="24" height="20" rx="5" fill="#0b0e14" />
+              <text id="lbl-n3-R" x="613" y="197" fill="#FC6255">R</text>
+
+              <rect x="167" y="272" width="22" height="19" rx="5" fill="#0b0e14" />
+              <text id="lbl-n4-L" x="178" y="286" fill="#58C4DD">L</text>
+
+              <rect x="241" y="272" width="22" height="19" rx="5" fill="#0b0e14" />
+              <text id="lbl-n4-R" x="252" y="286" fill="#58C4DD">R</text>
+            </g>
+
+            <!-- Decision Nodes -->
+            <!-- Node 1 (Player A) -->
+            <g id="node-1" class="svg-node">
+              <circle cx="380" cy="52" r="24" fill="#141923" stroke="#58C4DD" stroke-width="3" />
+              <text x="380" y="49" text-anchor="middle" fill="#58C4DD" font-family="Inter" font-weight="700" font-size="13">A</text>
+              <text x="380" y="64" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="10">Node 1</text>
+            </g>
+
+            <!-- Node 2 (Player B) -->
+            <g id="node-2" class="svg-node">
+              <circle cx="215" cy="145" r="24" fill="#141923" stroke="#FC6255" stroke-width="3" />
+              <text x="215" y="142" text-anchor="middle" fill="#FC6255" font-family="Inter" font-weight="700" font-size="13">B</text>
+              <text x="215" y="157" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="10">Node 2</text>
+            </g>
+
+            <!-- Node 3 (Player B) -->
+            <g id="node-3" class="svg-node">
+              <circle cx="575" cy="145" r="24" fill="#141923" stroke="#FC6255" stroke-width="3" />
+              <text x="575" y="142" text-anchor="middle" fill="#FC6255" font-family="Inter" font-weight="700" font-size="13">B</text>
+              <text x="575" y="157" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="10">Node 3</text>
+            </g>
+
+            <!-- Node 4 (Player A) -->
+            <g id="node-4" class="svg-node">
+              <circle cx="215" cy="245" r="24" fill="#141923" stroke="#58C4DD" stroke-width="3" />
+              <text x="215" y="242" text-anchor="middle" fill="#58C4DD" font-family="Inter" font-weight="700" font-size="13">A</text>
+              <text x="215" y="257" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="10">Node 4</text>
+            </g>
+
+            <!-- Unreached Annotation Badge for Node 4 -->
+            <g id="node4UnreachedTag" opacity="0" class="transition-opacity duration-300">
+              <rect x="255" y="226" width="166" height="36" rx="8" fill="rgba(88,196,221,0.12)" stroke="#58C4DD" stroke-dasharray="4 3" />
+              <text x="338" y="242" text-anchor="middle" fill="#58C4DD" font-family="JetBrains Mono" font-size="10" font-weight="600">UNREACHED IN PLAY</text>
+              <text x="338" y="255" text-anchor="middle" fill="#cbd5e1" font-family="Inter" font-size="10">Policy π(s) still specifies it!</text>
+            </g>
+
+            <!-- Payoff Leaves (Player A's reward) -->
+            <g id="leaf-7" class="svg-node">
+              <rect x="61" y="232" width="48" height="30" rx="8" fill="#1b2230" stroke="#475569" stroke-width="2" />
+              <text x="85" y="252" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-weight="700" font-size="15">+7</text>
+            </g>
+            <g id="leaf-4" class="svg-node">
+              <rect x="321" y="232" width="48" height="30" rx="8" fill="#1b2230" stroke="#475569" stroke-width="2" />
+              <text x="345" y="252" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-weight="700" font-size="15">+4</text>
+            </g>
+            <g id="leaf-2" class="svg-node">
+              <rect x="621" y="232" width="48" height="30" rx="8" fill="#1b2230" stroke="#475569" stroke-width="2" />
+              <text x="645" y="252" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-weight="700" font-size="15">+2</text>
+            </g>
+            <g id="leaf-1" class="svg-node">
+              <rect x="131" y="310" width="48" height="30" rx="8" fill="#1b2230" stroke="#475569" stroke-width="2" />
+              <text x="155" y="330" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-weight="700" font-size="15">+1</text>
+            </g>
+            <g id="leaf-3" class="svg-node">
+              <rect x="251" y="310" width="48" height="30" rx="8" fill="#1b2230" stroke="#475569" stroke-width="2" />
+              <text x="275" y="330" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-weight="700" font-size="15">+3</text>
+            </g>
+          </svg>
+
+          <!-- Dynamic Explanation Strip -->
+          <div id="part1TreeNote" class="mt-3 px-4 py-2.5 rounded-lg bg-surface border border-white/10 text-xs sm:text-sm text-slate-300 flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-manimGold shrink-0"></span>
+            <span>Active play: Node 1 (<strong class="text-manimBlue">L</strong>) &rarr; Node 2 (<strong class="text-manimRed">M</strong>) &rarr; Node 4 (<strong class="text-manimBlue">R</strong>) &rarr; Payoff <strong class="text-manimGold">+3</strong>. Try picking <strong class="text-manimBlue">(R, L)</strong> or <strong class="text-manimBlue">(R, R)</strong> to see Node 4 go unreached yet stay defined!</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1B: Matrix Form & Minimax Interactive Lab -->
+      <div class="manim-card rounded-2xl p-5 sm:p-7 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="font-serif text-xl sm:text-2xl font-semibold text-white">1B. Matrix Form &amp; Minimax Lab</h3>
+            <p class="text-sm text-slate-400 mt-0.5">
+              Once every pure strategy is listed, the tree collapses into a single <strong class="text-white">zero-sum payoff matrix</strong> (numbers show Player A's reward; $+3$ for A means $-3$ for B).
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="animatePart1Minimax()" id="animateMinimaxBtn" class="px-4 py-2 rounded-xl bg-manimGold/20 border border-manimGold/60 text-manimGold text-xs sm:text-sm font-mono font-semibold hover:bg-manimGold/30 transition glow-gold">
+              &#9654; Animate Minimax
+            </button>
+            <button onclick="togglePart1ColMax()" id="toggleColMaxBtn" class="px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-slate-300 text-xs sm:text-sm font-mono hover:border-manimRed/50 hover:text-manimRed transition">
+              Show B's Minimax
+            </button>
+          </div>
+        </div>
+
+        <!-- Synchronized 4x3 Payoff Matrix -->
+        <div class="overflow-x-auto">
+          <table class="w-full border-separate border-spacing-2 text-center font-mono text-sm">
+            <thead>
+              <tr>
+                <th class="p-2 text-left text-xs text-slate-400 font-normal">
+                  <span class="text-manimBlue font-semibold">A (Rows)</span> \ <span class="text-manimRed font-semibold">B (Cols)</span>
+                </th>
+                <th class="p-2.5 rounded-lg bg-manimRed/10 border border-manimRed/30 text-manimRed font-semibold">(L, R)</th>
+                <th class="p-2.5 rounded-lg bg-manimRed/10 border border-manimRed/30 text-manimRed font-semibold">(M, R)</th>
+                <th class="p-2.5 rounded-lg bg-manimRed/10 border border-manimRed/30 text-manimRed font-semibold">(R, R)</th>
+                <th class="p-2.5 rounded-lg bg-manimGold/10 border border-manimGold/30 text-manimGold text-xs">Row Min<br/><span class="font-normal text-[10px] text-slate-300">(B's Worst Counter)</span></th>
+              </tr>
+            </thead>
+            <tbody id="part1MatrixBody">
+              <!-- Populated & controlled dynamically via JS -->
+            </tbody>
+            <tfoot id="part1ColMaxRow" class="hidden">
+              <tr>
+                <td class="p-2 text-left text-xs text-manimRed font-semibold">Col Max (A's Best)</td>
+                <td class="p-2.5 rounded-lg bg-surface border border-white/10 text-slate-300">7</td>
+                <td class="p-2.5 rounded-lg bg-manimGold/20 border border-manimGold text-manimGold font-bold glow-gold">3 &larr; Minimax</td>
+                <td class="p-2.5 rounded-lg bg-surface border border-white/10 text-slate-300">4</td>
+                <td class="p-2 text-xs text-manimGreen font-semibold">3 = 3 &#10003;</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Minimax Step Narration Box -->
+        <div id="minimaxNarration" class="rounded-xl bg-obsidian/90 border border-white/10 p-4 text-sm text-slate-300 leading-relaxed">
+          Click any row to inspect Player B's counter, or press <strong class="text-manimGold">Animate Minimax</strong> to watch A compare worst-case guarantees across every row. Notice Row 2 <strong class="text-manimBlue">(L, R)</strong> yields $\min(7, 3, 4) = \mathbf{3}$, the highest guaranteed floor!
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PART 2: STOCHASTIC GAMES ==================== -->
+    <section id="part2" class="scene-section space-y-8">
+      <div class="space-y-2 border-b border-white/10 pb-4">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+          <span class="px-2.5 py-1 rounded bg-manimPurple/20 text-manimPurple border border-manimPurple/40">SCENE 02</span>
+          <span class="text-slate-400">Relaxing Determinism &rarr; Stochastic Games (Chance Nodes)</span>
+        </div>
+        <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">Part 2: Von Neumann's Expectation Folding</h2>
+        <p class="text-slate-300 max-w-3xl leading-relaxed">
+          What happens when we add dice rolls or card draws? Von Neumann's key insight: you can simply <strong class="text-manimPurple">fold random chance nodes</strong> into their <strong class="text-manimGold">expected values</strong>, collapsing the stochastic tree right back into a deterministic matrix.
+        </p>
+      </div>
+
+      <div class="manim-card rounded-2xl p-5 sm:p-7 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="font-serif text-xl sm:text-2xl font-semibold text-white">Animated Chance-Node Collapse</h3>
+            <p class="text-sm text-slate-400 mt-0.5">Watch how probability branches contract into single deterministic leaves.</p>
+          </div>
+          <button onclick="toggleChanceFold()" id="foldChanceBtn" class="px-5 py-2.5 rounded-xl bg-manimPurple/25 border border-manimPurple text-manimPurple font-mono text-xs sm:text-sm font-semibold hover:bg-manimPurple/35 transition glow-purple">
+            &#9889; Fold Chance Nodes (Compute Expected Values)
+          </button>
+        </div>
+
+        <!-- SVG Stochastic Folding Visualizer -->
+        <div id="stochasticSvgWrap" class="rounded-xl bg-obsidian/90 border border-white/10 p-4 overflow-hidden">
+          <svg viewBox="0 0 740 310" class="w-full h-auto select-none">
+            <!-- Top Decision Node -> Left & Middle Chance Nodes -->
+            <line x1="370" y1="48" x2="200" y2="136" stroke="#58C4DD" stroke-width="3" />
+            <line x1="370" y1="48" x2="540" y2="136" stroke="#58C4DD" stroke-width="3" />
+
+            <!-- Branch labels -->
+            <rect x="235" y="75" width="94" height="22" rx="6" fill="#0b0e14" stroke="#58C4DD" stroke-opacity="0.4" />
+            <text x="282" y="90" text-anchor="middle" fill="#58C4DD" font-family="JetBrains Mono" font-size="11" font-weight="600">Left Branch</text>
+
+            <rect x="411" y="75" width="106" height="22" rx="6" fill="#0b0e14" stroke="#58C4DD" stroke-opacity="0.4" />
+            <text x="464" y="90" text-anchor="middle" fill="#58C4DD" font-family="JetBrains Mono" font-size="11" font-weight="600">Middle Branch</text>
+
+            <!-- Sub-branches (collapse smoothly when .folded is added) -->
+            <g class="chance-sub-branch">
+              <!-- Left Chance Branches -->
+              <line x1="200" y1="136" x2="105" y2="242" stroke="#9A72AC" stroke-width="2.5" stroke-dasharray="5 4" />
+              <line x1="200" y1="136" x2="295" y2="242" stroke="#9A72AC" stroke-width="2.5" stroke-dasharray="5 4" />
+              <rect x="115" y="176" width="44" height="20" rx="5" fill="#0b0e14" />
+              <text x="137" y="190" text-anchor="middle" fill="#c084fc" font-family="JetBrains Mono" font-size="12" font-weight="600">0.5</text>
+              <rect x="242" y="176" width="44" height="20" rx="5" fill="#0b0e14" />
+              <text x="264" y="190" text-anchor="middle" fill="#c084fc" font-family="JetBrains Mono" font-size="12" font-weight="600">0.5</text>
+
+              <!-- Left Leaves -->
+              <rect x="77" y="232" width="56" height="34" rx="9" fill="#1b2230" stroke="#83C167" stroke-width="2" />
+              <text x="105" y="254" text-anchor="middle" fill="#83C167" font-family="JetBrains Mono" font-weight="700" font-size="15">+4</text>
+              <rect x="267" y="232" width="56" height="34" rx="9" fill="#1b2230" stroke="#FC6255" stroke-width="2" />
+              <text x="295" y="254" text-anchor="middle" fill="#FC6255" font-family="JetBrains Mono" font-weight="700" font-size="15">-20</text>
+
+              <!-- Middle Chance Branches -->
+              <line x1="540" y1="136" x2="445" y2="242" stroke="#9A72AC" stroke-width="2.5" stroke-dasharray="5 4" />
+              <line x1="540" y1="136" x2="635" y2="242" stroke="#9A72AC" stroke-width="2.5" stroke-dasharray="5 4" />
+              <rect x="455" y="176" width="44" height="20" rx="5" fill="#0b0e14" />
+              <text x="477" y="190" text-anchor="middle" fill="#c084fc" font-family="JetBrains Mono" font-size="12" font-weight="600">0.8</text>
+              <rect x="582" y="176" width="44" height="20" rx="5" fill="#0b0e14" />
+              <text x="604" y="190" text-anchor="middle" fill="#c084fc" font-family="JetBrains Mono" font-size="12" font-weight="600">0.2</text>
+
+              <!-- Middle Leaves -->
+              <rect x="417" y="232" width="56" height="34" rx="9" fill="#1b2230" stroke="#FC6255" stroke-width="2" />
+              <text x="445" y="254" text-anchor="middle" fill="#FC6255" font-family="JetBrains Mono" font-weight="700" font-size="15">-5</text>
+              <rect x="607" y="232" width="56" height="34" rx="9" fill="#1b2230" stroke="#83C167" stroke-width="2" />
+              <text x="635" y="254" text-anchor="middle" fill="#83C167" font-family="JetBrains Mono" font-weight="700" font-size="15">+10</text>
+            </g>
+
+            <!-- Root Decision Node -->
+            <circle cx="370" cy="48" r="24" fill="#141923" stroke="#58C4DD" stroke-width="3" />
+            <text x="370" y="53" text-anchor="middle" fill="#58C4DD" font-family="Inter" font-weight="700" font-size="14">A</text>
+
+            <!-- Chance Node 1 (Left) -->
+            <g id="chanceNodeLeft">
+              <circle cx="200" cy="136" r="25" fill="#1f162b" stroke="#9A72AC" stroke-width="3" />
+              <text x="200" y="133" text-anchor="middle" fill="#c084fc" font-family="Inter" font-weight="700" font-size="13">C&#8321;</text>
+              <text x="200" y="148" text-anchor="middle" fill="#9A72AC" font-family="JetBrains Mono" font-size="9">CHANCE</text>
+            </g>
+
+            <!-- Chance Node 2 (Middle) -->
+            <g id="chanceNodeMid">
+              <circle cx="540" cy="136" r="25" fill="#1f162b" stroke="#9A72AC" stroke-width="3" />
+              <text x="540" y="133" text-anchor="middle" fill="#c084fc" font-family="Inter" font-weight="700" font-size="13">C&#8322;</text>
+              <text x="540" y="148" text-anchor="middle" fill="#9A72AC" font-family="JetBrains Mono" font-size="9">CHANCE</text>
+            </g>
+
+            <!-- Folded Deterministic Value Badges (appear smoothly on fold) -->
+            <g class="folded-badge">
+              <rect x="148" y="114" width="104" height="44" rx="12" fill="#141923" stroke="#F7DC6F" stroke-width="3" filter="drop-shadow(0 0 10px rgba(247,220,111,0.5))" />
+              <text x="200" y="134" text-anchor="middle" fill="#F7DC6F" font-family="JetBrains Mono" font-weight="700" font-size="17">E = -8</text>
+              <text x="200" y="150" text-anchor="middle" fill="#94a3b8" font-family="Inter" font-size="9">Deterministic Leaf</text>
+
+              <rect x="92" y="176" width="216" height="40" rx="10" fill="rgba(247,220,111,0.08)" stroke="rgba(247,220,111,0.3)" />
+              <text x="200" y="194" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="11">0.5(+4) + 0.5(-20)</text>
+              <text x="200" y="209" text-anchor="middle" fill="#F7DC6F" font-family="JetBrains Mono" font-size="11" font-weight="700">= 2 - 10 = -8</text>
+            </g>
+
+            <g class="folded-badge">
+              <rect x="488" y="114" width="104" height="44" rx="12" fill="#141923" stroke="#83C167" stroke-width="3" filter="drop-shadow(0 0 10px rgba(131,193,103,0.55))" />
+              <text x="540" y="134" text-anchor="middle" fill="#83C167" font-family="JetBrains Mono" font-weight="700" font-size="17">E = -2</text>
+              <text x="540" y="150" text-anchor="middle" fill="#94a3b8" font-family="Inter" font-size="9">Better Choice (-2 &gt; -8)</text>
+
+              <rect x="432" y="176" width="216" height="40" rx="10" fill="rgba(131,193,103,0.08)" stroke="rgba(131,193,103,0.3)" />
+              <text x="540" y="194" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="11">0.8(-5) + 0.2(+10)</text>
+              <text x="540" y="209" text-anchor="middle" fill="#83C167" font-family="JetBrains Mono" font-size="11" font-weight="700">= -4 + 2 = -2</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Equation Cards & Takeaway -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-xl bg-obsidian/70 border border-white/10 p-4 space-y-1">
+            <div class="text-xs font-mono text-manimPurple uppercase">Left Branch Expected Value</div>
+            <div class="text-base">$$0.5(+4) + 0.5(-20) = 2 - 10 = \mathbf{-8}$$</div>
+          </div>
+          <div class="rounded-xl bg-obsidian/70 border border-white/10 p-4 space-y-1">
+            <div class="text-xs font-mono text-manimPurple uppercase">Middle Branch Expected Value</div>
+            <div class="text-base">$$0.8(-5) + 0.2(+10) = -4 + 2 = \mathbf{-2}$$</div>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-manimPurple/10 border border-manimPurple/30 p-4 flex items-start gap-3">
+          <div class="text-manimGold text-lg leading-none mt-0.5">&#9733;</div>
+          <p class="text-sm text-slate-200 leading-relaxed">
+            <strong class="text-white">Key Takeaway:</strong> Randomness alone does <strong>not</strong> break the game!
+            Once chance nodes are folded into expected values, we are right back in a deterministic payoff matrix where
+            $\text{Minimax} \equiv \text{Maximin}$ and an optimal <strong class="text-manimGold">pure strategy</strong> still always exists.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PART 3: HIDDEN INFORMATION (MINI-POKER) ==================== -->
+    <section id="part3" class="scene-section space-y-8">
+      <div class="space-y-2 border-b border-white/10 pb-4">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+          <span class="px-2.5 py-1 rounded bg-manimGold/15 text-manimGold border border-manimGold/40">SCENE 03</span>
+          <span class="text-slate-400">Relaxing Perfect Information &rarr; Hidden Information (Mini-Poker)</span>
+        </div>
+        <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">Part 3: Information Sets &amp; Mixed Strategies</h2>
+        <p class="text-slate-300 max-w-3xl leading-relaxed">
+          Now hide part of the state from Player B. In <strong class="text-white">Mini-Poker</strong>, Player A sees their dealt card (Red or Black),
+          but if A holds, Player B must decide to <em>Resign</em> or <em>See</em> <strong class="text-manimGold">without knowing which card A holds</strong>.
+        </p>
+      </div>
+
+      <!-- 3A: Mini-Poker Tree & Information Set -->
+      <div class="manim-card rounded-2xl p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-serif text-xl sm:text-2xl font-semibold text-white">3A. Mini-Poker Tree &amp; The Information Set</h3>
+            <p class="text-sm text-slate-400">
+              Chance deals <span class="text-manimRed font-medium">Red (50%, bad)</span> or <span class="text-slate-200 font-medium">Black (50%, good)</span>.
+              The dashed bubble connects B's indistinguishable states.
+            </p>
+          </div>
+          <span class="px-3 py-1.5 rounded-lg bg-manimGold/10 border border-manimGold/40 text-manimGold font-mono text-xs self-start">
+            Dashed Bubble = Information Set
+          </span>
+        </div>
+
+        <div class="rounded-xl bg-obsidian/90 border border-white/10 p-3 sm:p-5 overflow-hidden">
+          <svg viewBox="0 0 760 335" class="w-full h-auto select-none">
+            <!-- Chance -> Red (A) and Black (B directly, since A always holds Black) -->
+            <line x1="380" y1="42" x2="210" y2="112" stroke="#9A72AC" stroke-width="2.5" />
+            <line x1="380" y1="42" x2="555" y2="178" stroke="#9A72AC" stroke-width="2.5" />
+
+            <!-- Labels for Deal -->
+            <rect x="242" y="57" width="106" height="22" rx="6" fill="#0b0e14" stroke="#FC6255" stroke-opacity="0.5" />
+            <text x="295" y="72" text-anchor="middle" fill="#FC6255" font-family="JetBrains Mono" font-size="11" font-weight="600">50% Red (Bad)</text>
+
+            <rect x="430" y="74" width="122" height="22" rx="6" fill="#0b0e14" stroke="#94a3b8" stroke-opacity="0.6" />
+            <text x="491" y="89" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="11" font-weight="600">50% Black (Good)</text>
+            <text x="518" y="112" text-anchor="middle" fill="#58C4DD" font-family="Inter" font-size="10" font-style="italic">(A always Holds)</text>
+
+            <!-- Player A on Red -> Resign or Hold -->
+            <line x1="210" y1="112" x2="95" y2="215" stroke="#58C4DD" stroke-width="2.5" />
+            <line x1="210" y1="112" x2="315" y2="178" stroke="#58C4DD" stroke-width="2.5" />
+            <rect x="112" y="150" width="60" height="20" rx="5" fill="#0b0e14" />
+            <text x="142" y="164" text-anchor="middle" fill="#58C4DD" font-family="JetBrains Mono" font-size="11">Resign</text>
+            <rect x="234" y="132" width="76" height="20" rx="5" fill="#0b0e14" />
+            <text x="272" y="146" text-anchor="middle" fill="#F7DC6F" font-family="JetBrains Mono" font-size="11" font-weight="600">Hold (Bluff)</text>
+
+            <!-- Dashed Information Set Bubble around B's two nodes -->
+            <rect x="276" y="144" width="318" height="68" rx="34" fill="#F7DC6F" stroke="#F7DC6F" stroke-width="2.2" class="info-set-bubble" />
+            <text x="435" y="174" text-anchor="middle" fill="#F7DC6F" font-family="JetBrains Mono" font-size="11" font-weight="700">INFORMATION SET</text>
+            <text x="435" y="191" text-anchor="middle" fill="#fde68a" font-family="Inter" font-size="10.5">B cannot tell Red from Black!</text>
+
+            <!-- B Left (Red) -> Resign / See -->
+            <line x1="315" y1="178" x2="245" y2="285" stroke="#FC6255" stroke-width="2.5" />
+            <line x1="315" y1="178" x2="380" y2="285" stroke="#FC6255" stroke-width="2.5" />
+            <rect x="247" y="226" width="56" height="19" rx="4" fill="#0b0e14" />
+            <text x="275" y="239" text-anchor="middle" fill="#FC6255" font-family="JetBrains Mono" font-size="10.5">Resign</text>
+            <rect x="330" y="226" width="38" height="19" rx="4" fill="#0b0e14" />
+            <text x="349" y="239" text-anchor="middle" fill="#FC6255" font-family="JetBrains Mono" font-size="10.5">See</text>
+
+            <!-- B Right (Black) -> Resign / See -->
+            <line x1="555" y1="178" x2="490" y2="285" stroke="#FC6255" stroke-width="2.5" />
+            <line x1="555" y1="178" x2="625" y2="285" stroke="#FC6255" stroke-width="2.5" />
+            <rect x="492" y="226" width="56" height="19" rx="4" fill="#0b0e14" />
+            <text x="520" y="239" text-anchor="middle" fill="#FC6255" font-family="JetBrains Mono" font-size="10.5">Resign</text>
+            <rect x="577" y="226" width="38" height="19" rx="4" fill="#0b0e14" />
+            <text x="596" y="239" text-anchor="middle" fill="#FC6255" font-family="JetBrains Mono" font-size="10.5">See</text>
+
+            <!-- Nodes -->
+            <circle cx="380" cy="42" r="22" fill="#1f162b" stroke="#9A72AC" stroke-width="3" />
+            <text x="380" y="47" text-anchor="middle" fill="#c084fc" font-family="Inter" font-weight="700" font-size="12">Deal</text>
+
+            <circle cx="210" cy="112" r="21" fill="#141923" stroke="#58C4DD" stroke-width="3" />
+            <text x="210" y="117" text-anchor="middle" fill="#58C4DD" font-family="Inter" font-weight="700" font-size="13">A</text>
+
+            <circle cx="315" cy="178" r="21" fill="#141923" stroke="#FC6255" stroke-width="3" />
+            <text x="315" y="183" text-anchor="middle" fill="#FC6255" font-family="Inter" font-weight="700" font-size="13">B</text>
+
+            <circle cx="555" cy="178" r="21" fill="#141923" stroke="#FC6255" stroke-width="3" />
+            <text x="555" y="183" text-anchor="middle" fill="#FC6255" font-family="Inter" font-weight="700" font-size="13">B</text>
+
+            <!-- Leaf Payoffs (in cents for A) -->
+            <g font-family="JetBrains Mono" font-weight="700" font-size="13" text-anchor="middle">
+              <rect x="63" y="206" width="64" height="30" rx="8" fill="#1b2230" stroke="#FC6255" stroke-width="1.8" />
+              <text x="95" y="226" fill="#FC6255">-20&cent;</text>
+
+              <rect x="213" y="276" width="64" height="30" rx="8" fill="#1b2230" stroke="#83C167" stroke-width="1.8" />
+              <text x="245" y="296" fill="#83C167">+10&cent;</text>
+
+              <rect x="348" y="276" width="64" height="30" rx="8" fill="#1b2230" stroke="#FC6255" stroke-width="1.8" />
+              <text x="380" y="296" fill="#FC6255">-40&cent;</text>
+
+              <rect x="458" y="276" width="64" height="30" rx="8" fill="#1b2230" stroke="#83C167" stroke-width="1.8" />
+              <text x="490" y="296" fill="#83C167">+10&cent;</text>
+
+              <rect x="593" y="276" width="64" height="30" rx="8" fill="#1b2230" stroke="#83C167" stroke-width="1.8" />
+              <text x="625" y="296" fill="#83C167">+30&cent;</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 3B: Why Pure Strategies Break Down -->
+      <div class="manim-card rounded-2xl p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-serif text-xl sm:text-2xl font-semibold text-white">3B. Why Pure Strategies Break Down</h3>
+            <p class="text-sm text-slate-400">
+              Folding the 50/50 deal into a $2\times 2$ matrix reveals a fatal crack: $\text{Maximin} = -5 \neq +5 = \text{Minimax}$.
+            </p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="highlightPokerPure('resigner')" id="pokerPureResBtn" class="px-3 py-1.5 rounded-lg text-xs font-mono border border-manimBlue/40 bg-manimBlue/15 text-manimBlue hover:bg-manimBlue/25 transition">If A = Resigner</button>
+            <button onclick="highlightPokerPure('holder')" id="pokerPureHoldBtn" class="px-3 py-1.5 rounded-lg text-xs font-mono border border-white/15 bg-white/5 text-slate-300 hover:border-manimBlue/40 hover:text-manimBlue transition">If A = Holder</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 items-center">
+          <div class="lg:col-span-3 overflow-x-auto">
+            <table class="w-full border-separate border-spacing-2 text-center font-mono text-sm">
+              <thead>
+                <tr>
+                  <th class="p-2 text-left text-xs text-slate-400 font-normal"><span class="text-manimBlue">A</span> \ <span class="text-manimRed">B</span></th>
+                  <th class="p-2.5 rounded-lg bg-manimRed/10 border border-manimRed/30 text-manimRed">B: Resigner</th>
+                  <th class="p-2.5 rounded-lg bg-manimRed/10 border border-manimRed/30 text-manimRed">B: Seer</th>
+                  <th class="p-2 text-xs text-slate-400">Row Min</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr id="pokerRowResigner">
+                  <td class="p-2.5 rounded-lg bg-manimBlue/10 border border-manimBlue/30 text-manimBlue font-semibold text-left">A: Resigner</td>
+                  <td id="pokerCellRR" class="matrix-cell p-3 rounded-lg bg-surface border border-white/10 text-base font-bold text-manimRed">-5</td>
+                  <td id="pokerCellRS" class="matrix-cell p-3 rounded-lg bg-surface border border-white/10 text-base font-bold text-manimGreen">+5</td>
+                  <td class="p-2.5 rounded-lg bg-obsidian text-manimGold font-bold">-5</td>
+                </tr>
+                <tr id="pokerRowHolder">
+                  <td class="p-2.5 rounded-lg bg-manimBlue/10 border border-manimBlue/30 text-manimBlue font-semibold text-left">A: Holder (Bluff)</td>
+                  <td id="pokerCellHR" class="matrix-cell p-3 rounded-lg bg-surface border border-white/10 text-base font-bold text-manimGreen">+10</td>
+                  <td id="pokerCellHS" class="matrix-cell p-3 rounded-lg bg-surface border border-white/10 text-base font-bold text-manimRed">-5</td>
+                  <td class="p-2.5 rounded-lg bg-obsidian text-manimGold font-bold">-5</td>
+                </tr>
+                <tr>
+                  <td class="p-2 text-left text-xs text-slate-400">Col Max</td>
+                  <td class="p-2 rounded-lg bg-obsidian text-slate-300">+10</td>
+                  <td class="p-2 rounded-lg bg-obsidian text-manimGold font-bold">+5</td>
+                  <td class="p-2 text-xs text-manimRed font-bold">-5 &ne; +5</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="pokerExploitBox" class="lg:col-span-2 rounded-xl bg-obsidian/90 border border-manimRed/30 p-4 space-y-2 text-sm text-slate-300">
+            <div class="text-xs font-mono uppercase text-manimRed font-semibold">Predictability Trap</div>
+            <p>
+              If Player A commits to always playing <strong class="text-manimBlue">Resigner</strong> on Red, Player B can counter with <strong class="text-manimRed">Resigner</strong> (forcing A down to <strong class="text-manimRed">-5&cent;</strong>), whereas if B plays Seer A would get $+5\text{¢}$.
+            </p>
+            <p class="text-xs text-slate-400">
+              No matter which pure row A picks, an adapting Player B always drags A's payoff down to <strong class="text-manimRed">-5&cent;</strong>!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3C: 3Blue1Brown Interactive Mixed Strategy Graph (Canvas) -->
+      <div class="manim-card rounded-2xl p-5 sm:p-7 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="text-xs font-mono uppercase tracking-widest text-manimGold mb-1">Interactive Geometry</div>
+            <h3 class="font-serif text-xl sm:text-2xl font-semibold text-white">3C. The Solution: Mixed Strategies &amp; The Lower Envelope</h3>
+            <p class="text-sm text-slate-400 mt-0.5">
+              Let $p$ be the probability that Player A plays <strong class="text-manimBlue">Holder</strong> (bluffs on Red), and $(1-p)$ play Resigner.
+              Drag the slider—or drag directly on the graph—to climb the <strong class="text-manimGold">gold lower envelope</strong>.
+            </p>
+          </div>
+          <button onclick="animateSnapToOptimalP()" class="shrink-0 px-4 py-2.5 rounded-xl bg-manimGold/20 border border-manimGold text-manimGold font-mono text-xs sm:text-sm font-semibold hover:bg-manimGold/30 transition glow-gold">
+            &#10024; Snap to Optimal p = 0.40
+          </button>
+        </div>
+
+        <!-- Canvas Container -->
+        <div class="rounded-xl bg-obsidian border border-white/10 p-2 sm:p-4 relative">
+          <canvas id="mixedStrategyCanvas" class="w-full h-[320px] sm:h-[380px] block cursor-ew-resize touch-none rounded-lg"></canvas>
+        </div>
+
+        <!-- Slider & Live Readouts -->
+        <div class="space-y-5">
+          <div class="bg-obsidian/80 border border-white/10 rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="bluffSlider" class="text-sm font-medium text-slate-200">
+                Bluff Probability $p = P(\text{Holder})$:
+                <span id="pValueDisplay" class="ml-1 font-mono text-lg font-bold text-manimGold">0.40</span>
+              </label>
+              <span class="text-xs font-mono text-slate-400">
+                $1 - p = P(\text{Resigner}) =$ <span id="oneMinusPDisplay" class="text-slate-200 font-semibold">0.60</span>
+              </span>
+            </div>
+            <input id="bluffSlider" type="range" min="0" max="1" step="0.01" value="0.40" class="manim-slider w-full" />
+            <div class="flex justify-between text-[11px] font-mono text-slate-400">
+              <span>p = 0.00 (Pure Resigner)</span>
+              <span class="text-manimGold font-semibold">p = 0.40 (Optimal Mix)</span>
+              <span>p = 1.00 (Pure Holder)</span>
+            </div>
+          </div>
+
+          <!-- Live Equations & Status -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="rounded-xl bg-obsidian/70 border border-manimBlue/30 p-4 space-y-1">
+              <div class="text-xs font-mono text-manimBlue font-semibold">If B plays RESIGNER</div>
+              <div class="text-xs text-slate-400">$\mathbb{E} = p(+10) + (1-p)(-5) = 15p - 5$</div>
+              <div id="evalBResigner" class="font-mono text-2xl font-bold text-manimBlue pt-1">+1.00</div>
+            </div>
+
+            <div class="rounded-xl bg-obsidian/70 border border-manimRed/30 p-4 space-y-1">
+              <div class="text-xs font-mono text-manimRed font-semibold">If B plays SEER</div>
+              <div class="text-xs text-slate-400">$\mathbb{E} = p(-5) + (1-p)(+5) = -10p + 5$</div>
+              <div id="evalBSeer" class="font-mono text-2xl font-bold text-manimRed pt-1">+1.00</div>
+            </div>
+
+            <div id="mixedStatusCard" class="rounded-xl bg-manimGold/15 border border-manimGold/60 p-4 space-y-1 transition-all">
+              <div id="mixedStatusTag" class="text-xs font-mono text-manimGold font-semibold uppercase">Indifference Peak!</div>
+              <div id="mixedStatusText" class="text-xs text-slate-200 leading-relaxed">
+                B has zero advantage either way! Both lines intersect at $\mathbb{E} = \mathbf{+1.00}$.
+              </div>
+              <div id="mixedGuaranteedVal" class="font-mono text-2xl font-bold text-manimGold pt-0.5">+1.00&cent;</div>
+            </div>
+          </div>
+
+          <!-- Algebraic Solution Box -->
+          <div class="rounded-xl bg-obsidian/70 border border-white/10 p-4 text-center space-y-1">
+            <div class="text-xs font-mono uppercase tracking-wider text-slate-400">Indifference Equation (Unexploitable Equilibrium)</div>
+            <div>$$15p - 5 = -10p + 5 \implies 25p = 10 \implies \mathbf{p = 0.4}, \quad \mathbb{E} = 15(0.4) - 5 = \mathbf{+1}$$</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PART 4: GENERAL-SUM GAMES & NASH EQUILIBRIUM ==================== -->
+    <section id="part4" class="scene-section space-y-8">
+      <div class="space-y-2 border-b border-white/10 pb-4">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+          <span class="px-2.5 py-1 rounded bg-manimGreen/15 text-manimGreen border border-manimGreen/40">SCENE 04</span>
+          <span class="text-slate-400">Relaxing Zero-Sum &rarr; General-Sum Games &amp; Nash Equilibrium</span>
+        </div>
+        <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">Part 4: Strict Domination &amp; Nash Equilibrium</h2>
+        <p class="text-slate-300 max-w-3xl leading-relaxed">
+          In general-sum games, players aren't strictly opposed—both can win or both can lose. Now each cell holds a pair of payoffs
+          $(u_A, u_B)$, and minimax is replaced by <strong class="text-manimGreen">Nash Equilibrium</strong>.
+        </p>
+      </div>
+
+      <!-- 4A: The Prisoner's Dilemma & Strict Domination -->
+      <div class="manim-card rounded-2xl p-5 sm:p-7 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="font-serif text-xl sm:text-2xl font-semibold text-white">4A. The Prisoner's Dilemma &amp; Strict Domination</h3>
+            <p class="text-sm text-slate-400 mt-0.5">
+              Payoffs $(\color{#58C4DD}{A}, \color{#FC6255}{B})$ represent negative years in prison. Explore why rational self-interest destroys cooperation.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setPDMode('bCoop')" id="pdBtnCoop" class="px-3 py-1.5 rounded-lg text-xs font-mono border border-white/15 bg-white/5 text-slate-200 hover:border-manimBlue transition">If B Cooperates</button>
+            <button onclick="setPDMode('bDef')" id="pdBtnDef" class="px-3 py-1.5 rounded-lg text-xs font-mono border border-white/15 bg-white/5 text-slate-200 hover:border-manimBlue transition">If B Defects</button>
+            <button onclick="setPDMode('full')" id="pdBtnFull" class="px-3 py-1.5 rounded-lg text-xs font-mono border border-manimGold/60 bg-manimGold/15 text-manimGold hover:bg-manimGold/25 transition font-semibold">Show Full Domination Arrows</button>
+          </div>
+        </div>
+
+        <!-- Interactive SVG Prisoner's Dilemma Bi-Matrix -->
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 items-center">
+          <div class="lg:col-span-3 rounded-xl bg-obsidian/90 border border-white/10 p-4">
+            <svg id="pdSvg" viewBox="0 0 460 280" class="w-full h-auto select-none">
+              <defs>
+                <marker id="pdArrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#58C4DD" />
+                </marker>
+                <marker id="pdArrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#FC6255" />
+                </marker>
+              </defs>
+
+              <!-- Headers -->
+              <text x="200" y="24" text-anchor="middle" fill="#FC6255" font-family="JetBrains Mono" font-size="12" font-weight="600">B: Cooperate</text>
+              <text x="360" y="24" text-anchor="middle" fill="#FC6255" font-family="JetBrains Mono" font-size="12" font-weight="600">B: Defect</text>
+
+              <text x="64" y="102" text-anchor="middle" fill="#58C4DD" font-family="JetBrains Mono" font-size="12" font-weight="600">A: Cooperate</text>
+              <text x="64" y="212" text-anchor="middle" fill="#58C4DD" font-family="JetBrains Mono" font-size="12" font-weight="600">A: Defect</text>
+
+              <!-- Cells -->
+              <!-- (C, C) -->
+              <rect id="pdCellCC" x="130" y="42" width="140" height="100" rx="14" fill="#141923" stroke="rgba(255,255,255,0.14)" stroke-width="2" class="transition-all duration-300" />
+              <text x="200" y="92" text-anchor="middle" font-family="JetBrains Mono" font-size="20" font-weight="700">
+                <tspan fill="#58C4DD">-1</tspan><tspan fill="#64748b">, </tspan><tspan fill="#FC6255">-1</tspan>
+              </text>
+              <text x="200" y="122" text-anchor="middle" fill="#83C167" font-family="Inter" font-size="10.5">Globally Best</text>
+
+              <!-- (C, D) -->
+              <rect id="pdCellCD" x="290" y="42" width="140" height="100" rx="14" fill="#141923" stroke="rgba(255,255,255,0.14)" stroke-width="2" class="transition-all duration-300" />
+              <text x="360" y="92" text-anchor="middle" font-family="JetBrains Mono" font-size="20" font-weight="700">
+                <tspan fill="#58C4DD">-9</tspan><tspan fill="#64748b">, </tspan><tspan fill="#FC6255">0</tspan>
+              </text>
+              <text x="360" y="122" text-anchor="middle" fill="#94a3b8" font-family="Inter" font-size="10.5">B tempts / A burned</text>
+
+              <!-- (D, C) -->
+              <rect id="pdCellDC" x="130" y="158" width="140" height="100" rx="14" fill="#141923" stroke="rgba(255,255,255,0.14)" stroke-width="2" class="transition-all duration-300" />
+              <text x="200" y="208" text-anchor="middle" font-family="JetBrains Mono" font-size="20" font-weight="700">
+                <tspan fill="#58C4DD">0</tspan><tspan fill="#64748b">, </tspan><tspan fill="#FC6255">-9</tspan>
+              </text>
+              <text x="200" y="238" text-anchor="middle" fill="#94a3b8" font-family="Inter" font-size="10.5">A tempts / B burned</text>
+
+              <!-- (D, D) -->
+              <rect id="pdCellDD" x="290" y="158" width="140" height="100" rx="14" fill="rgba(247,220,111,0.12)" stroke="#F7DC6F" stroke-width="2.5" class="transition-all duration-300" />
+              <text x="360" y="208" text-anchor="middle" font-family="JetBrains Mono" font-size="20" font-weight="700">
+                <tspan fill="#58C4DD">-6</tspan><tspan fill="#64748b">, </tspan><tspan fill="#FC6255">-6</tspan>
+              </text>
+              <text x="360" y="238" text-anchor="middle" fill="#F7DC6F" font-family="JetBrains Mono" font-size="10.5" font-weight="700">NASH EQUILIBRIUM</text>
+
+              <!-- Domination Arrows -->
+              <!-- A improves in Col 1 (-1 -> 0) -->
+              <g id="pdArrowA1" class="transition-opacity duration-300">
+                <path d="M 164 114 L 164 182" stroke="#58C4DD" stroke-width="3.2" marker-end="url(#pdArrBlue)" filter="drop-shadow(0 0 6px rgba(88,196,221,0.7))" />
+                <rect x="136" y="140" width="56" height="18" rx="4" fill="#0b0e14" />
+                <text x="164" y="152" text-anchor="middle" fill="#58C4DD" font-family="JetBrains Mono" font-size="10" font-weight="700">-1 &rarr; 0</text>
+              </g>
+              <!-- A improves in Col 2 (-9 -> -6) -->
+              <g id="pdArrowA2" class="transition-opacity duration-300">
+                <path d="M 324 114 L 324 182" stroke="#58C4DD" stroke-width="3.2" marker-end="url(#pdArrBlue)" filter="drop-shadow(0 0 6px rgba(88,196,221,0.7))" />
+                <rect x="294" y="140" width="60" height="18" rx="4" fill="#0b0e14" />
+                <text x="324" y="152" text-anchor="middle" fill="#58C4DD" font-family="JetBrains Mono" font-size="10" font-weight="700">-9 &rarr; -6</text>
+              </g>
+              <!-- B improves in Row 1 (-1 -> 0) -->
+              <g id="pdArrowB1" class="transition-opacity duration-300">
+                <path d="M 244 74 L 316 74" stroke="#FC6255" stroke-width="3.2" marker-end="url(#pdArrRed)" filter="drop-shadow(0 0 6px rgba(252,98,85,0.7))" />
+                <rect x="255" y="51" width="52" height="17" rx="4" fill="#0b0e14" />
+                <text x="281" y="63" text-anchor="middle" fill="#FC6255" font-family="JetBrains Mono" font-size="10" font-weight="700">-1 &rarr; 0</text>
+              </g>
+              <!-- B improves in Row 2 (-9 -> -6) -->
+              <g id="pdArrowB2" class="transition-opacity duration-300">
+                <path d="M 244 190 L 316 190" stroke="#FC6255" stroke-width="3.2" marker-end="url(#pdArrRed)" filter="drop-shadow(0 0 6px rgba(252,98,85,0.7))" />
+                <rect x="253" y="167" width="56" height="17" rx="4" fill="#0b0e14" />
+                <text x="281" y="179" text-anchor="middle" fill="#FC6255" font-family="JetBrains Mono" font-size="10" font-weight="700">-9 &rarr; -6</text>
+              </g>
+            </svg>
+          </div>
+
+          <div id="pdExplanationBox" class="lg:col-span-2 rounded-xl bg-obsidian/90 border border-white/10 p-5 space-y-3 text-sm text-slate-300 leading-relaxed">
+            <div class="text-xs font-mono uppercase tracking-wider text-manimGold font-semibold">Strict Domination Trap</div>
+            <p>
+              No matter what the other prisoner does, <strong class="text-white">Defect strictly dominates Cooperate</strong> for both players:
+            </p>
+            <ul class="space-y-1.5 text-xs sm:text-sm">
+              <li>&bull; If B cooperates: A prefers $0$ over $-1$ (<span class="text-manimBlue font-semibold">Defect</span>).</li>
+              <li>&bull; If B defects: A prefers $-6$ over $-9$ (<span class="text-manimBlue font-semibold">Defect</span>).</li>
+            </ul>
+            <p class="text-xs text-slate-400 border-t border-white/10 pt-2.5">
+              Even though $(-1, -1)$ is strictly better for both, every arrow pushes both prisoners straight into $(-6, -6)$.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4B: Interactive Nash Equilibrium Quiz (Page 8 3x3 Matrix) -->
+      <div class="manim-card rounded-2xl p-5 sm:p-7 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="text-xs font-mono uppercase tracking-widest text-manimGreen mb-1">Interactive Lab &bull; Page 8 Quiz</div>
+            <h3 class="font-serif text-xl sm:text-2xl font-semibold text-white">4B. Hunt for the Pure Nash Equilibrium</h3>
+            <p class="text-sm text-slate-400 mt-0.5">
+              A strategy profile $(s_1^*, \dots, s_n^*)$ is a <strong class="text-manimGreen">Nash Equilibrium</strong> if <em>no single player can gain by unilaterally changing their own strategy</em>.
+              <strong class="text-white">Click any cell</strong> to test unilateral deviations!
+            </p>
+          </div>
+          <button onclick="selectNashCell(2, 2)" class="shrink-0 px-3.5 py-2 rounded-xl bg-manimGreen/15 border border-manimGreen/50 text-manimGreen font-mono text-xs font-semibold hover:bg-manimGreen/25 transition">
+            Reveal N.E. (6, 6)
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- Clickable 3x3 Matrix with SVG Deviation Arrows Overlay -->
+          <div class="lg:col-span-7 relative rounded-xl bg-obsidian/90 border border-white/10 p-4 sm:p-5">
+            <!-- Column headers -->
+            <div class="grid grid-cols-4 gap-3 mb-2 text-center font-mono text-xs text-manimRed font-semibold">
+              <div class="text-slate-500 text-left pl-1">A \ B</div>
+              <div>Col 1</div>
+              <div>Col 2</div>
+              <div>Col 3</div>
+            </div>
+
+            <!-- Grid wrapper with relative positioning for SVG arrow overlay -->
+            <div class="relative">
+              <div id="nashGrid" class="grid grid-cols-4 gap-3 items-center">
+                <!-- Populated by JS -->
+              </div>
+              <!-- Dynamic SVG Arrow Overlay (aligned to the 3x3 cell area: cols 2..4) -->
+              <svg id="nashArrowOverlay" viewBox="0 0 400 300" preserveAspectRatio="none" class="pointer-events-none absolute inset-0 w-full h-full z-20"></svg>
+            </div>
+          </div>
+
+          <!-- Live Deviation Diagnostics Panel -->
+          <div class="lg:col-span-5 space-y-4">
+            <div id="nashDiagCard" class="rounded-xl bg-obsidian/90 border border-white/15 p-5 space-y-3 transition-all">
+              <div class="flex items-center justify-between">
+                <span id="nashDiagBadge" class="px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-manimBlue/15 text-manimBlue">CLICK A CELL</span>
+                <span id="nashSelectedCoords" class="font-mono text-xs text-slate-400">Row 1, Col 1</span>
+              </div>
+              <h4 id="nashDiagTitle" class="font-serif text-xl font-bold text-white">Testing Unilateral Deviations</h4>
+              <div id="nashDiagBody" class="space-y-2.5 text-sm text-slate-300 leading-relaxed">
+                Click any of the 9 cells on the left to check whether Player A (blue vertical arrows) or Player B (red horizontal arrows) wants to jump to a better payoff.
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-surface/60 border border-white/10 p-3.5 text-xs text-slate-400 flex items-center gap-3">
+              <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-manimBlue inline-block"></span> A moves vertically</div>
+              <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-manimRed inline-block"></span> B moves horizontally</div>
+              <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-manimGreen inline-block"></span> Stable N.E.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4C: The 3 Fundamental Theorems -->
+      <div class="space-y-4">
+        <h3 class="font-serif text-2xl font-bold text-white">4C. Three Fundamental Theorems of Game Theory</h3>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+          <!-- Theorem 1: IESDS -->
+          <div class="manim-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <div class="text-xs font-mono text-manimBlue uppercase tracking-wider">Theorem 1</div>
+              <h4 class="font-serif text-xl font-bold text-white">Iterated Elimination of Strictly Dominated Strategies</h4>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Deleting strictly dominated rows or columns <strong class="text-white">never eliminates a Nash Equilibrium</strong>. If only one cell survives, it is the unique N.E.
+              </p>
+            </div>
+            <!-- Mini Interactive IESDS Demo -->
+            <div class="rounded-xl bg-obsidian/80 border border-white/10 p-3.5 space-y-3">
+              <div class="grid grid-cols-2 gap-2 font-mono text-xs text-center">
+                <div id="iesds-cc" class="p-2 rounded bg-surface border border-white/10 transition-all duration-300">(-1, -1)</div>
+                <div id="iesds-cd" class="p-2 rounded bg-surface border border-white/10 transition-all duration-300">(-9, 0)</div>
+                <div id="iesds-dc" class="p-2 rounded bg-surface border border-white/10 transition-all duration-300">(0, -9)</div>
+                <div id="iesds-dd" class="p-2 rounded bg-surface border border-white/10 transition-all duration-300">(-6, -6)</div>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span id="iesdsStatus" class="text-[11px] font-mono text-slate-400">Step 0: Full 2&times;2 game</span>
+                <button onclick="stepIESDS()" class="px-2.5 py-1 rounded-lg bg-manimBlue/15 border border-manimBlue/40 text-manimBlue text-[11px] font-mono hover:bg-manimBlue/25 transition">
+                  Step &rarr;
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Theorem 2: Nash's Theorem (1950) -->
+          <div class="manim-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <div class="text-xs font-mono text-manimGold uppercase tracking-wider">Theorem 2</div>
+              <h4 class="font-serif text-xl font-bold text-white">Nash's Theorem (1950)</h4>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                In <strong class="text-white">any finite game</strong> (finite players, finite actions), there is <strong class="text-manimGold">always at least one Nash Equilibrium</strong>—though it may require <em>mixed strategies</em>.
+              </p>
+            </div>
+            <!-- Geometric Fixed-Point Motif -->
+            <div class="rounded-xl bg-obsidian/80 border border-white/10 p-3.5 flex flex-col items-center gap-2">
+              <svg viewBox="0 0 220 108" class="w-full h-24">
+                <!-- Strategy Simplex Triangle -->
+                <polygon points="110,12 34,94 186,94" fill="rgba(247,220,111,0.06)" stroke="#58C4DD" stroke-width="1.8" />
+                <!-- Best-response curves intersecting at fixed point -->
+                <path d="M 54 88 Q 108 44 166 86" fill="none" stroke="#58C4DD" stroke-width="2" />
+                <path d="M 76 52 Q 112 72 146 52" fill="none" stroke="#FC6255" stroke-width="2" />
+                <!-- Glowing Fixed Point -->
+                <circle cx="110" cy="64" r="6" fill="#F7DC6F" filter="drop-shadow(0 0 8px rgba(247,220,111,0.9))" />
+                <circle cx="110" cy="64" r="12" fill="none" stroke="#F7DC6F" stroke-opacity="0.45" stroke-dasharray="3 3" />
+                <text x="110" y="105" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="9">Kakutani Fixed Point &rArr; N.E. Exists</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Theorem 3: Repeated Games & Backward Induction -->
+          <div class="manim-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <div class="text-xs font-mono text-manimRed uppercase tracking-wider">Theorem 3</div>
+              <h4 class="font-serif text-xl font-bold text-white">Repeated Games (Backward Induction)</h4>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Repeat a game with a unique N.E. a <strong class="text-white">known finite $n$ times</strong>? By backward induction from round $n$, rational players play the stage N.E. in <em>every single round</em>.
+              </p>
+            </div>
+            <!-- Interactive Backward Induction Timeline -->
+            <div class="rounded-xl bg-obsidian/80 border border-white/10 p-3.5 space-y-3">
+              <div class="flex items-center justify-between gap-1.5" id="backwardTimeline">
+                <div data-round="1" class="bi-node flex-1 py-2 rounded-lg bg-surface border border-white/10 text-center font-mono text-[11px] text-slate-400 transition-all duration-300">R1<br/><span class="text-[9px]">?</span></div>
+                <div data-round="2" class="bi-node flex-1 py-2 rounded-lg bg-surface border border-white/10 text-center font-mono text-[11px] text-slate-400 transition-all duration-300">R2<br/><span class="text-[9px]">?</span></div>
+                <div data-round="3" class="bi-node flex-1 py-2 rounded-lg bg-surface border border-white/10 text-center font-mono text-[11px] text-slate-400 transition-all duration-300">R3<br/><span class="text-[9px]">?</span></div>
+                <div data-round="4" class="bi-node flex-1 py-2 rounded-lg bg-surface border border-white/10 text-center font-mono text-[11px] text-slate-400 transition-all duration-300">R4<br/><span class="text-[9px]">?</span></div>
+                <div data-round="5" class="bi-node flex-1 py-2 rounded-lg bg-surface border border-white/10 text-center font-mono text-[11px] text-slate-400 transition-all duration-300">R5<br/><span class="text-[9px]">?</span></div>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span id="biStatusText" class="text-[11px] font-mono text-slate-400">Known horizon n = 5</span>
+                <button onclick="runBackwardInduction()" id="biRunBtn" class="px-2.5 py-1 rounded-lg bg-manimRed/15 border border-manimRed/45 text-manimRed text-[11px] font-mono hover:bg-manimRed/25 transition">
+                  &#9664; Induct
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PART 5: SUMMARY CHEAT-SHEET ==================== -->
+    <section id="summary" class="scene-section space-y-6">
+      <div class="space-y-2 border-b border-white/10 pb-4">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+          <span class="px-2.5 py-1 rounded bg-white/10 text-white border border-white/20">SYNTHESIS</span>
+          <span class="text-slate-400">Complete Week 9 Cheat-Sheet</span>
+        </div>
+        <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">Summary Cheat-Sheet</h2>
+        <p class="text-slate-300 text-sm sm:text-base">
+          Every relaxation we made in one bird's-eye table. Click any row to jump straight back to its interactive lab.
+        </p>
+      </div>
+
+      <div class="manim-card rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-obsidian/90 border-b border-white/10 text-xs font-mono uppercase tracking-wider text-slate-400">
+                <th class="py-4 px-5">Game Type</th>
+                <th class="py-4 px-5">Optimal Strategy</th>
+                <th class="py-4 px-5">Key Mathematical Concept</th>
+                <th class="py-4 px-5 text-right">Scene</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/10 text-sm">
+              <tr onclick="location.hash='#part1'" class="cursor-pointer hover:bg-manimBlue/10 transition">
+                <td class="py-4 px-5 font-semibold text-white">
+                  <span class="inline-block w-2.5 h-2.5 rounded-full bg-manimBlue mr-2"></span>
+                  Deterministic, Perfect Info, Zero-Sum
+                </td>
+                <td class="py-4 px-5">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-mono bg-manimBlue/15 text-manimBlue border border-manimBlue/30">Pure Strategy</span>
+                </td>
+                <td class="py-4 px-5 text-slate-200">$\text{Minimax} = \text{Maximin}$</td>
+                <td class="py-4 px-5 text-right font-mono text-xs text-manimBlue">Part 1 &rarr;</td>
+              </tr>
+
+              <tr onclick="location.hash='#part2'" class="cursor-pointer hover:bg-manimPurple/10 transition">
+                <td class="py-4 px-5 font-semibold text-white">
+                  <span class="inline-block w-2.5 h-2.5 rounded-full bg-manimPurple mr-2"></span>
+                  Stochastic, Perfect Info, Zero-Sum
+                </td>
+                <td class="py-4 px-5">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-mono bg-manimPurple/15 text-manimPurple border border-manimPurple/30">Pure Strategy</span>
+                </td>
+                <td class="py-4 px-5 text-slate-200">Fold random chance nodes into expected values</td>
+                <td class="py-4 px-5 text-right font-mono text-xs text-manimPurple">Part 2 &rarr;</td>
+              </tr>
+
+              <tr onclick="location.hash='#part3'" class="cursor-pointer hover:bg-manimGold/10 transition">
+                <td class="py-4 px-5 font-semibold text-white">
+                  <span class="inline-block w-2.5 h-2.5 rounded-full bg-manimGold mr-2"></span>
+                  Hidden Information (Imperfect Info)
+                </td>
+                <td class="py-4 px-5">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-mono bg-manimGold/20 text-manimGold border border-manimGold/40 font-semibold">Mixed Strategy</span>
+                </td>
+                <td class="py-4 px-5 text-slate-200">Bluffing / randomization is necessary ($\text{Maximin} \neq \text{Minimax}$ in pure)</td>
+                <td class="py-4 px-5 text-right font-mono text-xs text-manimGold">Part 3 &rarr;</td>
+              </tr>
+
+              <tr onclick="location.hash='#part4'" class="cursor-pointer hover:bg-manimGreen/10 transition">
+                <td class="py-4 px-5 font-semibold text-white">
+                  <span class="inline-block w-2.5 h-2.5 rounded-full bg-manimGreen mr-2"></span>
+                  General-Sum (Non-Zero-Sum)
+                </td>
+                <td class="py-4 px-5">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-mono bg-manimGreen/15 text-manimGreen border border-manimGreen/30">Pure or Mixed</span>
+                </td>
+                <td class="py-4 px-5 text-slate-200"><strong class="text-manimGreen">Nash Equilibrium</strong> (no regret / no unilateral deviation)</td>
+                <td class="py-4 px-5 text-right font-mono text-xs text-manimGreen">Part 4 &rarr;</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <footer class="text-center pt-6 text-xs font-mono text-slate-500">
+        Interactive Visual Explainer inspired by 3Blue1Brown (Manim) &bull; Week 9: Game Theory &amp; Multi-Agent RL
+      </footer>
+    </section>
+
+  </main>
+
+  <!-- ==================== INTERACTIVE VISUALIZATION ENGINE ==================== -->
+  <script>
+    /* =========================================================================
+       0. SCROLL PROGRESS & CHAPTER NAVIGATION TRACKING
+       ========================================================================= */
+    function initScrollTracking() {
+      const progressBar = document.getElementById('scrollProgressBar');
+      const navLinks = document.querySelectorAll('.nav-pill');
+      const sections = document.querySelectorAll('.scene-section');
+
+      window.addEventListener('scroll', () => {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        if (progressBar) progressBar.style.width = pct + '%';
+      }, { passive: true });
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const id = entry.target.id;
+            navLinks.forEach((link) => {
+              link.classList.toggle('active', link.dataset.section === id);
+            });
+          }
+        });
+      }, { rootMargin: '-25% 0px -60% 0px' });
+
+      sections.forEach((sec) => observer.observe(sec));
+    }
+
+    /* =========================================================================
+       1. INTRO: 4-DIMENSION ASSUMPTIONS DASHBOARD
+       ========================================================================= */
+    const roadmapState = {
+      players: false,     // false: 2 Players, true: n Players
+      sum: false,         // false: Zero-Sum, true: General-Sum
+      determinism: false, // false: Deterministic, true: Stochastic
+      info: false         // false: Perfect Info, true: Hidden Info
+    };
+
+    function toggleDimension(key) {
+      roadmapState[key] = !roadmapState[key];
+      renderRoadmapDashboard();
+    }
+
+    function applyRoadmapPreset(partNum) {
+      if (partNum === 1) {
+        Object.assign(roadmapState, { players: false, sum: false, determinism: false, info: false });
+      } else if (partNum === 2) {
+        Object.assign(roadmapState, { players: false, sum: false, determinism: true, info: false });
+      } else if (partNum === 3) {
+        Object.assign(roadmapState, { players: false, sum: false, determinism: true, info: true });
+      } else if (partNum === 4) {
+        Object.assign(roadmapState, { players: true, sum: true, determinism: false, info: false });
+      }
+      renderRoadmapDashboard();
+    }
+
+    function renderRoadmapDashboard() {
+      const configs = {
+        players:     { off: '2 Players',     on: 'n Players',    color: '#58C4DD', barClass: 'bg-manimBlue' },
+        sum:         { off: 'Zero-Sum',      on: 'General-Sum',  color: '#83C167', barClass: 'bg-manimGreen' },
+        determinism: { off: 'Deterministic', on: 'Stochastic',   color: '#9A72AC', barClass: 'bg-manimPurple' },
+        info:        { off: 'Perfect Info',  on: 'Hidden Info',  color: '#F7DC6F', barClass: 'bg-manimGold' }
+      };
+
+      Object.keys(configs).forEach((k) => {
+        const isRelaxed = roadmapState[k];
+        const valEl = document.getElementById(`dim-val-${k}`);
+        const badgeEl = document.getElementById(`dim-badge-${k}`);
+        const barEl = document.getElementById(`dim-bar-${k}`);
+        const cardEl = document.getElementById(`dim-card-${k}`);
+
+        valEl.textContent = isRelaxed ? configs[k].on : configs[k].off;
+        badgeEl.textContent = isRelaxed ? 'RELAXED' : 'BASE';
+
+        if (isRelaxed) {
+          badgeEl.style.background = `${configs[k].color}28`;
+          badgeEl.style.color = configs[k].color;
+          barEl.style.width = '100%';
+          barEl.style.backgroundColor = configs[k].color;
+          cardEl.style.borderColor = `${configs[k].color}77`;
+        } else {
+          badgeEl.style.background = 'rgba(88, 196, 221, 0.15)';
+          badgeEl.style.color = '#58C4DD';
+          barEl.style.width = '45%';
+          barEl.style.backgroundColor = '#58C4DD';
+          cardEl.style.borderColor = 'rgba(255,255,255,0.1)';
+        }
+      });
+
+      // Update regime readout based on most impactful relaxation
+      const tag = document.getElementById('roadmapRegimeTag');
+      const title = document.getElementById('roadmapRegimeTitle');
+      const desc = document.getElementById('roadmapRegimeDesc');
+      const jump = document.getElementById('roadmapJumpLink');
+      const readout = document.getElementById('roadmapReadout');
+
+      if (roadmapState.sum || roadmapState.players) {
+        tag.textContent = 'PART 4 REGIME';
+        tag.className = 'px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-manimGreen/20 text-manimGreen';
+        title.textContent = 'General-Sum / Multi-Player Games (Prisoner\'s Dilemma, Markets)';
+        desc.innerHTML = 'Players are not strictly opposing. Minimax no longer applies—we solve for <strong class="text-manimGreen">Nash Equilibrium</strong> (guaranteed to exist by Nash\'s 1950 Theorem).';
+        jump.href = '#part4';
+        readout.style.borderColor = 'rgba(131,193,103,0.4)';
+      } else if (roadmapState.info) {
+        tag.textContent = 'PART 3 REGIME';
+        tag.className = 'px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-manimGold/20 text-manimGold';
+        title.textContent = 'Hidden Information Games (Mini-Poker, Fog of War)';
+        desc.innerHTML = 'Pure strategies break down (Minimax &ne; Maximin). Players must randomize (<strong class="text-manimGold">Mixed Strategies</strong> &amp; bluffing) to remain unexploitable.';
+        jump.href = '#part3';
+        readout.style.borderColor = 'rgba(247,220,111,0.45)';
+      } else if (roadmapState.determinism) {
+        tag.textContent = 'PART 2 REGIME';
+        tag.className = 'px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-manimPurple/20 text-manimPurple';
+        title.textContent = 'Stochastic Perfect-Info Games (Backgammon, Dice Trees)';
+        desc.innerHTML = 'Von Neumann\'s Insight: fold chance nodes into <strong class="text-manimPurple">expected values</strong>. Randomness alone doesn\'t break minimax—an optimal pure strategy still exists!';
+        jump.href = '#part2';
+        readout.style.borderColor = 'rgba(154,114,172,0.45)';
+      } else {
+        tag.textContent = 'PART 1 REGIME';
+        tag.className = 'px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-manimBlue/20 text-manimBlue';
+        title.textContent = 'The Simplest Game (Chess, Checkers, Tic-Tac-Toe)';
+        desc.innerHTML = '2-player, zero-sum, deterministic, perfect information. Optimal <strong class="text-manimGold">pure strategies</strong> always exist, and Minimax = Maximin.';
+        jump.href = '#part1';
+        readout.style.borderColor = 'rgba(88,196,221,0.35)';
+      }
+    }
+
+    /* =========================================================================
+       2. PART 1: GAME TREE & MINIMAX MATRIX LAB (SYNCHRONIZED)
+       ========================================================================= */
+    const part1StrategiesA = ['LL', 'LR', 'RL', 'RR'];
+    const part1StrategiesB = ['LR', 'MR', 'RR'];
+    // Exact payoffs generated directly by the game tree:
+    // Row 0 (LL): [7, 1, 4], Row 1 (LR): [7, 3, 4], Row 2 (RL): [2, 2, 2], Row 3 (RR): [2, 2, 2]
+    const part1Matrix = [
+      [7, 1, 4],
+      [7, 3, 4],
+      [2, 2, 2],
+      [2, 2, 2]
+    ];
+
+    let activeStratA = 'LR';
+    let activeStratB = 'MR';
+    let minimaxAnimTimers = [];
+    let highlightedRowMinIdx = null;
+    let minimaxSolved = false;
+
+    function buildPart1Matrix() {
+      const tbody = document.getElementById('part1MatrixBody');
+      tbody.innerHTML = '';
+
+      part1StrategiesA.forEach((sA, rIdx) => {
+        const rowMin = Math.min(...part1Matrix[rIdx]);
+        const tr = document.createElement('tr');
+        tr.id = `p1-row-${rIdx}`;
+        tr.className = 'cursor-pointer transition';
+
+        // Row label cell
+        const tdLabel = document.createElement('td');
+        tdLabel.className = 'p-2.5 rounded-lg bg-manimBlue/10 border border-manimBlue/30 text-manimBlue font-semibold text-left hover:bg-manimBlue/20 transition';
+        tdLabel.textContent = `(${sA[0]}, ${sA[1]})`;
+        tdLabel.onclick = () => {
+          highlightedRowMinIdx = rIdx;
+          const minCol = part1Matrix[rIdx].indexOf(rowMin);
+          selectPart1Strategy(sA, part1StrategiesB[minCol]);
+          updateMinimaxNarration(rIdx);
+        };
+        tr.appendChild(tdLabel);
+
+        // Payoff cells
+        part1Matrix[rIdx].forEach((val, cIdx) => {
+          const td = document.createElement('td');
+          td.id = `p1-cell-${rIdx}-${cIdx}`;
+          td.className = 'matrix-cell p-3 rounded-lg bg-surface border border-white/10 text-slate-200 font-bold hover:border-manimGold/60';
+          td.textContent = val;
+          td.onclick = () => {
+            highlightedRowMinIdx = rIdx;
+            selectPart1Strategy(sA, part1StrategiesB[cIdx]);
+            updateMinimaxNarration(rIdx);
+          };
+          tr.appendChild(td);
+        });
+
+        // Row Min Guarantee cell
+        const tdMin = document.createElement('td');
+        tdMin.id = `p1-rowmin-${rIdx}`;
+        tdMin.className = 'matrix-cell p-2.5 rounded-lg bg-obsidian border border-white/10 text-slate-400 font-bold';
+        tdMin.textContent = rowMin;
+        tr.appendChild(tdMin);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function selectPart1Strategy(newA, newB) {
+      if (newA) activeStratA = newA;
+      if (newB) activeStratB = newB;
+
+      // Update A & B buttons styling
+      document.querySelectorAll('.p1-btn-a').forEach((btn) => {
+        const isAct = btn.dataset.stratA === activeStratA;
+        btn.className = isAct
+          ? 'p1-btn-a px-2 py-2 rounded-lg font-mono text-xs sm:text-sm border border-manimBlue bg-manimBlue/20 text-manimBlue font-semibold glow-blue transition'
+          : 'p1-btn-a px-2 py-2 rounded-lg font-mono text-xs sm:text-sm border border-white/10 bg-surface text-slate-300 hover:border-manimBlue transition';
+      });
+      document.querySelectorAll('.p1-btn-b').forEach((btn) => {
+        const isAct = btn.dataset.stratB === activeStratB;
+        btn.className = isAct
+          ? 'p1-btn-b px-2 py-2 rounded-lg font-mono text-xs sm:text-sm border border-manimRed bg-manimRed/20 text-manimRed font-semibold glow-red transition'
+          : 'p1-btn-b px-2 py-2 rounded-lg font-mono text-xs sm:text-sm border border-white/10 bg-surface text-slate-300 hover:border-manimRed transition';
+      });
+
+      renderPart1TreeAndMatrix();
+    }
+
+    function renderPart1TreeAndMatrix() {
+      const a1 = activeStratA[0]; // L or R at Node 1
+      const a4 = activeStratA[1]; // L or R at Node 4
+      const b2 = activeStratB[0]; // L, M, or R at Node 2
+      const b3 = activeStratB[1]; // R at Node 3
+
+      // Reset all edges & leaves
+      const allEdges = ['edge-n1-L','edge-n1-R','edge-n2-L','edge-n2-M','edge-n2-R','edge-n3-R','edge-n4-L','edge-n4-R'];
+      allEdges.forEach((id) => {
+        const el = document.getElementById(id);
+        el.setAttribute('stroke', '#334155');
+        el.setAttribute('stroke-width', '2.5');
+        el.classList.remove('svg-active-path', 'svg-policy-dashed');
+      });
+
+      ['leaf-7','leaf-4','leaf-2','leaf-1','leaf-3'].forEach((id) => {
+        const rect = document.querySelector(`#${id} rect`);
+        const txt = document.querySelector(`#${id} text`);
+        rect.setAttribute('stroke', '#475569');
+        rect.setAttribute('fill', '#1b2230');
+        txt.setAttribute('fill', '#e2e8f0');
+      });
+
+      // Highlight policy choices subtly (even unreached ones!)
+      const policyEdgeA4 = document.getElementById(`edge-n4-${a4}`);
+      const policyEdgeB2 = document.getElementById(`edge-n2-${b2}`);
+      const policyEdgeB3 = document.getElementById(`edge-n3-${b3}`);
+
+      // Trace actual path played
+      const activeEdges = [];
+      let reachedLeafId = '';
+      let payoff = 0;
+      let node4Reached = false;
+      let pathText = '';
+
+      activeEdges.push(`edge-n1-${a1}`);
+      if (a1 === 'R') {
+        activeEdges.push('edge-n3-R');
+        reachedLeafId = 'leaf-2';
+        payoff = 2;
+        pathText = `Node 1 (<strong class="text-manimBlue">R</strong>) &rarr; Node 3 (<strong class="text-manimRed">R</strong>) &rarr; Payoff <strong class="text-manimGold">+2</strong>. Notice <strong class="text-manimBlue">Node 4 is never reached</strong>, yet A's strategy book (${activeStratA[0]}, ${activeStratA[1]}) still specifies <strong class="text-manimBlue">${a4}</strong> there!`;
+      } else {
+        activeEdges.push(`edge-n2-${b2}`);
+        if (b2 === 'L') {
+          reachedLeafId = 'leaf-7';
+          payoff = 7;
+          pathText = `Node 1 (<strong class="text-manimBlue">L</strong>) &rarr; Node 2 (<strong class="text-manimRed">L</strong>) &rarr; Payoff <strong class="text-manimGold">+7</strong>. (Node 4 is unreached here, though A still specifies <strong class="text-manimBlue">${a4}</strong>.)`;
+        } else if (b2 === 'R') {
+          reachedLeafId = 'leaf-4';
+          payoff = 4;
+          pathText = `Node 1 (<strong class="text-manimBlue">L</strong>) &rarr; Node 2 (<strong class="text-manimRed">R</strong>) &rarr; Payoff <strong class="text-manimGold">+4</strong>. (Node 4 is unreached here, though A still specifies <strong class="text-manimBlue">${a4}</strong>.)`;
+        } else {
+          node4Reached = true;
+          activeEdges.push(`edge-n4-${a4}`);
+          reachedLeafId = a4 === 'L' ? 'leaf-1' : 'leaf-3';
+          payoff = a4 === 'L' ? 1 : 3;
+          pathText = `Node 1 (<strong class="text-manimBlue">L</strong>) &rarr; Node 2 (<strong class="text-manimRed">M</strong>) &rarr; Node 4 (<strong class="text-manimBlue">${a4}</strong>) &rarr; Payoff <strong class="text-manimGold">+${payoff}</strong>.`;
+        }
+      }
+
+      // Show dashed policy edge for unreached Node 4 to visually teach π(s)
+      const unreachedTag = document.getElementById('node4UnreachedTag');
+      const node4Group = document.getElementById('node-4');
+      if (!node4Reached) {
+        policyEdgeA4.setAttribute('stroke', '#58C4DD');
+        policyEdgeA4.setAttribute('stroke-width', '3');
+        policyEdgeA4.classList.add('svg-policy-dashed');
+        unreachedTag.setAttribute('opacity', '1');
+        node4Group.style.opacity = '0.72';
+      } else {
+        unreachedTag.setAttribute('opacity', '0');
+        node4Group.style.opacity = '1';
+      }
+
+      // Also subtly dash unreached B node choice
+      if (a1 === 'R') {
+        policyEdgeB2.setAttribute('stroke', 'rgba(252,98,85,0.45)');
+        policyEdgeB2.classList.add('svg-policy-dashed');
+      } else {
+        policyEdgeB3.setAttribute('stroke', 'rgba(252,98,85,0.45)');
+        policyEdgeB3.classList.add('svg-policy-dashed');
+      }
+
+      // Glow active edges
+      activeEdges.forEach((id) => {
+        const el = document.getElementById(id);
+        el.setAttribute('stroke', '#F7DC6F');
+        el.setAttribute('stroke-width', '4.5');
+        el.classList.remove('svg-policy-dashed');
+        el.classList.add('svg-active-path');
+      });
+
+      // Glow reached leaf
+      const leafRect = document.querySelector(`#${reachedLeafId} rect`);
+      const leafText = document.querySelector(`#${reachedLeafId} text`);
+      leafRect.setAttribute('stroke', '#F7DC6F');
+      leafRect.setAttribute('fill', 'rgba(247,220,111,0.2)');
+      leafText.setAttribute('fill', '#F7DC6F');
+
+      // Update outcome badge & text
+      document.getElementById('part1OutcomePill').innerHTML = `Payoff for A: <span class="font-bold text-lg">+${payoff}</span>`;
+      document.getElementById('part1TreeNote').innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-manimGold shrink-0"></span><span>${pathText}</span>`;
+
+      // Sync matrix highlights
+      const rActive = part1StrategiesA.indexOf(activeStratA);
+      const cActive = part1StrategiesB.indexOf(activeStratB);
+
+      part1StrategiesA.forEach((_, r) => {
+        const rowMin = Math.min(...part1Matrix[r]);
+        const minCell = document.getElementById(`p1-rowmin-${r}`);
+
+        part1StrategiesB.forEach((_, c) => {
+          const cell = document.getElementById(`p1-cell-${r}-${c}`);
+          const isSelected = (r === rActive && c === cActive);
+          const isRowMin = (part1Matrix[r][c] === rowMin && highlightedRowMinIdx === r);
+
+          if (isSelected) {
+            cell.className = 'matrix-cell p-3 rounded-lg bg-manimGold/25 border-2 border-manimGold text-manimGold font-bold glow-gold scale-105';
+          } else if (isRowMin) {
+            cell.className = 'matrix-cell p-3 rounded-lg bg-manimRed/20 border border-manimRed text-manimRed font-bold';
+          } else if (r === rActive) {
+            cell.className = 'matrix-cell p-3 rounded-lg bg-manimBlue/10 border border-manimBlue/40 text-white font-bold';
+          } else {
+            cell.className = 'matrix-cell p-3 rounded-lg bg-surface border border-white/10 text-slate-300 font-bold hover:border-manimGold/50';
+          }
+        });
+
+        if (minimaxSolved && r === 1) {
+          minCell.className = 'matrix-cell p-2.5 rounded-lg bg-manimGold/25 border-2 border-manimGold text-manimGold font-bold glow-gold';
+          minCell.textContent = '3 ★ MAX';
+        } else if (highlightedRowMinIdx === r) {
+          minCell.className = 'matrix-cell p-2.5 rounded-lg bg-manimRed/20 border border-manimRed text-manimRed font-bold';
+          minCell.textContent = rowMin;
+        } else {
+          minCell.className = 'matrix-cell p-2.5 rounded-lg bg-obsidian border border-white/10 text-slate-400 font-bold';
+          minCell.textContent = rowMin;
+        }
+      });
+    }
+
+    function updateMinimaxNarration(rIdx) {
+      const sA = part1StrategiesA[rIdx];
+      const vals = part1Matrix[rIdx];
+      const rowMin = Math.min(...vals);
+      const nar = document.getElementById('minimaxNarration');
+      nar.innerHTML = `If Player A chooses <strong class="text-manimBlue">(${sA[0]}, ${sA[1]})</strong>, Player B scans across [${vals.join(', ')}] and forces A down to the minimum: <strong class="text-manimRed">min(${vals.join(', ')}) = ${rowMin}</strong>.${rIdx === 1 ? ' <strong class="text-manimGold">Row 2 gives the highest guaranteed minimum (3)!</strong>' : ''}`;
+    }
+
+    function animatePart1Minimax() {
+      minimaxAnimTimers.forEach(clearTimeout);
+      minimaxAnimTimers = [];
+      minimaxSolved = false;
+
+      const btn = document.getElementById('animateMinimaxBtn');
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+
+      const steps = [0, 1, 2, 3];
+      steps.forEach((rIdx, i) => {
+        const t = setTimeout(() => {
+          highlightedRowMinIdx = rIdx;
+          const rowMin = Math.min(...part1Matrix[rIdx]);
+          const minCol = part1Matrix[rIdx].indexOf(rowMin);
+          selectPart1Strategy(part1StrategiesA[rIdx], part1StrategiesB[minCol]);
+          updateMinimaxNarration(rIdx);
+        }, i * 1050);
+        minimaxAnimTimers.push(t);
+      });
+
+      const finalT = setTimeout(() => {
+        minimaxSolved = true;
+        highlightedRowMinIdx = 1;
+        selectPart1Strategy('LR', 'MR');
+        document.getElementById('part1ColMaxRow').classList.remove('hidden');
+        document.getElementById('toggleColMaxBtn').textContent = 'Hide B\'s Minimax';
+        document.getElementById('minimaxNarration').innerHTML =
+          `<strong class="text-manimGold">Maximin Optimum Found!</strong> Comparing all row minimums (1, <strong>3</strong>, 2, 2), Player A selects Row 2 <strong class="text-manimBlue">(L, R)</strong> to guarantee at least <strong class="text-manimGold">+3</strong>. Player B counters with <strong class="text-manimRed">(M, R)</strong>, confirming <strong class="text-manimGreen">Maximin (3) = Minimax (3)</strong>!`;
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+      }, 4 * 1050);
+      minimaxAnimTimers.push(finalT);
+    }
+
+    function togglePart1ColMax() {
+      const row = document.getElementById('part1ColMaxRow');
+      const btn = document.getElementById('toggleColMaxBtn');
+      const isHidden = row.classList.toggle('hidden');
+      btn.textContent = isHidden ? 'Show B\'s Minimax' : 'Hide B\'s Minimax';
+    }
+
+    /* =========================================================================
+       3. PART 2: STOCHASTIC CHANCE-NODE FOLDING
+       ========================================================================= */
+    let isChanceFolded = false;
+
+    function toggleChanceFold() {
+      isChanceFolded = !isChanceFolded;
+      const wrap = document.getElementById('stochasticSvgWrap');
+      const btn = document.getElementById('foldChanceBtn');
+      const leftCircle = document.getElementById('chanceNodeLeft');
+      const midCircle = document.getElementById('chanceNodeMid');
+
+      if (isChanceFolded) {
+        wrap.classList.add('folded');
+        leftCircle.style.opacity = '0';
+        midCircle.style.opacity = '0';
+        btn.innerHTML = '&#8634; Unfold Chance Nodes (Show Probabilities)';
+        btn.className = 'px-5 py-2.5 rounded-xl bg-manimGold/20 border border-manimGold text-manimGold font-mono text-xs sm:text-sm font-semibold hover:bg-manimGold/30 transition glow-gold';
+      } else {
+        wrap.classList.remove('folded');
+        leftCircle.style.opacity = '1';
+        midCircle.style.opacity = '1';
+        btn.innerHTML = '&#9889; Fold Chance Nodes (Compute Expected Values)';
+        btn.className = 'px-5 py-2.5 rounded-xl bg-manimPurple/25 border border-manimPurple text-manimPurple font-mono text-xs sm:text-sm font-semibold hover:bg-manimPurple/35 transition glow-purple';
+      }
+    }
+
+    /* =========================================================================
+       4. PART 3: MINI-POKER PURE EXPLOIT & 3B1B MIXED STRATEGY CANVAS
+       ========================================================================= */
+    function highlightPokerPure(strat) {
+      const resBtn = document.getElementById('pokerPureResBtn');
+      const holdBtn = document.getElementById('pokerPureHoldBtn');
+      const cRR = document.getElementById('pokerCellRR');
+      const cRS = document.getElementById('pokerCellRS');
+      const cHR = document.getElementById('pokerCellHR');
+      const cHS = document.getElementById('pokerCellHS');
+      const box = document.getElementById('pokerExploitBox');
+
+      // Reset cells
+      [cRR, cRS, cHR, cHS].forEach((c) => {
+        c.classList.remove('border-manimRed', 'bg-manimRed/20', 'glow-red', 'border-manimBlue', 'bg-manimBlue/10');
+        c.classList.add('border-white/10', 'bg-surface');
+      });
+
+      if (strat === 'resigner') {
+        resBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono border border-manimBlue bg-manimBlue/20 text-manimBlue font-semibold transition';
+        holdBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono border border-white/15 bg-white/5 text-slate-300 hover:border-manimBlue/40 transition';
+        cRR.classList.remove('border-white/10', 'bg-surface');
+        cRR.classList.add('border-manimRed', 'bg-manimRed/20', 'glow-red');
+        cRS.classList.remove('border-white/10', 'bg-surface');
+        cRS.classList.add('border-manimBlue', 'bg-manimBlue/10');
+        box.innerHTML = `
+          <div class="text-xs font-mono uppercase text-manimRed font-semibold">Exploited: A Always Resigns on Red</div>
+          <p>If B knows A never bluffs (always <strong class="text-manimBlue">Resigner</strong>), B stops paying off A's Black cards by choosing <strong class="text-manimRed">Resigner</strong>—pinning A to <strong class="text-manimRed">-5&cent;</strong> instead of +5&cent;.</p>
+          <p class="text-xs text-slate-400">Pure strategy guarantee = <strong class="text-manimRed">-5&cent;</strong>.</p>
+        `;
+      } else {
+        holdBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono border border-manimBlue bg-manimBlue/20 text-manimBlue font-semibold transition';
+        resBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono border border-white/15 bg-white/5 text-slate-300 hover:border-manimBlue/40 transition';
+        cHS.classList.remove('border-white/10', 'bg-surface');
+        cHS.classList.add('border-manimRed', 'bg-manimRed/20', 'glow-red');
+        cHR.classList.remove('border-white/10', 'bg-surface');
+        cHR.classList.add('border-manimBlue', 'bg-manimBlue/10');
+        box.innerHTML = `
+          <div class="text-xs font-mono uppercase text-manimRed font-semibold">Exploited: A Always Bluffs (Holder)</div>
+          <p>If B knows A always holds on Red (<strong class="text-manimBlue">Holder</strong>), B happily calls every time (<strong class="text-manimRed">Seer</strong>) to catch A's bluffs—pinning A right back down to <strong class="text-manimRed">-5&cent;</strong> instead of +10&cent;.</p>
+          <p class="text-xs text-slate-400">Pure strategy guarantee = <strong class="text-manimRed">-5&cent;</strong>. Randomization is essential!</p>
+        `;
+      }
+    }
+
+    // --- 3Blue1Brown Interactive Mixed Strategy Canvas ---
+    let currentP = 0.40;
+    let snapAnimFrame = null;
+
+    function setupMixedStrategyCanvas() {
+      const canvas = document.getElementById('mixedStrategyCanvas');
+      const slider = document.getElementById('bluffSlider');
+
+      slider.addEventListener('input', (e) => {
+        if (snapAnimFrame) cancelAnimationFrame(snapAnimFrame);
+        currentP = parseFloat(e.target.value);
+        updateMixedUI();
+        drawMixedStrategyGraph();
+      });
+
+      // Allow direct mouse & touch dragging on canvas
+      let isDragging = false;
+      function updatePFromPointer(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        const padLeft = 58;
+        const padRight = 28;
+        const plotW = rect.width - padLeft - padRight;
+        if (plotW <= 0) return;
+        const relX = (clientX - rect.left - padLeft) / plotW;
+        currentP = Math.round(Math.min(1, Math.max(0, relX)) * 100) / 100;
+        slider.value = currentP.toFixed(2);
+        updateMixedUI();
+        drawMixedStrategyGraph();
+      }
+
+      canvas.addEventListener('mousedown', (e) => {
+        if (snapAnimFrame) cancelAnimationFrame(snapAnimFrame);
+        isDragging = true;
+        updatePFromPointer(e.clientX);
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (isDragging) updatePFromPointer(e.clientX);
+      });
+      window.addEventListener('mouseup', () => { isDragging = false; });
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (snapAnimFrame) cancelAnimationFrame(snapAnimFrame);
+        isDragging = true;
+        if (e.touches[0]) updatePFromPointer(e.touches[0].clientX);
+      }, { passive: true });
+      canvas.addEventListener('touchmove', (e) => {
+        if (isDragging && e.touches[0]) updatePFromPointer(e.touches[0].clientX);
+      }, { passive: true });
+      canvas.addEventListener('touchend', () => { isDragging = false; });
+
+      window.addEventListener('resize', drawMixedStrategyGraph);
+      updateMixedUI();
+      drawMixedStrategyGraph();
+    }
+
+    function animateSnapToOptimalP() {
+      if (snapAnimFrame) cancelAnimationFrame(snapAnimFrame);
+      const startP = currentP;
+      const targetP = 0.40;
+      const startTime = performance.now();
+      const duration = 550;
+      const slider = document.getElementById('bluffSlider');
+
+      function step(now) {
+        const t = Math.min(1, (now - startTime) / duration);
+        // Smooth cubic ease-out
+        const ease = 1 - Math.pow(1 - t, 3);
+        currentP = startP + (targetP - startP) * ease;
+        slider.value = currentP.toFixed(2);
+        updateMixedUI();
+        drawMixedStrategyGraph();
+        if (t < 1) {
+          snapAnimFrame = requestAnimationFrame(step);
+        } else {
+          currentP = 0.40;
+          slider.value = '0.40';
+          updateMixedUI();
+          drawMixedStrategyGraph();
+        }
+      }
+      snapAnimFrame = requestAnimationFrame(step);
+    }
+
+    function updateMixedUI() {
+      const eRes = 15 * currentP - 5;
+      const eSeer = -10 * currentP + 5;
+      const guaranteed = Math.min(eRes, eSeer);
+      const isOptimal = Math.abs(currentP - 0.4) < 0.006;
+
+      document.getElementById('pValueDisplay').textContent = currentP.toFixed(2);
+      document.getElementById('oneMinusPDisplay').textContent = (1 - currentP).toFixed(2);
+      document.getElementById('evalBResigner').textContent = (eRes >= 0 ? '+' : '') + eRes.toFixed(2);
+      document.getElementById('evalBSeer').textContent = (eSeer >= 0 ? '+' : '') + eSeer.toFixed(2);
+      document.getElementById('mixedGuaranteedVal').textContent = (guaranteed >= 0 ? '+' : '') + guaranteed.toFixed(2) + '¢';
+
+      const card = document.getElementById('mixedStatusCard');
+      const tag = document.getElementById('mixedStatusTag');
+      const txt = document.getElementById('mixedStatusText');
+
+      if (isOptimal) {
+        card.className = 'rounded-xl bg-manimGold/15 border border-manimGold p-4 space-y-1 transition-all glow-gold';
+        tag.className = 'text-xs font-mono text-manimGold font-semibold uppercase';
+        tag.textContent = '★ Indifference Equilibrium (p = 0.40)';
+        txt.innerHTML = 'Unexploitable! Whether B resigns or sees, A earns <strong class="text-manimGold">+1.00¢</strong>.';
+      } else if (currentP < 0.4) {
+        card.className = 'rounded-xl bg-manimBlue/10 border border-manimBlue/40 p-4 space-y-1 transition-all';
+        tag.className = 'text-xs font-mono text-manimBlue font-semibold uppercase';
+        tag.textContent = 'Under-Bluffing (B Plays Resigner)';
+        txt.innerHTML = 'B exploits A by playing <strong class="text-manimBlue">Resigner</strong>, forcing A onto the lower blue line.';
+      } else {
+        card.className = 'rounded-xl bg-manimRed/10 border border-manimRed/40 p-4 space-y-1 transition-all';
+        tag.className = 'text-xs font-mono text-manimRed font-semibold uppercase';
+        tag.textContent = 'Over-Bluffing (B Plays Seer)';
+        txt.innerHTML = 'B exploits A by calling (<strong class="text-manimRed">Seer</strong>), forcing A onto the lower red line.';
+      }
+    }
+
+    function drawMixedStrategyGraph() {
+      const canvas = document.getElementById('mixedStrategyCanvas');
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width;
+      const H = rect.height;
+      const padL = 58, padR = 28, padT = 30, padB = 46;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const yMin = -7, yMax = 11.5;
+      const xToPx = (p) => padL + p * plotW;
+      const yToPx = (y) => padT + ((yMax - y) / (yMax - yMin)) * plotH;
+
+      // Clear obsidian canvas
+      ctx.fillStyle = '#0b0e14';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle Manim coordinate grid
+      ctx.strokeStyle = 'rgba(88, 196, 221, 0.08)';
+      ctx.lineWidth = 1;
+      for (let p = 0; p <= 1.001; p += 0.1) {
+        const x = xToPx(p);
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, H - padB);
+        ctx.stroke();
+      }
+      for (let y = -6; y <= 10; y += 2) {
+        const py = yToPx(y);
+        ctx.beginPath();
+        ctx.moveTo(padL, py);
+        ctx.lineTo(W - padR, py);
+        ctx.stroke();
+      }
+
+      // Zero axis (y = 0) highlighted
+      const yZero = yToPx(0);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padL, yZero);
+      ctx.lineTo(W - padR, yZero);
+      ctx.stroke();
+
+      // Main Axes (x = 0 and bottom border)
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, H - padB);
+      ctx.lineTo(W - padR, H - padB);
+      ctx.stroke();
+
+      // Axis ticks & labels
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      for (let i = 0; i <= 5; i++) {
+        const p = i * 0.2;
+        ctx.fillText(p.toFixed(1), xToPx(p), H - padB + 18);
+      }
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '12px Inter, sans-serif';
+      ctx.fillText('Bluff Probability p = P(A plays Holder)', padL + plotW / 2, H - 8);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px "JetBrains Mono", monospace';
+      for (let y = -6; y <= 10; y += 2) {
+        ctx.fillText((y > 0 ? '+' : '') + y, padL - 10, yToPx(y) + 4);
+      }
+
+      ctx.save();
+      ctx.translate(16, padT + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '12px Inter, sans-serif';
+      ctx.fillText('Expected Payoff E(A) (cents)', 0, 0);
+      ctx.restore();
+
+      // Shaded area under Lower Envelope (min(15p-5, -10p+5))
+      const grad = ctx.createLinearGradient(0, yToPx(1), 0, H - padB);
+      grad.addColorStop(0, 'rgba(247, 220, 111, 0.24)');
+      grad.addColorStop(1, 'rgba(247, 220, 111, 0.02)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(xToPx(0), H - padB);
+      ctx.lineTo(xToPx(0), yToPx(-5));
+      ctx.lineTo(xToPx(0.4), yToPx(1));
+      ctx.lineTo(xToPx(1), yToPx(-5));
+      ctx.lineTo(xToPx(1), H - padB);
+      ctx.closePath();
+      ctx.fill();
+
+      // Line 1: B plays Resigner (E = 15p - 5) in Manim Blue
+      ctx.save();
+      ctx.strokeStyle = '#58C4DD';
+      ctx.lineWidth = 2.6;
+      ctx.shadowColor = 'rgba(88, 196, 221, 0.5)';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.moveTo(xToPx(0), yToPx(-5));
+      ctx.lineTo(xToPx(1), yToPx(10));
+      ctx.stroke();
+      ctx.restore();
+
+      // Line 2: B plays Seer (E = -10p + 5) in Manim Red
+      ctx.save();
+      ctx.strokeStyle = '#FC6255';
+      ctx.lineWidth = 2.6;
+      ctx.shadowColor = 'rgba(252, 98, 85, 0.5)';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.moveTo(xToPx(0), yToPx(5));
+      ctx.lineTo(xToPx(1), yToPx(-5));
+      ctx.stroke();
+      ctx.restore();
+
+      // Glowing Gold Lower Envelope (A's worst-case guarantee)
+      ctx.save();
+      ctx.strokeStyle = '#F7DC6F';
+      ctx.lineWidth = 4.2;
+      ctx.lineJoin = 'round';
+      ctx.shadowColor = 'rgba(247, 220, 111, 0.85)';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(xToPx(0), yToPx(-5));
+      ctx.lineTo(xToPx(0.4), yToPx(1));
+      ctx.lineTo(xToPx(1), yToPx(-5));
+      ctx.stroke();
+      ctx.restore();
+
+      // Curve labels
+      ctx.font = '600 11.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#58C4DD';
+      ctx.fillText('B: Resigner (15p - 5)', xToPx(0.98), yToPx(9.4));
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#FC6255';
+      ctx.fillText('B: Seer (-10p + 5)', xToPx(0.03), yToPx(5.5));
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#F7DC6F';
+      ctx.fillText('Lower Envelope (Guarantee)', xToPx(0.4), yToPx(2.35));
+
+      // Optimal Peak Marker at (0.4, +1)
+      const optX = xToPx(0.4);
+      const optY = yToPx(1);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(247, 220, 111, 0.35)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(optX, optY);
+      ctx.lineTo(optX, H - padB);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(optX, optY, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#0b0e14';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#F7DC6F';
+      ctx.stroke();
+
+      // Interactive Vertical Guide Line for currentP
+      const curX = xToPx(currentP);
+      const yRes = yToPx(15 * currentP - 5);
+      const ySeer = yToPx(-10 * currentP + 5);
+      const yGuar = Math.max(yRes, ySeer); // lower on screen = higher pixel y
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(curX, padT);
+      ctx.lineTo(curX, H - padB);
+      ctx.stroke();
+      ctx.restore();
+
+      // Dots on both lines at currentP
+      // Blue dot
+      ctx.beginPath();
+      ctx.arc(curX, yRes, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#58C4DD';
+      ctx.fill();
+
+      // Red dot
+      ctx.beginPath();
+      ctx.arc(curX, ySeer, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#FC6255';
+      ctx.fill();
+
+      // Glowing Gold ring around the active Lower Envelope (B's counter) point
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(curX, yGuar, 9.5, 0, Math.PI * 2);
+      ctx.strokeStyle = '#F7DC6F';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = 'rgba(247, 220, 111, 0.9)';
+      ctx.shadowBlur = 12;
+      ctx.stroke();
+      ctx.restore();
+
+      // Floating p badge at top of guide line
+      const badgeLabel = `p = ${currentP.toFixed(2)}`;
+      const badgeW = 68;
+      const bx = Math.min(W - padR - badgeW / 2, Math.max(padL + badgeW / 2, curX));
+      ctx.fillStyle = '#141923';
+      ctx.strokeStyle = '#F7DC6F';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(bx - badgeW / 2, padT - 22, badgeW, 20, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#F7DC6F';
+      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(badgeLabel, bx, padT - 8);
+    }
+
+    /* =========================================================================
+       5. PART 4A: PRISONER'S DILEMMA DOMINATION CONTROLS
+       ========================================================================= */
+    function setPDMode(mode) {
+      const a1 = document.getElementById('pdArrowA1');
+      const a2 = document.getElementById('pdArrowA2');
+      const b1 = document.getElementById('pdArrowB1');
+      const b2 = document.getElementById('pdArrowB2');
+
+      const cCC = document.getElementById('pdCellCC');
+      const cCD = document.getElementById('pdCellCD');
+      const cDC = document.getElementById('pdCellDC');
+      const cDD = document.getElementById('pdCellDD');
+      const box = document.getElementById('pdExplanationBox');
+
+      // Reset buttons
+      ['pdBtnCoop','pdBtnDef','pdBtnFull'].forEach((id) => {
+        document.getElementById(id).className = 'px-3 py-1.5 rounded-lg text-xs font-mono border border-white/15 bg-white/5 text-slate-200 hover:border-manimBlue transition';
+      });
+
+      // Reset cell opacities
+      [cCC, cCD, cDC, cDD].forEach((el) => {
+        el.style.opacity = '1';
+        el.setAttribute('stroke', 'rgba(255,255,255,0.14)');
+      });
+
+      if (mode === 'bCoop') {
+        document.getElementById('pdBtnCoop').className = 'px-3 py-1.5 rounded-lg text-xs font-mono border border-manimBlue bg-manimBlue/20 text-manimBlue font-semibold transition';
+        a1.style.opacity = '1'; a2.style.opacity = '0.08'; b1.style.opacity = '0.08'; b2.style.opacity = '0.08';
+        cCD.style.opacity = '0.35'; cDD.style.opacity = '0.35';
+        cDC.setAttribute('stroke', '#58C4DD');
+        box.innerHTML = `
+          <div class="text-xs font-mono uppercase text-manimBlue font-semibold">Case 1: Suppose B Cooperates</div>
+          <p>Look down Column 1: Player A gets <strong class="text-manimBlue">0</strong> by Defecting vs. <strong class="text-slate-300">-1</strong> by Cooperating.</p>
+          <p class="text-manimGold font-semibold">&rArr; Defect is strictly better for A!</p>
+        `;
+      } else if (mode === 'bDef') {
+        document.getElementById('pdBtnDef').className = 'px-3 py-1.5 rounded-lg text-xs font-mono border border-manimBlue bg-manimBlue/20 text-manimBlue font-semibold transition';
+        a1.style.opacity = '0.08'; a2.style.opacity = '1'; b1.style.opacity = '0.08'; b2.style.opacity = '0.08';
+        cCC.style.opacity = '0.35'; cDC.style.opacity = '0.35';
+        cDD.setAttribute('stroke', '#58C4DD');
+        box.innerHTML = `
+          <div class="text-xs font-mono uppercase text-manimBlue font-semibold">Case 2: Suppose B Defects</div>
+          <p>Look down Column 2: Player A gets <strong class="text-manimBlue">-6</strong> by Defecting vs. <strong class="text-slate-300">-9</strong> by Cooperating.</p>
+          <p class="text-manimGold font-semibold">&rArr; Defect is STILL strictly better for A!</p>
+        `;
+      } else {
+        document.getElementById('pdBtnFull').className = 'px-3 py-1.5 rounded-lg text-xs font-mono border border-manimGold bg-manimGold/20 text-manimGold font-semibold transition';
+        a1.style.opacity = '1'; a2.style.opacity = '1'; b1.style.opacity = '1'; b2.style.opacity = '1';
+        cDD.setAttribute('stroke', '#F7DC6F');
+        box.innerHTML = `
+          <div class="text-xs font-mono uppercase text-manimGold font-semibold">Full Strict Domination</div>
+          <p>Because the game is symmetric, <strong class="text-white">Defect strictly dominates Cooperate</strong> for both A (blue arrows down) and B (red arrows right).</p>
+          <p class="text-xs text-slate-300">Every incentive vector flows into <strong class="text-manimGold">(-6, -6)</strong>—even though (-1, -1) is globally superior!</p>
+        `;
+      }
+    }
+
+    /* =========================================================================
+       6. PART 4B: INTERACTIVE 3x3 NASH EQUILIBRIUM QUIZ (PAGE 8)
+       ========================================================================= */
+    const nashMatrix = [
+      [[0, 4], [4, 0], [5, 3]],
+      [[4, 0], [0, 4], [5, 3]],
+      [[3, 5], [3, 5], [6, 6]]
+    ];
+
+    function buildNashGrid() {
+      const grid = document.getElementById('nashGrid');
+      grid.innerHTML = '';
+
+      for (let r = 0; r < 3; r++) {
+        // Row header
+        const rh = document.createElement('div');
+        rh.className = 'font-mono text-xs text-manimBlue font-semibold text-left pl-1';
+        rh.textContent = `Row ${r + 1}`;
+        grid.appendChild(rh);
+
+        for (let c = 0; c < 3; c++) {
+          const [uA, uB] = nashMatrix[r][c];
+          const btn = document.createElement('button');
+          btn.id = `nash-cell-${r}-${c}`;
+          btn.onclick = () => selectNashCell(r, c);
+          btn.className = 'matrix-cell relative z-10 h-20 sm:h-24 rounded-xl bg-surface border border-white/15 hover:border-manimGold/70 flex flex-col items-center justify-center font-mono text-base sm:text-lg font-bold transition';
+          btn.innerHTML = `
+            <div><span class="text-manimBlue">${uA}</span><span class="text-slate-500">, </span><span class="text-manimRed">${uB}</span></div>
+            <div class="text-[10px] font-normal text-slate-500 mt-1">click</div>
+          `;
+          grid.appendChild(btn);
+        }
+      }
+    }
+
+    function selectNashCell(r, c) {
+      const [uA, uB] = nashMatrix[r][c];
+
+      // Find unilateral profitable deviations
+      const betterA = [];
+      for (let rr = 0; rr < 3; rr++) {
+        if (rr !== r && nashMatrix[rr][c][0] > uA) {
+          betterA.push({ row: rr, val: nashMatrix[rr][c][0] });
+        }
+      }
+      const betterB = [];
+      for (let cc = 0; cc < 3; cc++) {
+        if (cc !== c && nashMatrix[r][cc][1] > uB) {
+          betterB.push({ col: cc, val: nashMatrix[r][cc][1] });
+        }
+      }
+
+      const isNE = (betterA.length === 0 && betterB.length === 0);
+
+      // Update cell styling
+      for (let rr = 0; rr < 3; rr++) {
+        for (let cc = 0; cc < 3; cc++) {
+          const cell = document.getElementById(`nash-cell-${rr}-${cc}`);
+          const [aVal, bVal] = nashMatrix[rr][cc];
+          const isTarget = (rr === r && cc === c);
+          const isBetterForA = betterA.some((x) => x.row === rr && cc === c);
+          const isBetterForB = betterB.some((x) => x.col === cc && rr === r);
+
+          if (isTarget && isNE) {
+            cell.className = 'matrix-cell relative z-10 h-20 sm:h-24 rounded-xl bg-manimGreen/20 border-2 border-manimGreen glow-green flex flex-col items-center justify-center font-mono text-lg sm:text-xl font-bold transition scale-[1.03]';
+            cell.innerHTML = `<div><span class="text-manimGreen">${aVal}</span><span class="text-slate-400">, </span><span class="text-manimGreen">${bVal}</span></div><div class="text-[10px] text-manimGold font-semibold mt-1">★ NASH EQ.</div>`;
+          } else if (isTarget) {
+            cell.className = 'matrix-cell relative z-10 h-20 sm:h-24 rounded-xl bg-manimGold/15 border-2 border-manimGold flex flex-col items-center justify-center font-mono text-lg sm:text-xl font-bold transition';
+            cell.innerHTML = `<div><span class="text-manimBlue">${aVal}</span><span class="text-slate-500">, </span><span class="text-manimRed">${bVal}</span></div><div class="text-[10px] text-manimGold mt-1">selected</div>`;
+          } else if (isBetterForA) {
+            cell.className = 'matrix-cell relative z-10 h-20 sm:h-24 rounded-xl bg-manimBlue/15 border border-manimBlue flex flex-col items-center justify-center font-mono text-base sm:text-lg font-bold transition';
+            cell.innerHTML = `<div><span class="text-manimBlue">${aVal}</span><span class="text-slate-500">, </span><span class="text-manimRed">${bVal}</span></div><div class="text-[10px] text-manimBlue mt-1">A gains +${aVal - uA}</div>`;
+          } else if (isBetterForB) {
+            cell.className = 'matrix-cell relative z-10 h-20 sm:h-24 rounded-xl bg-manimRed/15 border border-manimRed flex flex-col items-center justify-center font-mono text-base sm:text-lg font-bold transition';
+            cell.innerHTML = `<div><span class="text-manimBlue">${aVal}</span><span class="text-slate-500">, </span><span class="text-manimRed">${bVal}</span></div><div class="text-[10px] text-manimRed mt-1">B gains +${bVal - uB}</div>`;
+          } else {
+            cell.className = 'matrix-cell relative z-10 h-20 sm:h-24 rounded-xl bg-surface/80 border border-white/10 opacity-75 hover:opacity-100 hover:border-manimGold/50 flex flex-col items-center justify-center font-mono text-base sm:text-lg font-bold transition';
+            cell.innerHTML = `<div><span class="text-manimBlue">${aVal}</span><span class="text-slate-500">, </span><span class="text-manimRed">${bVal}</span></div><div class="text-[10px] text-slate-500 mt-1">click</div>`;
+          }
+        }
+      }
+
+      // Draw SVG Deviation Arrows dynamically
+      const svg = document.getElementById('nashArrowOverlay');
+      // Columns in 4-col grid: col 0 is row labels (~0..100), cols 1,2,3 map to centers 150, 250, 350
+      const colCenterX = [150, 250, 350];
+      const rowCenterY = [50, 150, 250];
+      const x0 = colCenterX[c];
+      const y0 = rowCenterY[r];
+
+      let defs = `
+        <defs>
+          <marker id="nArrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#58C4DD" />
+          </marker>
+          <marker id="nArrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#FC6255" />
+          </marker>
+        </defs>
+      `;
+      let paths = '';
+
+      betterA.forEach((dev) => {
+        const y1 = rowCenterY[dev.row];
+        const dir = y1 > y0 ? 1 : -1;
+        const startY = y0 + dir * 24;
+        const endY = y1 - dir * 24;
+        const curveX = x0 - 24;
+        paths += `<path d="M ${x0 - 8} ${startY} Q ${curveX} ${(startY + endY) / 2} ${x0 - 8} ${endY}" fill="none" stroke="#58C4DD" stroke-width="3.2" marker-end="url(#nArrBlue)" />`;
+      });
+
+      betterB.forEach((dev) => {
+        const x1 = colCenterX[dev.col];
+        const dir = x1 > x0 ? 1 : -1;
+        const startX = x0 + dir * 28;
+        const endX = x1 - dir * 28;
+        const curveY = y0 - 24;
+        paths += `<path d="M ${startX} ${y0 - 6} Q ${(startX + endX) / 2} ${curveY} ${endX} ${y0 - 6}" fill="none" stroke="#FC6255" stroke-width="3.2" marker-end="url(#nArrRed)" />`;
+      });
+
+      svg.innerHTML = defs + paths;
+
+      // Update diagnostics panel
+      const card = document.getElementById('nashDiagCard');
+      const badge = document.getElementById('nashDiagBadge');
+      const coords = document.getElementById('nashSelectedCoords');
+      const title = document.getElementById('nashDiagTitle');
+      const body = document.getElementById('nashDiagBody');
+
+      coords.textContent = `Row ${r + 1}, Col ${c + 1} • (${uA}, ${uB})`;
+
+      if (isNE) {
+        card.className = 'rounded-xl bg-manimGreen/10 border-2 border-manimGreen p-5 space-y-3 transition-all glow-green';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-manimGreen/25 text-manimGreen';
+        badge.textContent = '✓ PURE NASH EQUILIBRIUM!';
+        title.textContent = 'Cell (6, 6) Is Completely Stable';
+        body.innerHTML = `
+          <p><strong class="text-manimBlue">Player A check:</strong> Changing row drops A's payoff from <strong>6 &rarr; 5</strong> (strictly worse).</p>
+          <p><strong class="text-manimRed">Player B check:</strong> Changing column drops B's payoff from <strong>6 &rarr; 5</strong> (strictly worse).</p>
+          <p class="text-manimGold font-medium pt-1">Neither player can improve unilaterally &rArr; (6, 6) is the unique pure Nash Equilibrium!</p>
+        `;
+      } else {
+        card.className = 'rounded-xl bg-obsidian/90 border border-manimRed/40 p-5 space-y-3 transition-all';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-manimRed/20 text-manimRed';
+        badge.textContent = '✕ NOT A NASH EQUILIBRIUM';
+        title.textContent = `Unilateral Regret at (${uA}, ${uB})`;
+
+        const aMsg = betterA.length > 0
+          ? `<p><strong class="text-manimBlue">Player A wants to deviate!</strong> Moving to ${betterA.map(d => `Row ${d.row + 1} (<strong>${uA} &rarr; ${d.val}</strong>)`).join(' or ')} improves A's payoff.</p>`
+          : `<p><strong class="text-manimBlue">Player A is satisfied:</strong> No row gives A more than ${uA} in this column.</p>`;
+
+        const bMsg = betterB.length > 0
+          ? `<p><strong class="text-manimRed">Player B wants to deviate!</strong> Moving to ${betterB.map(d => `Col ${d.col + 1} (<strong>${uB} &rarr; ${d.val}</strong>)`).join(' or ')} improves B's payoff.</p>`
+          : `<p><strong class="text-manimRed">Player B is satisfied:</strong> No column gives B more than ${uB} in this row.</p>`;
+
+        body.innerHTML = aMsg + bMsg;
+      }
+    }
+
+    /* =========================================================================
+       7. PART 4C: THEOREM MINI-INTERACTIVES (IESDS & BACKWARD INDUCTION)
+       ========================================================================= */
+    let iesdsStep = 0;
+
+    function stepIESDS() {
+      iesdsStep = (iesdsStep + 1) % 4;
+      const cc = document.getElementById('iesds-cc');
+      const cd = document.getElementById('iesds-cd');
+      const dc = document.getElementById('iesds-dc');
+      const dd = document.getElementById('iesds-dd');
+      const status = document.getElementById('iesdsStatus');
+
+      [cc, cd, dc, dd].forEach((el) => {
+        el.className = 'p-2 rounded bg-surface border border-white/10 transition-all duration-300';
+      });
+
+      if (iesdsStep === 0) {
+        status.textContent = 'Step 0: Full 2×2 game';
+      } else if (iesdsStep === 1) {
+        cc.className = 'p-2 rounded bg-obsidian border border-white/5 text-slate-600 line-through opacity-40 transition-all duration-300';
+        cd.className = 'p-2 rounded bg-obsidian border border-white/5 text-slate-600 line-through opacity-40 transition-all duration-300';
+        status.textContent = 'Step 1: Delete A\'s dominated Row 1';
+      } else if (iesdsStep === 2) {
+        [cc, cd, dc].forEach((el) => {
+          el.className = 'p-2 rounded bg-obsidian border border-white/5 text-slate-600 line-through opacity-40 transition-all duration-300';
+        });
+        dd.className = 'p-2 rounded bg-manimGreen/20 border border-manimGreen text-manimGreen font-bold glow-green transition-all duration-300';
+        status.textContent = 'Step 2: Delete B\'s Col 1 → Unique N.E.!';
+      } else {
+        iesdsStep = 0;
+        status.textContent = 'Reset: Full 2×2 game';
+      }
+    }
+
+    let biTimers = [];
+    function runBackwardInduction() {
+      biTimers.forEach(clearTimeout);
+      biTimers = [];
+
+      const nodes = Array.from(document.querySelectorAll('.bi-node'));
+      const status = document.getElementById('biStatusText');
+
+      // Reset all rounds
+      nodes.forEach((n, idx) => {
+        n.className = 'bi-node flex-1 py-2 rounded-lg bg-surface border border-white/10 text-center font-mono text-[11px] text-slate-400 transition-all duration-300';
+        n.innerHTML = `R${idx + 1}<br/><span class="text-[9px]">?</span>`;
+      });
+
+      // Cascade backward from R5 -> R1
+      for (let i = 4; i >= 0; i--) {
+        const delay = (4 - i) * 520;
+        const t = setTimeout(() => {
+          const n = nodes[i];
+          n.className = 'bi-node flex-1 py-2 rounded-lg bg-manimRed/20 border border-manimRed text-center font-mono text-[11px] text-manimRed font-bold glow-red transition-all duration-300 scale-105';
+          n.innerHTML = `R${i + 1}<br/><span class="text-[9px]">N.E.</span>`;
+          if (i === 4) {
+            status.textContent = 'R5 is last → play stage N.E.';
+          } else if (i > 0) {
+            status.textContent = `R${i + 2} fixed → R${i + 1} plays N.E.`;
+          } else {
+            status.textContent = 'Unraveled! Every round plays N.E.';
+          }
+        }, delay);
+        biTimers.push(t);
+      }
+    }
+
+    /* =========================================================================
+       8. INITIALIZATION & KATEX AUTO-RENDER
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        initScrollTracking();
+        renderRoadmapDashboard();
+        buildPart1Matrix();
+        selectPart1Strategy('LR', 'MR');
+        highlightPokerPure('resigner');
+        setupMixedStrategyCanvas();
+        setPDMode('full');
+        buildNashGrid();
+        selectNashCell(0, 0);
+      } catch (err) {
+        console.error('Initialization error:', err);
+      }
+    });
+
+    window.addEventListener('load', () => {
+      try {
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(document.body, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$', right: '$', display: false }
+            ],
+            throwOnError: false
+          });
+        }
+      } catch (err) {
+        console.error('KaTeX render error:', err);
+      }
+      // Redraw canvas after fonts & layout settle
+      drawMixedStrategyGraph();
+    });
+  </script>
+</body>
+</html>

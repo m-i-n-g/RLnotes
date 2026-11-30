@@ -1,0 +1,3518 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CS 7642 Week 8 — Exact MDP Solvers & Mathematical Proofs</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: STIX Two Text (Classic Math Serif), Inter (UI), JetBrains Mono (Parameters/Numbers) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for crisp LaTeX / Computer Modern math rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            manimBg: '#0a0d14',
+            manimPanel: '#10141e',
+            manimCard: '#141926',
+            manimCyan: '#58C4DD',
+            manimGold: '#F4D35E',
+            manimYellow: '#FFFF00',
+            manimCoral: '#FC6255',
+            manimGreen: '#83C167',
+            manimPurple: '#9A72AC',
+            manimText: '#ECEFF4',
+            manimMuted: '#9BA4B5',
+          },
+          fontFamily: {
+            serif: ['"STIX Two Text"', 'Georgia', 'Cambria', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-deep: #0a0d14;
+      --bg-panel: #10141e;
+      --cyan: #58C4DD;
+      --gold: #F4D35E;
+      --coral: #FC6255;
+      --green: #83C167;
+      --purple: #9A72AC;
+      --text-main: #ECEFF4;
+      --text-muted: #9BA4B5;
+    }
+
+    body {
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'STIX Two Text', Georgia, serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle 3B1B background coordinate grid */
+    .manim-grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(88, 196, 221, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(88, 196, 221, 0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* Glassmorphic Manim frame */
+    .manim-frame {
+      background: linear-gradient(160deg, rgba(20, 25, 38, 0.92) 0%, rgba(12, 16, 25, 0.96) 100%);
+      border: 1px solid rgba(88, 196, 221, 0.18);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      border-radius: 16px;
+    }
+
+    .equation-box {
+      background: rgba(10, 13, 20, 0.85);
+      border-left: 3px solid var(--cyan);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+
+    .equation-box.gold { border-left-color: var(--gold); }
+    .equation-box.green { border-left-color: var(--green); }
+    .equation-box.coral { border-left-color: var(--coral); }
+    .equation-box.purple { border-left-color: var(--purple); }
+
+    /* Interactive Canvas Container */
+    .canvas-shell {
+      position: relative;
+      width: 100%;
+      background: radial-gradient(circle at 50% 45%, #121826 0%, #090c12 100%);
+      border: 1px solid rgba(88, 196, 221, 0.22);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .canvas-shell canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Custom sleek Manim range sliders */
+    input[type="range"].manim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #0a0d14;
+      box-shadow: 0 0 12px rgba(88, 196, 221, 0.75);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    input[type="range"].manim-slider.gold::-webkit-slider-thumb {
+      background: var(--gold);
+      box-shadow: 0 0 12px rgba(244, 211, 94, 0.75);
+    }
+    input[type="range"].manim-slider.coral::-webkit-slider-thumb {
+      background: var(--coral);
+      box-shadow: 0 0 12px rgba(252, 98, 85, 0.75);
+    }
+    input[type="range"].manim-slider.green::-webkit-slider-thumb {
+      background: var(--green);
+      box-shadow: 0 0 12px rgba(131, 193, 103, 0.75);
+    }
+
+    /* Buttons */
+    .btn-manim {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 0.85rem;
+      padding: 0.55rem 1rem;
+      border-radius: 10px;
+      border: 1px solid rgba(88, 196, 221, 0.35);
+      background: rgba(88, 196, 221, 0.12);
+      color: #ECEFF4;
+      transition: all 0.18s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      user-select: none;
+    }
+    .btn-manim:hover {
+      background: rgba(88, 196, 221, 0.25);
+      border-color: rgba(88, 196, 221, 0.75);
+      box-shadow: 0 0 16px rgba(88, 196, 221, 0.28);
+      transform: translateY(-1px);
+    }
+    .btn-manim:active { transform: translateY(0); }
+
+    .btn-manim.gold {
+      border-color: rgba(244, 211, 94, 0.45);
+      background: rgba(244, 211, 94, 0.14);
+      color: #F4D35E;
+    }
+    .btn-manim.gold:hover {
+      background: rgba(244, 211, 94, 0.28);
+      box-shadow: 0 0 18px rgba(244, 211, 94, 0.32);
+    }
+
+    .btn-manim.green {
+      border-color: rgba(131, 193, 103, 0.45);
+      background: rgba(131, 193, 103, 0.14);
+      color: #83C167;
+    }
+    .btn-manim.green:hover {
+      background: rgba(131, 193, 103, 0.26);
+      box-shadow: 0 0 16px rgba(131, 193, 103, 0.28);
+    }
+
+    .btn-manim.subtle {
+      border-color: rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      color: #CBD5E1;
+    }
+    .btn-manim.subtle:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.32);
+    }
+
+    .btn-manim.active-tab {
+      background: rgba(88, 196, 221, 0.28);
+      border-color: #58C4DD;
+      color: #FFFFFF;
+      box-shadow: 0 0 16px rgba(88, 196, 221, 0.3);
+    }
+
+    /* Nav pill active state */
+    .nav-pill {
+      transition: all 0.2s ease;
+      border: 1px solid transparent;
+    }
+    .nav-pill.active {
+      background: rgba(88, 196, 221, 0.16);
+      border-color: rgba(88, 196, 221, 0.5);
+      color: #58C4DD;
+      box-shadow: 0 0 14px rgba(88, 196, 221, 0.2);
+    }
+
+    /* Proof chain nodes */
+    .proof-node {
+      transition: all 0.25s ease;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(16, 20, 30, 0.85);
+    }
+    .proof-node.active {
+      border-color: #F4D35E;
+      background: rgba(244, 211, 94, 0.12);
+      box-shadow: 0 0 20px rgba(244, 211, 94, 0.22);
+    }
+    .proof-node.completed {
+      border-color: rgba(131, 193, 103, 0.55);
+      background: rgba(131, 193, 103, 0.08);
+    }
+
+    /* Summary table interactive row */
+    .summary-row {
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .summary-row:hover, .summary-row.selected {
+      background: rgba(88, 196, 221, 0.1);
+    }
+
+    /* KaTeX readability tuning */
+    .katex { font-size: 1.08em; color: #ECEFF4; }
+    .katex-display { margin: 0.55em 0 !important; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; }
+
+    /* Glow text helpers */
+    .glow-cyan { text-shadow: 0 0 22px rgba(88, 196, 221, 0.45); }
+    .glow-gold { text-shadow: 0 0 26px rgba(244, 211, 94, 0.5); }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0a0d14; }
+    ::-webkit-scrollbar-thumb { background: #263147; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4b6b; }
+  </style>
+</head>
+<body class="manim-grid-bg text-manimText selection:bg-manimCyan/30 selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- TOP STICKY CHAPTER NAVIGATION & READING PROGRESS BAR                  -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-50 backdrop-blur-md bg-[#0a0d14]/88 border-b border-white/10">
+    <!-- Reading Progress Track -->
+    <div class="h-[3px] w-full bg-white/5">
+      <div id="scroll-progress" class="h-full w-0 bg-gradient-to-r from-manimCyan via-manimGold to-manimGreen transition-[width] duration-75"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+      <a href="#chapter-0" class="flex items-center gap-2.5 group shrink-0">
+        <div class="w-8 h-8 rounded-lg bg-manimCyan/15 border border-manimCyan/45 flex items-center justify-center font-mono font-bold text-manimCyan text-sm group-hover:shadow-[0_0_14px_rgba(88,196,221,0.45)] transition">
+          B*
+        </div>
+        <div class="hidden sm:block leading-tight">
+          <div class="font-sans text-xs font-semibold tracking-wider uppercase text-manimCyan">CS 7642 &middot; Week 8</div>
+          <div class="font-serif text-sm text-manimText/90">Exact MDP Solvers &amp; Proofs</div>
+        </div>
+      </a>
+
+      <nav class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar py-0.5 font-sans text-xs sm:text-sm">
+        <a href="#chapter-0" data-chapter="chapter-0" class="nav-pill active px-2.5 py-1.5 rounded-lg text-manimMuted hover:text-white whitespace-nowrap">0. Intro</a>
+        <a href="#chapter-1" data-chapter="chapter-1" class="nav-pill px-2.5 py-1.5 rounded-lg text-manimMuted hover:text-white whitespace-nowrap">1. Value Iteration</a>
+        <a href="#chapter-2" data-chapter="chapter-2" class="nav-pill px-2.5 py-1.5 rounded-lg text-manimMuted hover:text-white whitespace-nowrap">2. Linear Programming</a>
+        <a href="#chapter-3" data-chapter="chapter-3" class="nav-pill px-2.5 py-1.5 rounded-lg text-manimMuted hover:text-white whitespace-nowrap">3. Policy Iteration</a>
+        <a href="#chapter-4" data-chapter="chapter-4" class="nav-pill px-2.5 py-1.5 rounded-lg text-manimMuted hover:text-white whitespace-nowrap">4. Synthesis</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pb-24 space-y-24 sm:space-y-32">
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 0: HERO / INTRO — SOLVING MDPS EXACTLY                      -->
+    <!-- =================================================================== -->
+    <section id="chapter-0" class="pt-10 sm:pt-14">
+      <div class="relative manim-frame overflow-hidden min-h-[520px] sm:min-h-[560px] flex flex-col justify-between p-6 sm:p-10 md:p-12">
+        <!-- Animated 3B1B Hero Background Canvas -->
+        <canvas id="canvas-hero" class="absolute inset-0 w-full h-full pointer-events-none opacity-85"></canvas>
+        <!-- Subtle radial vignette so typography pops cleanly -->
+        <div class="absolute inset-0 bg-gradient-to-b from-[#0a0d14]/45 via-[#0a0d14]/55 to-[#0a0d14]/92 pointer-events-none"></div>
+
+        <div class="relative z-10 max-w-3xl space-y-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-manimCyan/12 border border-manimCyan/35 font-sans text-xs font-medium text-manimCyan tracking-wide">
+            <span>Georgia Tech OMSCS &middot; CS 7642 Reinforcement Learning</span>
+            <span class="opacity-50">|</span>
+            <span>Profs. Charles Isbell &amp; Michael Littman</span>
+          </div>
+
+          <h1 class="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-white leading-[1.1] glow-cyan">
+            Solving MDPs <span class="text-manimGold italic font-semibold">Exactly</span>
+          </h1>
+
+          <p class="text-lg sm:text-xl text-manimText/90 leading-relaxed max-w-2xl">
+            Every reinforcement learning algorithm rests on a deeper mathematical question:
+            <span class="text-white font-semibold">How do we solve Markov Decision Processes exactly, and how do we prove our algorithms actually work?</span>
+          </p>
+
+          <p class="text-base text-manimMuted leading-relaxed max-w-2xl">
+            Rather than treating RL as a black box, Week 8 explores three foundational exact solvers through geometry, linear algebra, and contraction theory—visualized below with real live MDP computation on every canvas.
+          </p>
+        </div>
+
+        <!-- 3 Method Overview Cards -->
+        <div class="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-4 mt-10">
+          <a href="#chapter-1" class="group rounded-xl p-5 bg-[#0e131e]/85 border border-manimCyan/25 hover:border-manimCyan/75 transition hover:-translate-y-1 hover:shadow-[0_0_24px_rgba(88,196,221,0.2)]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-mono text-xs uppercase tracking-wider text-manimCyan">Method 01</span>
+              <span class="text-manimCyan group-hover:translate-x-1 transition">&rarr;</span>
+            </div>
+            <h3 class="font-serif text-xl font-semibold text-white mb-1">Value Iteration (VI)</h3>
+            <p class="font-sans text-xs sm:text-sm text-manimMuted leading-relaxed">
+              Contraction mappings in $L_\infty$, Cramer’s Rule finite-time exact policy recovery, and the $\varepsilon$-stopping bound.
+            </p>
+          </a>
+
+          <a href="#chapter-2" class="group rounded-xl p-5 bg-[#0e131e]/85 border border-manimGold/25 hover:border-manimGold/75 transition hover:-translate-y-1 hover:shadow-[0_0_24px_rgba(244,211,94,0.2)]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-mono text-xs uppercase tracking-wider text-manimGold">Method 02</span>
+              <span class="text-manimGold group-hover:translate-x-1 transition">&rarr;</span>
+            </div>
+            <h3 class="font-serif text-xl font-semibold text-white mb-1">Linear Programming (LP)</h3>
+            <p class="font-sans text-xs sm:text-sm text-manimMuted leading-relaxed">
+              Eliminating the non-linear $\max$ via the Primal ceiling trick, and the Dual LP as a hydraulic flow network.
+            </p>
+          </a>
+
+          <a href="#chapter-3" class="group rounded-xl p-5 bg-[#0e131e]/85 border border-manimGreen/25 hover:border-manimGreen/75 transition hover:-translate-y-1 hover:shadow-[0_0_24px_rgba(131,193,103,0.2)]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-mono text-xs uppercase tracking-wider text-manimGreen">Method 03</span>
+              <span class="text-manimGreen group-hover:translate-x-1 transition">&rarr;</span>
+            </div>
+            <h3 class="font-serif text-xl font-semibold text-white mb-1">Policy Iteration (PI)</h3>
+            <p class="font-sans text-xs sm:text-sm text-manimMuted leading-relaxed">
+              The 4-step proof of monotonic improvement, why there are no local optima, and finite convergence over $|A|^{|S|}$ policies.
+            </p>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 1: VALUE ITERATION — CONTRACTION, CRAMER'S RULE & HORIZON   -->
+    <!-- =================================================================== -->
+    <section id="chapter-1" class="scroll-mt-20 space-y-10">
+      <div class="space-y-3">
+        <div class="font-mono text-xs uppercase tracking-[0.2em] text-manimCyan">Part 1 &middot; Lecture Pages 1–2</div>
+        <h2 class="text-3xl sm:text-4xl font-bold text-white">Value Iteration: Contraction, Cramer’s Rule &amp; Horizon</h2>
+        <p class="text-lg text-manimMuted max-w-3xl leading-relaxed">
+          Value Iteration repeatedly applies the <span class="text-manimCyan">Bellman optimality operator $B$</span> to an estimate of the value function. Even though exact decimal values $V^*(s)$ converge only as $t \to \infty$, three sharp mathematical guarantees make Value Iteration rock-solid.
+        </p>
+      </div>
+
+      <div class="equation-box px-5 py-4">
+        <div class="font-sans text-xs uppercase tracking-wider text-manimCyan/80 mb-1">Bellman Optimality Operator $B$</div>
+        $$V_{t+1}(s) = (B V_t)(s) = \max_{a \in A} \left[ R(s,a) + \gamma \sum_{s' \in S} T(s,a,s') V_t(s') \right]$$
+      </div>
+
+      <!-- INTERACTIVE CANVAS 1A: CONTRACTION MAPPING & EFFECTIVE HORIZON -->
+      <div class="manim-frame p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-2 font-mono text-xs text-manimCyan mb-1">
+              <span class="w-2 h-2 rounded-full bg-manimCyan"></span>
+              INTERACTIVE SCENE 1A
+            </div>
+            <h3 class="text-2xl font-semibold text-white">The $\gamma$-Contraction Mapping &amp; Effective Horizon</h3>
+            <p class="font-sans text-sm text-manimMuted mt-1">
+              Drag <span class="text-manimCyan font-semibold">$Q_1$</span> and <span class="text-manimCoral font-semibold">$Q_2$</span> anywhere in the $(V(s_1), V(s_2))$ plane. Apply the true Bellman operator $B$ to watch the $L_\infty$ bounding square shrink by at least $\gamma$ at every step toward the glowing fixed point <span class="text-manimGold font-semibold">$V^*$</span>.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="vi1a-step" class="btn-manim gold">Apply Operator B</button>
+            <button id="vi1a-play" class="btn-manim">Auto Play</button>
+            <button id="vi1a-reset" class="btn-manim subtle">Reset</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Left: 2D Value Plane Canvas -->
+          <div class="lg:col-span-8 flex flex-col gap-3">
+            <div class="canvas-shell h-[380px] sm:h-[430px]">
+              <canvas id="canvas-1a"></canvas>
+              <div class="absolute top-3 left-3 px-3 py-1.5 rounded-lg bg-[#0a0d14]/85 border border-white/10 font-mono text-xs text-manimMuted pointer-events-none">
+                Drag <span class="text-manimCyan font-semibold">Q₁</span> or <span class="text-manimCoral font-semibold">Q₂</span> &middot; Step <span id="vi1a-k-badge" class="text-manimGold font-semibold">k = 0</span>
+              </div>
+            </div>
+
+            <!-- Live Contraction Inequality Verification Bar -->
+            <div class="rounded-xl bg-[#0b0f18] border border-white/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 font-mono text-xs sm:text-sm">
+              <div>
+                <span class="text-manimMuted">Actual $\|B^k Q_1 - B^k Q_2\|_\infty$:</span>
+                <span id="vi1a-dist-actual" class="text-manimCyan font-semibold ml-1">0.000</span>
+              </div>
+              <div class="text-manimGreen font-bold">&le;</div>
+              <div>
+                <span class="text-manimMuted">Bound $\gamma^k \|Q_1 - Q_2\|_\infty$:</span>
+                <span id="vi1a-dist-bound" class="text-manimGold font-semibold ml-1">0.000</span>
+              </div>
+              <div class="px-2 py-0.5 rounded bg-manimGreen/15 border border-manimGreen/40 text-manimGreen text-xs">
+                Verified ✓
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Discount Factor & Effective Horizon H = 1/(1-gamma) -->
+          <div class="lg:col-span-4 rounded-xl bg-[#0b0f18] border border-white/10 p-4 sm:p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-4">
+              <div>
+                <div class="flex items-center justify-between font-sans text-sm mb-1.5">
+                  <span class="text-manimMuted">Discount Factor $\gamma$</span>
+                  <span id="vi1a-gamma-val" class="font-mono font-semibold text-manimGold">0.75</span>
+                </div>
+                <input id="vi1a-gamma" type="range" min="0.10" max="0.98" step="0.01" value="0.75" class="manim-slider gold" />
+                <div class="flex justify-between font-mono text-[11px] text-manimMuted mt-1">
+                  <button class="hover:text-manimCyan underline decoration-dotted" data-preset-gamma="0.50">$\gamma=0.50$ (fast)</button>
+                  <button class="hover:text-manimCyan underline decoration-dotted" data-preset-gamma="0.80">$\gamma=0.80$</button>
+                  <button class="hover:text-manimCoral underline decoration-dotted" data-preset-gamma="0.96">$\gamma=0.96$ (slow)</button>
+                </div>
+              </div>
+
+              <!-- Effective Horizon Readout -->
+              <div class="rounded-xl bg-[#121827] border border-manimCyan/25 p-3.5 space-y-1.5">
+                <div class="font-sans text-xs uppercase tracking-wider text-manimCyan">Effective Planning Horizon</div>
+                <div class="flex items-baseline justify-between">
+                  <span class="text-lg">$$H = \frac{1}{1-\gamma}$$</span>
+                  <span id="vi1a-horizon-val" class="font-mono text-2xl font-bold text-manimGold">4.00 steps</span>
+                </div>
+                <p id="vi1a-horizon-note" class="font-sans text-xs text-manimMuted leading-relaxed">
+                  At $\gamma = 0.50$, $H = 2$ (agent cares only ~2 steps ahead). As $\gamma \to 1$, $H \to \infty$ and contraction slows dramatically.
+                </p>
+              </div>
+            </div>
+
+            <!-- Live Decay Bar Chart Canvas -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between font-sans text-xs text-manimMuted">
+                <span>Future Weight Decay $\gamma^t$ ($t = 0\dots 14$)</span>
+                <span class="font-mono text-manimCyan">$\sum_{t=0}^\infty \gamma^t = H$</span>
+              </div>
+              <div class="canvas-shell h-[155px]">
+                <canvas id="canvas-1a-decay"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="equation-box gold px-4 py-3 text-sm">
+          $$\|B^k Q_1 - B^k Q_2\|_\infty \le \gamma^k \|Q_1 - Q_2\|_\infty \qquad \text{(Contraction Mapping Theorem in } L_\infty \text{ norm)}$$
+        </div>
+      </div>
+
+      <!-- INTERACTIVE CANVAS 1B: CRAMER'S RULE & EPSILON STOPPING RULE -->
+      <div class="manim-frame p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-2 font-mono text-xs text-manimGold mb-1">
+              <span class="w-2 h-2 rounded-full bg-manimGold"></span>
+              INTERACTIVE SCENE 1B
+            </div>
+            <h3 class="text-2xl font-semibold text-white">Exact Policy in Finite Time (Cramer’s Rule) &amp; $\varepsilon$-Stopping</h3>
+            <p class="font-sans text-sm text-manimMuted mt-1">
+              Every policy’s true value solves $(I - \gamma T_\pi)V = R_\pi$. By <span class="text-manimGold font-semibold">Cramer’s Rule</span>, exact values are rational numbers with bounded denominators—guaranteeing a strictly positive gap $\Delta &gt; 0$ between the best and second-best actions. Once the shrinking error envelopes stop overlapping, $\pi^*$ is locked in forever!
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="vi1b-play" class="btn-manim gold">Animate Sweep</button>
+            <button id="vi1b-reset" class="btn-manim subtle">Reset</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-8">
+            <div class="canvas-shell h-[360px] sm:h-[400px]">
+              <canvas id="canvas-1b"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 rounded-xl bg-[#0b0f18] border border-white/10 p-4 sm:p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-4">
+              <div>
+                <div class="flex items-center justify-between font-sans text-sm mb-1">
+                  <span class="text-manimMuted">Stopping Threshold $\varepsilon$</span>
+                  <span id="vi1b-eps-val" class="font-mono font-semibold text-manimCyan">0.150</span>
+                </div>
+                <input id="vi1b-eps" type="range" min="0.01" max="0.60" step="0.01" value="0.15" class="manim-slider" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between font-sans text-sm mb-1">
+                  <span class="text-manimMuted">Discount Factor $\gamma$</span>
+                  <span id="vi1b-gamma-val" class="font-mono font-semibold text-manimGold">0.80</span>
+                </div>
+                <input id="vi1b-gamma" type="range" min="0.40" max="0.93" step="0.01" value="0.80" class="manim-slider gold" />
+              </div>
+
+              <!-- Cramer's Rule Exact Rational Gap Box -->
+              <div class="rounded-xl bg-[#121827] border border-manimGold/30 p-3.5 space-y-2">
+                <div class="font-sans text-xs uppercase tracking-wider text-manimGold">Cramer’s Rule Rational Separation</div>
+                <div class="font-mono text-xs space-y-1 text-manimText/90">
+                  <div class="flex justify-between">
+                    <span class="text-manimCyan">$Q^*(s_1, a_1)$:</span>
+                    <span id="vi1b-qstar1">—</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-manimCoral">$Q^*(s_1, a_2)$:</span>
+                    <span id="vi1b-qstar2">—</span>
+                  </div>
+                  <div class="flex justify-between border-t border-white/10 pt-1">
+                    <span class="text-manimGold">Exact Gap $\Delta$:</span>
+                    <span id="vi1b-gap" class="font-semibold text-manimGold">—</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-manimGreen">$\pi^*$ Locked In At:</span>
+                    <span id="vi1b-lock-iter" class="font-semibold text-manimGreen">—</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Epsilon-Stopping Guarantee Box -->
+              <div class="rounded-xl bg-[#121827] border border-manimCyan/30 p-3.5 space-y-2">
+                <div class="font-sans text-xs uppercase tracking-wider text-manimCyan">$\varepsilon$-Stopping Guarantee</div>
+                <div class="text-xs text-manimMuted font-sans">
+                  If $\max_s |V_{t+1}(s) - V_t(s)| &lt; \varepsilon$, then:
+                </div>
+                <div class="text-sm">
+                  $$\max_s |V^{\pi_{V_t}}(s) - V^*(s)| \le \frac{2\varepsilon\gamma}{1-\gamma}$$
+                </div>
+                <div class="flex items-center justify-between font-mono text-xs pt-1 border-t border-white/10">
+                  <span class="text-manimMuted">Stops at $t_\varepsilon$: <strong id="vi1b-stop-t" class="text-white">—</strong></span>
+                  <span class="text-manimCyan">Bound: <strong id="vi1b-bound-val">—</strong></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="font-sans text-xs sm:text-sm text-manimMuted leading-relaxed">
+          <strong class="text-white">Polynomial Complexity Guarantee:</strong> Recovering the exact optimal policy $\pi^*$ takes time polynomial in $|S|$, $|A|$, $R_{\max}$, $\frac{1}{1-\gamma}$, and the bit-precision of the MDP parameters—even though $V_t$ only reaches $V^*$ asymptotically.
+        </p>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 2: LINEAR PROGRAMMING — PRIMAL CEILING & DUAL PLUMBING      -->
+    <!-- =================================================================== -->
+    <section id="chapter-2" class="scroll-mt-20 space-y-10">
+      <div class="space-y-3">
+        <div class="font-mono text-xs uppercase tracking-[0.2em] text-manimGold">Part 2 &middot; Lecture Pages 2–4</div>
+        <h2 class="text-3xl sm:text-4xl font-bold text-white">Linear Programming: The Primal Ceiling &amp; Dual Plumbing</h2>
+        <p class="text-lg text-manimMuted max-w-3xl leading-relaxed">
+          Bellman’s optimality equation $V(s) = \max_a \big(R(s,a) + \gamma \sum_{s'} T(s,a,s') V(s')\big)$ contains a <span class="text-manimCoral font-semibold">non-linear $\max$ operator</span>, so we cannot directly invert a matrix. Linear Programming turns that $\max$ into a system of linear inequalities—giving an exact polynomial-time solver with a remarkable physical dual.
+        </p>
+      </div>
+
+      <!-- INTERACTIVE CANVAS 2A: PRIMAL LP -->
+      <div class="manim-frame p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-2 font-mono text-xs text-manimGold mb-1">
+              <span class="w-2 h-2 rounded-full bg-manimGold"></span>
+              INTERACTIVE SCENE 2A
+            </div>
+            <h3 class="text-2xl font-semibold text-white">The Primal LP Trick: Pushing Down the Ceiling</h3>
+            <p class="font-sans text-sm text-manimMuted mt-1">
+              Replace $x = \max_i c_i$ with $\min x$ subject to $x \ge c_i$ for all $i$. Minimizing pushes the ceiling down until it catches tightly on the highest constraint!
+            </p>
+          </div>
+
+          <!-- Tabs: Warmup vs 2-State MDP Polyhedron -->
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="lp2a-tab-warmup" class="btn-manim active-tab">Tab 1: Warmup $\max(-3,7,2,5)$</button>
+            <button id="lp2a-tab-mdp" class="btn-manim subtle">Tab 2: 2-State MDP Polyhedron</button>
+          </div>
+        </div>
+
+        <!-- TAB 1 PANEL: WARMUP INTUITION -->
+        <div id="lp2a-panel-warmup" class="space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8">
+              <div class="canvas-shell h-[360px] sm:h-[400px]">
+                <canvas id="canvas-2a-warmup"></canvas>
+                <div class="absolute top-3 left-3 px-3 py-1.5 rounded-lg bg-[#0a0d14]/85 border border-white/10 font-mono text-xs text-manimMuted pointer-events-none">
+                  Drag the <span class="text-manimGold">gold bar $x$</span> or any of the <span class="text-manimCyan">4 pin heights</span>!
+                </div>
+              </div>
+            </div>
+            <div class="lg:col-span-4 rounded-xl bg-[#0b0f18] border border-white/10 p-5 flex flex-col justify-between gap-4">
+              <div class="space-y-4">
+                <div class="equation-box gold px-3.5 py-2.5 text-sm">
+                  $$\min x \quad \text{s.t. } x \ge c_1,\; x \ge c_2,\; x \ge c_3,\; x \ge c_4$$
+                </div>
+                <div id="lp2a-warmup-constraints" class="font-mono text-xs space-y-2"></div>
+                <div class="rounded-lg bg-[#121827] border border-white/10 p-3 font-mono text-xs flex justify-between items-center">
+                  <span class="text-manimMuted">Current Ceiling $x$:</span>
+                  <span id="lp2a-x-readout" class="text-lg font-bold text-manimGold">10.50</span>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button id="lp2a-drop" class="btn-manim gold flex-1">Minimize $x$ (Drop)</button>
+                <button id="lp2a-warmup-reset" class="btn-manim subtle">Reset (-3, 7, 2, 5)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2 PANEL: 2-STATE MDP PRIMAL POLYHEDRON -->
+        <div id="lp2a-panel-mdp" class="hidden space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8">
+              <div class="canvas-shell h-[380px] sm:h-[420px]">
+                <canvas id="canvas-2a-mdp"></canvas>
+                <div class="absolute top-3 left-3 px-3 py-1.5 rounded-lg bg-[#0a0d14]/85 border border-white/10 font-mono text-xs text-manimMuted pointer-events-none">
+                  Shaded region: all feasible $(V(s_1), V(s_2))$ satisfying all $|S|\cdot|A|=4$ half-planes
+                </div>
+              </div>
+            </div>
+            <div class="lg:col-span-4 rounded-xl bg-[#0b0f18] border border-white/10 p-5 flex flex-col justify-between gap-4">
+              <div class="space-y-3.5">
+                <div class="equation-box px-3.5 py-2.5 text-xs sm:text-sm">
+                  $$\min_{\{V(s)\}} \sum_{s \in S} V(s)$$
+                  $$\text{s.t. } V(s) \ge R(s,a) + \gamma \sum_{s'} T(s,a,s') V(s')$$
+                </div>
+
+                <div>
+                  <div class="flex justify-between font-sans text-sm mb-1">
+                    <span class="text-manimMuted">Discount Factor $\gamma$</span>
+                    <span id="lp2a-gamma-val" class="font-mono text-manimGold font-semibold">0.75</span>
+                  </div>
+                  <input id="lp2a-gamma" type="range" min="0.20" max="0.88" step="0.01" value="0.75" class="manim-slider gold" />
+                </div>
+
+                <div class="rounded-lg bg-[#121827] border border-manimCyan/25 p-3 font-mono text-xs space-y-1.5">
+                  <div class="flex justify-between">
+                    <span class="text-manimMuted">Current $(V(s_1), V(s_2))$:</span>
+                    <span id="lp2a-cur-v" class="text-white">—</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-manimMuted">Objective $\sum V(s)$:</span>
+                    <span id="lp2a-cur-obj" class="text-manimCyan font-semibold">—</span>
+                  </div>
+                  <div class="flex justify-between border-t border-white/10 pt-1">
+                    <span class="text-manimGold">Exact Vertex $V^*$:</span>
+                    <span id="lp2a-opt-v" class="text-manimGold font-semibold">—</span>
+                  </div>
+                </div>
+
+                <p class="font-sans text-xs text-manimMuted leading-relaxed">
+                  <strong class="text-manimCoral">Practical Caveat:</strong> Although theoretically polynomial-time, solving an LP with millions of constraints in large MDPs is much slower than iterative methods like VI or PI.
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button id="lp2a-solve" class="btn-manim gold flex-1">Minimize $\sum V(s)$</button>
+                <button id="lp2a-mdp-reset" class="btn-manim subtle">Reset Ball</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE CANVAS 2B: DUAL LP (POLICY FLOW PLUMBING NETWORK) -->
+      <div class="manim-frame p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-2 font-mono text-xs text-manimCyan mb-1">
+              <span class="w-2 h-2 rounded-full bg-manimCyan"></span>
+              INTERACTIVE SCENE 2B
+            </div>
+            <h3 class="text-2xl font-semibold text-white">The Dual LP: “Policy Flow” Plumbing Network</h3>
+            <p class="font-sans text-sm text-manimMuted mt-1">
+              Every Linear Program has a dual. Here, the dual variables $q_{sa} \ge 0$ measure the <span class="text-manimCyan font-semibold">discounted expected visitation flow</span> through state-action $(s,a)$. A unit droplet ($+1$) enters every state tank, flows out through pipes, passes through $\gamma$-valves where $(1-\gamma)$ evaporates as mist, and obeys strict conservation of flow: $\text{Inflow} = \text{Outflow}$.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="lp2b-solve" class="btn-manim gold">Solve Dual LP (Optimal Flow)</button>
+            <button id="lp2b-balanced" class="btn-manim subtle">50/50 Split</button>
+          </div>
+        </div>
+
+        <div class="equation-box px-4 py-3 text-sm">
+          $$\max_{\{q_{sa} \ge 0\}} \sum_{s}\sum_{a} q_{sa} R(s,a) \qquad \text{subject to} \qquad \underbrace{1 + \gamma \sum_{s}\sum_{a} q_{sa} T(s,a,s')}_{\text{Inflow into } s'} = \underbrace{\sum_{a} q_{s'a}}_{\text{Outflow from } s'} \quad \forall s' \in S$$
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Plumbing Network Canvas -->
+          <div class="lg:col-span-8">
+            <div class="canvas-shell h-[410px] sm:h-[450px]">
+              <canvas id="canvas-2b"></canvas>
+            </div>
+          </div>
+
+          <!-- Controls & Conservation Meters -->
+          <div class="lg:col-span-4 rounded-xl bg-[#0b0f18] border border-white/10 p-4 sm:p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-3.5">
+              <div class="font-sans text-xs uppercase tracking-wider text-manimCyan">Valve Routing Splits ($\pi(a_1 \mid s)$)</div>
+
+              <div>
+                <div class="flex justify-between font-mono text-xs mb-1">
+                  <span class="text-manimMuted">State $s_1$: $a_0$ (R=1.0) vs $a_1$ (R=2.2)</span>
+                  <span id="lp2b-p0-val" class="text-manimCyan">50%</span>
+                </div>
+                <input id="lp2b-p0" type="range" min="0" max="1" step="0.01" value="0.50" class="manim-slider" />
+              </div>
+
+              <div>
+                <div class="flex justify-between font-mono text-xs mb-1">
+                  <span class="text-manimMuted">State $s_2$: $a_0$ (R=3.8) vs $a_1$ (R=0.8)</span>
+                  <span id="lp2b-p1-val" class="text-manimCyan">50%</span>
+                </div>
+                <input id="lp2b-p1" type="range" min="0" max="1" step="0.01" value="0.50" class="manim-slider" />
+              </div>
+
+              <div>
+                <div class="flex justify-between font-mono text-xs mb-1">
+                  <span class="text-manimMuted">State $s_3$: $a_0$ (R=0.5) vs $a_1$ (R=4.5)</span>
+                  <span id="lp2b-p2-val" class="text-manimCyan">50%</span>
+                </div>
+                <input id="lp2b-p2" type="range" min="0" max="1" step="0.01" value="0.50" class="manim-slider" />
+              </div>
+
+              <div>
+                <div class="flex justify-between font-mono text-xs mb-1">
+                  <span class="text-manimMuted">Discount Valve $\gamma$ (Retention)</span>
+                  <span id="lp2b-gamma-val" class="text-manimGold">0.78</span>
+                </div>
+                <input id="lp2b-gamma" type="range" min="0.20" max="0.90" step="0.01" value="0.78" class="manim-slider gold" />
+              </div>
+
+              <!-- Conservation of Flow Live Balance Meters -->
+              <div class="rounded-xl bg-[#121827] border border-manimGreen/30 p-3 space-y-2">
+                <div class="font-sans text-[11px] uppercase tracking-wider text-manimGreen flex justify-between">
+                  <span>Conservation of Flow</span>
+                  <span>Inflow = Outflow</span>
+                </div>
+                <div id="lp2b-conservation" class="font-mono text-xs space-y-1.5"></div>
+              </div>
+            </div>
+
+            <!-- Total Reward & Strong Duality Readout -->
+            <div class="rounded-xl bg-gradient-to-r from-manimGold/15 to-manimCyan/10 border border-manimGold/40 p-3.5 space-y-1">
+              <div class="flex justify-between items-baseline">
+                <span class="font-sans text-xs uppercase tracking-wider text-manimGold">Dual Objective $\sum q_{sa} R(s,a)$</span>
+                <span id="lp2b-reward" class="font-mono text-xl font-bold text-manimGold">0.00</span>
+              </div>
+              <div class="flex justify-between font-mono text-[11px] text-manimMuted">
+                <span>Optimal Dual = Primal $\sum V^*(s)$:</span>
+                <span id="lp2b-opt-reward" class="text-manimGreen font-semibold">0.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 3: POLICY ITERATION & THE 4-STEP CONVERGENCE PROOF          -->
+    <!-- =================================================================== -->
+    <section id="chapter-3" class="scroll-mt-20 space-y-10">
+      <div class="space-y-3">
+        <div class="font-mono text-xs uppercase tracking-[0.2em] text-manimGreen">Part 3 &middot; Lecture Pages 4–7</div>
+        <h2 class="text-3xl sm:text-4xl font-bold text-white">Policy Iteration &amp; The 4-Step Proof</h2>
+        <p class="text-lg text-manimMuted max-w-3xl leading-relaxed">
+          Policy Iteration alternates two exact operations: <strong class="text-manimCyan">Policy Evaluation</strong> (solving the linear system for exact $Q^{\pi_t}$) and <strong class="text-manimGold">Policy Improvement</strong> ($\pi_{t+1}(s) = \arg\max_a Q^{\pi_t}(s,a)$). To prove it never regresses and always finds $\pi^*$, we first define policy domination.
+        </p>
+      </div>
+
+      <!-- Domination Definitions -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="equation-box px-5 py-4">
+          <div class="font-sans text-xs uppercase tracking-wider text-manimCyan mb-1">Domination ($\pi_1 \ge \pi_2$)</div>
+          $$V^{\pi_1}(s) \ge V^{\pi_2}(s) \quad \forall s \in S$$
+          <p class="font-sans text-xs text-manimMuted mt-1">Policy $\pi_1$ is at least as good as $\pi_2$ in <em>every single state</em>.</p>
+        </div>
+        <div class="equation-box green px-5 py-4">
+          <div class="font-sans text-xs uppercase tracking-wider text-manimGreen mb-1">Strict Domination ($\pi_1 &gt; \pi_2$)</div>
+          $$\pi_1 \ge \pi_2 \quad \text{and} \quad \exists s \in S \text{ s.t. } V^{\pi_1}(s) &gt; V^{\pi_2}(s)$$
+          <p class="font-sans text-xs text-manimMuted mt-1">Never worse anywhere, and strictly better in at least one state.</p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE CANVAS 3A: THE 4-STEP PROOF STEPPER -->
+      <div class="manim-frame p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-2 font-mono text-xs text-manimGreen mb-1">
+              <span class="w-2 h-2 rounded-full bg-manimGreen"></span>
+              INTERACTIVE SCENE 3A
+            </div>
+            <h3 class="text-2xl font-semibold text-white">The 4-Step Proof: Why Policy Iteration Never Regresses</h3>
+            <p class="font-sans text-sm text-manimMuted mt-1">
+              Let $\pi_1$ be our current policy, $\pi_2(s) = \arg\max_a Q_1(s,a)$ be the greedy improvement, and $B_2$ be the Bellman evaluation operator for $\pi_2$. Step through the proof showing $Q_1 \le Q_2$.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="pi3a-prev" class="btn-manim subtle">&larr; Prev</button>
+            <button id="pi3a-next" class="btn-manim gold">Next Step &rarr;</button>
+            <button id="pi3a-auto" class="btn-manim green">Auto-Play Proof</button>
+            <button id="pi3a-apply-b2" class="btn-manim hidden">Apply $B_2$ Again (+1)</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Left: Logical Chain Diagram (4 Interactive Steps) -->
+          <div class="lg:col-span-4 flex flex-col justify-between gap-2.5">
+            <button data-proof-step="1" class="proof-node active text-left rounded-xl p-3.5 cursor-pointer">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-mono text-xs uppercase text-manimGold font-semibold">Step 1 &middot; Value Improvement</span>
+                <span class="font-mono text-xs text-manimText">$Q_1 \le B_2 Q_1$</span>
+              </div>
+              <p class="font-sans text-xs text-manimMuted leading-snug">
+                Taking one greedy step of $\pi_2$ beats or ties $\pi_1$: $Q_1(s,\pi_1(s)) \le \max_a Q_1(s,a) = Q_1(s,\pi_2(s))$.
+              </p>
+            </button>
+
+            <div class="text-center font-mono text-xs text-manimMuted/60 leading-none">&darr;</div>
+
+            <button data-proof-step="2" class="proof-node text-left rounded-xl p-3.5 cursor-pointer">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-mono text-xs uppercase text-manimCyan font-semibold">Step 2 &middot; Monotonicity</span>
+                <span class="font-mono text-xs text-manimText">$B_2^k Q_1 \le B_2^{k+1} Q_1$</span>
+              </div>
+              <p class="font-sans text-xs text-manimMuted leading-snug">
+                If $V_A \ge V_B$, then $(B_2 V_A - B_2 V_B)(s) = \gamma \sum T(s,\pi_2(s),s')[V_A(s') - V_B(s')] \ge 0$ since $T \ge 0, \gamma \ge 0$.
+              </p>
+            </button>
+
+            <div class="text-center font-mono text-xs text-manimMuted/60 leading-none">&darr;</div>
+
+            <button data-proof-step="3" class="proof-node text-left rounded-xl p-3.5 cursor-pointer">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-mono text-xs uppercase text-manimPurple font-semibold">Step 3 &middot; Transitivity</span>
+                <span class="font-mono text-xs text-manimText">$Q_1 \le B_2 Q_1 \le \dots \le B_2^k Q_1$</span>
+              </div>
+              <p class="font-sans text-xs text-manimMuted leading-snug">
+                Applying $B_2$ repeatedly builds a strictly non-decreasing staircase of value functions.
+              </p>
+            </button>
+
+            <div class="text-center font-mono text-xs text-manimMuted/60 leading-none">&darr;</div>
+
+            <button data-proof-step="4" class="proof-node text-left rounded-xl p-3.5 cursor-pointer">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-mono text-xs uppercase text-manimGreen font-semibold">Step 4 &middot; Fixed Point</span>
+                <span class="font-mono text-xs text-manimText">$\lim B_2^k Q_1 = Q_2 \Rightarrow Q_1 \le Q_2$</span>
+              </div>
+              <p class="font-sans text-xs text-manimMuted leading-snug">
+                As $k \to \infty$, $B_2^k Q_1$ converges to the unique fixed point $Q_2 = Q^{\pi_2}$, proving $Q_1 \le Q_2$.
+              </p>
+            </button>
+          </div>
+
+          <!-- Right: Animated Value Profile Canvas -->
+          <div class="lg:col-span-8 flex flex-col gap-3">
+            <div class="canvas-shell h-[390px] sm:h-[430px]">
+              <canvas id="canvas-3a"></canvas>
+            </div>
+            <div id="pi3a-caption" class="rounded-xl bg-[#0b0f18] border border-white/10 px-4 py-3 font-sans text-xs sm:text-sm text-manimText/90 leading-relaxed">
+              <strong class="text-manimGold">Step 1 (Value Improvement):</strong> In every state $s \in \{s_1, s_2, s_3\}$, taking one greedy action via $\pi_2$ lifts the value from $Q_1$ to $B_2 Q_1$ without dropping anywhere.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE CANVAS 3B: FINITE POLICY SPACE & NO LOCAL OPTIMA -->
+      <div class="manim-frame p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-2 font-mono text-xs text-manimPurple mb-1">
+              <span class="w-2 h-2 rounded-full bg-manimPurple"></span>
+              INTERACTIVE SCENE 3B
+            </div>
+            <h3 class="text-2xl font-semibold text-white">Finite Policy Space ($|A|^{|S|} = 2^3 = 8$) &amp; No Local Optima</h3>
+            <p class="font-sans text-sm text-manimMuted mt-1">
+              Click any deterministic policy node below to launch exact Policy Iteration. Because values strictly increase at every step, Policy Iteration <span class="text-manimGreen font-semibold">can never cycle</span>, has <span class="text-manimGold font-semibold">zero local traps</span> (if $B_2 Q_1 = Q_1$ then $Q_1 = Q^*$), and must terminate at $\pi^*$ in finite steps!
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="pi3b-show-all" class="btn-manim">Toggle All PI Flows</button>
+            <button id="pi3b-random" class="btn-manim gold">Run from Worst Policy</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-8">
+            <div class="canvas-shell h-[400px] sm:h-[440px]">
+              <canvas id="canvas-3b"></canvas>
+              <div class="absolute top-3 left-3 px-3 py-1.5 rounded-lg bg-[#0a0d14]/85 border border-white/10 font-mono text-xs text-manimMuted pointer-events-none">
+                Click any of the 8 policy nodes to trace its strict upward path to $\pi^*$
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 rounded-xl bg-[#0b0f18] border border-white/10 p-4 sm:p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-3.5">
+              <div class="font-sans text-xs uppercase tracking-wider text-manimPurple">Policy Inspector &amp; Path Trace</div>
+
+              <div id="pi3b-inspector" class="rounded-xl bg-[#121827] border border-white/10 p-3.5 font-mono text-xs space-y-2">
+                <div class="text-manimMuted">Click or hover a policy node to inspect its exact value vector $V^\pi(s)$.</div>
+              </div>
+
+              <div class="rounded-xl bg-[#121827] border border-manimGreen/30 p-3.5 space-y-2">
+                <div class="font-sans text-xs uppercase tracking-wider text-manimGreen">Active PI Trajectory</div>
+                <div id="pi3b-trajectory" class="font-mono text-xs space-y-1.5 text-manimText/90"></div>
+              </div>
+            </div>
+
+            <div class="space-y-2 font-sans text-xs text-manimMuted border-t border-white/10 pt-3">
+              <div><strong class="text-manimGreen">1. Non-deprovement:</strong> Every step satisfies $Q^{\pi_{t+1}} \ge Q^{\pi_t}$.</div>
+              <div><strong class="text-manimGold">2. No Local Optima:</strong> Stopping means $B_2 Q_1 = Q_1 \implies Q_1 = Q^*$.</div>
+              <div><strong class="text-manimCyan">3. Finite Termination:</strong> At most $|A|^{|S|}$ policies exist—revisiting is impossible.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 4: SUMMARY & "PROOFS DO NOT STINK"                          -->
+    <!-- =================================================================== -->
+    <section id="chapter-4" class="scroll-mt-20 space-y-10">
+      <div class="space-y-3">
+        <div class="font-mono text-xs uppercase tracking-[0.2em] text-manimCyan">Part 4 &middot; Lecture Page 8</div>
+        <h2 class="text-3xl sm:text-4xl font-bold text-white">Synthesis: Comparing Exact MDP Solvers</h2>
+        <p class="text-lg text-manimMuted max-w-3xl leading-relaxed">
+          Click or hover any row in the lecture comparison table to inspect its live <span class="text-manimGold">geometric signature</span>.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- Interactive Comparison Table -->
+        <div class="lg:col-span-8 manim-frame overflow-hidden flex flex-col justify-center">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse font-sans text-sm">
+              <thead>
+                <tr class="border-b border-white/15 bg-white/[0.03] text-xs uppercase tracking-wider text-manimMuted">
+                  <th class="py-3.5 px-4">Algorithm</th>
+                  <th class="py-3.5 px-4">How It Updates</th>
+                  <th class="py-3.5 px-4">Convergence Guarantee</th>
+                  <th class="py-3.5 px-4">Key Insight</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/10">
+                <tr class="summary-row selected" data-algo="vi">
+                  <td class="py-4 px-4 font-semibold text-manimCyan whitespace-nowrap">Value Iteration (VI)</td>
+                  <td class="py-4 px-4 text-manimText/90">Updates values directly using the $\max_a$ Bellman operator</td>
+                  <td class="py-4 px-4 text-manimText/90">Exact optimal policy $\pi^*$ extracted in polynomial steps</td>
+                  <td class="py-4 px-4 text-manimMuted">$\gamma$-contraction in $L_\infty$ + Cramer’s rule gap guarantees steady progress.</td>
+                </tr>
+                <tr class="summary-row" data-algo="lp">
+                  <td class="py-4 px-4 font-semibold text-manimGold whitespace-nowrap">Linear Programming (LP)</td>
+                  <td class="py-4 px-4 text-manimText/90">Solves whole MDP at once via exact LP optimization solver</td>
+                  <td class="py-4 px-4 text-manimText/90">Exact, polynomial-time solution</td>
+                  <td class="py-4 px-4 text-manimMuted"><strong class="text-manimText">Primal</strong> pushes values down against constraints; <strong class="text-manimText">Dual</strong> maximizes reward flow.</td>
+                </tr>
+                <tr class="summary-row" data-algo="pi">
+                  <td class="py-4 px-4 font-semibold text-manimGreen whitespace-nowrap">Policy Iteration (PI)</td>
+                  <td class="py-4 px-4 text-manimText/90">Evaluates current policy fully (linear solve), then acts greedily</td>
+                  <td class="py-4 px-4 text-manimText/90">Exact convergence in finite steps ($\le |A|^{|S|}$)</td>
+                  <td class="py-4 px-4 text-manimMuted">Value improvement + Monotonicity guarantees strict ascent &amp; no local optima.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Algorithm Intuition Explorer Mini-Canvas -->
+        <div class="lg:col-span-4 manim-frame p-4 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs uppercase tracking-wider text-manimMuted">Geometric Signature</span>
+            <span id="sig-badge" class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-manimCyan/15 text-manimCyan border border-manimCyan/40">Value Iteration</span>
+          </div>
+          <div class="canvas-shell h-[215px]">
+            <canvas id="canvas-signature"></canvas>
+          </div>
+          <p id="sig-desc" class="font-sans text-xs text-manimMuted leading-relaxed">
+            Shrinking $L_\infty$ contraction box pulling all initial value estimates toward $V^*$ at geometric rate $\gamma^k$.
+          </p>
+        </div>
+      </div>
+
+      <!-- ICONIC CLOSING BANNER: PROOFS DO NOT STINK -->
+      <div class="relative manim-frame overflow-hidden p-8 sm:p-14 text-center">
+        <canvas id="canvas-outro" class="absolute inset-0 w-full h-full pointer-events-none opacity-80"></canvas>
+        <div class="absolute inset-0 bg-gradient-to-t from-[#0a0d14]/85 via-[#0a0d14]/45 to-[#0a0d14]/80 pointer-events-none"></div>
+
+        <div class="relative z-10 max-w-3xl mx-auto space-y-5">
+          <div class="font-mono text-xs uppercase tracking-[0.28em] text-manimCyan">
+            Prof. Michael Littman &middot; Final Slide Maxim
+          </div>
+          <h2 class="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-manimGold glow-gold font-serif">
+            “PROOFS DO NOT STINK.”
+          </h2>
+          <p class="text-base sm:text-lg text-manimText/90 leading-relaxed max-w-2xl mx-auto">
+            Mathematics is not bureaucracy—it is the lens that turns reinforcement learning from fragile guesswork into rock-solid certainty. Contraction mappings tell us <em>how fast</em> we converge; duality reveals <em>what</em> values and policies truly are; monotonicity proves we will <em>never</em> get trapped in a suboptimal valley.
+          </p>
+          <div class="pt-2 flex justify-center gap-3">
+            <a href="#chapter-0" class="btn-manim subtle">&uarr; Return to Top</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- COMPLETE MATHEMATICAL ENGINE & 3BLUE1BROWN CANVAS RENDERERS           -->
+  <!-- ===================================================================== -->
+  <script>
+  (function () {
+    'use strict';
+
+    // =========================================================================
+    // 0. COLOR PALETTE & CORE UTILITIES
+    // =========================================================================
+    const COLORS = {
+      bg: '#0a0d14',
+      grid: 'rgba(88, 196, 221, 0.09)',
+      axis: 'rgba(236, 239, 244, 0.35)',
+      cyan: '#58C4DD',
+      gold: '#F4D35E',
+      yellow: '#FFFF00',
+      coral: '#FC6255',
+      green: '#83C167',
+      purple: '#9A72AC',
+      text: '#ECEFF4',
+      muted: '#9BA4B5'
+    };
+
+    /**
+     * Exact Gaussian Elimination with Partial Pivoting: solves A * x = b
+     * Used for exact Policy Evaluation (I - gamma * T_pi) V = R_pi
+     * and exact Dual LP Conservation of Flow (I - gamma * T_pi^T) d = 1.
+     */
+    function solveLinearSystem(A_in, b_in) {
+      const n = b_in.length;
+      const A = A_in.map(row => row.slice());
+      const b = b_in.slice();
+
+      for (let i = 0; i < n; i++) {
+        // Partial pivot
+        let maxRow = i;
+        let maxVal = Math.abs(A[i][i]);
+        for (let r = i + 1; r < n; r++) {
+          if (Math.abs(A[r][i]) > maxVal) {
+            maxVal = Math.abs(A[r][i]);
+            maxRow = r;
+          }
+        }
+        if (maxRow !== i) {
+          [A[i], A[maxRow]] = [A[maxRow], A[i]];
+          [b[i], b[maxRow]] = [b[maxRow], b[i]];
+        }
+        const pivot = A[i][i];
+        if (Math.abs(pivot) < 1e-12) continue;
+
+        for (let r = i + 1; r < n; r++) {
+          const factor = A[r][i] / pivot;
+          for (let c = i; c < n; c++) {
+            A[r][c] -= factor * A[i][c];
+          }
+          b[r] -= factor * b[i];
+        }
+      }
+
+      const x = new Array(n).fill(0);
+      for (let i = n - 1; i >= 0; i--) {
+        let sum = b[i];
+        for (let c = i + 1; c < n; c++) {
+          sum -= A[i][c] * x[c];
+        }
+        x[i] = Math.abs(A[i][i]) > 1e-12 ? sum / A[i][i] : 0;
+      }
+      return x;
+    }
+
+    /**
+     * Exact MDP Solver Suite (Policy Evaluation, Q-function, Bellman Optimality Operator, Policy Iteration)
+     */
+    function evaluatePolicy(mdp, policy, gamma) {
+      const n = mdp.numStates;
+      const A = Array.from({ length: n }, () => new Array(n).fill(0));
+      const b = new Array(n).fill(0);
+      for (let s = 0; s < n; s++) {
+        const a = policy[s];
+        b[s] = mdp.R[s][a];
+        for (let sp = 0; sp < n; sp++) {
+          A[s][sp] = (s === sp ? 1 : 0) - gamma * mdp.T[s][a][sp];
+        }
+      }
+      return solveLinearSystem(A, b);
+    }
+
+    function computeQFromV(mdp, V, gamma) {
+      const Q = [];
+      for (let s = 0; s < mdp.numStates; s++) {
+        const row = [];
+        for (let a = 0; a < mdp.numActions; a++) {
+          let expV = 0;
+          for (let sp = 0; sp < mdp.numStates; sp++) {
+            expV += mdp.T[s][a][sp] * V[sp];
+          }
+          row.push(mdp.R[s][a] + gamma * expV);
+        }
+        Q.push(row);
+      }
+      return Q;
+    }
+
+    function bellmanOptimality(mdp, V, gamma) {
+      const Q = computeQFromV(mdp, V, gamma);
+      return Q.map(row => Math.max(...row));
+    }
+
+    function greedyPolicyFromV(mdp, V, gamma) {
+      const Q = computeQFromV(mdp, V, gamma);
+      return Q.map(row => {
+        let bestA = 0;
+        for (let a = 1; a < row.length; a++) {
+          if (row[a] > row[bestA] + 1e-12) bestA = a;
+        }
+        return bestA;
+      });
+    }
+
+    function solveMDPExact(mdp, gamma) {
+      let policy = new Array(mdp.numStates).fill(0);
+      for (let iter = 0; iter < 50; iter++) {
+        const V = evaluatePolicy(mdp, policy, gamma);
+        const nextPolicy = greedyPolicyFromV(mdp, V, gamma);
+        if (nextPolicy.every((a, s) => a === policy[s])) {
+          return { V, policy, Q: computeQFromV(mdp, V, gamma) };
+        }
+        policy = nextPolicy;
+      }
+      const V = evaluatePolicy(mdp, policy, gamma);
+      return { V, policy, Q: computeQFromV(mdp, V, gamma) };
+    }
+
+    function lInfNorm(v1, v2) {
+      let m = 0;
+      for (let i = 0; i < v1.length; i++) {
+        m = Math.max(m, Math.abs(v1[i] - v2[i]));
+      }
+      return m;
+    }
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    function easeOutCubic(t) { return 1 - Math.pow(1 - clamp(t, 0, 1), 3); }
+    function easeInOutCubic(t) {
+      const x = clamp(t, 0, 1);
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    }
+
+    /**
+     * HiDPI Canvas Manager: keeps every canvas razor sharp on Retina/4K displays
+     */
+    function createHiDPICanvas(canvas) {
+      const ctx = canvas.getContext('2d');
+      let width = 1, height = 1, dpr = 1;
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width < 2 || rect.height < 2) return false;
+        dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        width = rect.width;
+        height = rect.height;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return true;
+      }
+
+      resize();
+      return {
+        canvas,
+        ctx,
+        resize,
+        get w() { return width; },
+        get h() { return height; }
+      };
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, lineWidth = 2, headLen = 9) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const angle = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawGlowDot(ctx, x, y, r, color, strokeColor = '#0a0d14') {
+      ctx.save();
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      if (strokeColor) {
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // CONCRETE REAL MDPs USED ACROSS VISUALIZATIONS
+    // =========================================================================
+
+    // 2-State MDP (Used in Canvas 1A Contraction, Canvas 1B Cramer's Rule, Canvas 2A Primal LP)
+    const MDP_2STATE = {
+      numStates: 2,
+      numActions: 2,
+      R: [
+        [2.4, 1.1], // s1: a0 (Safe harvest), a1 (Jump to s2)
+        [1.2, 3.6]  // s2: a0 (Return), a1 (High reward stay)
+      ],
+      T: [
+        [[0.85, 0.15], [0.20, 0.80]], // from s1
+        [[0.70, 0.30], [0.25, 0.75]]  // from s2
+      ]
+    };
+
+    // 3-State MDP for Dual LP Plumbing (Canvas 2B)
+    const MDP_DUAL = {
+      numStates: 3,
+      numActions: 2,
+      R: [
+        [1.0, 2.2], // s1: a0, a1
+        [3.8, 0.8], // s2: a0, a1
+        [0.5, 4.5]  // s3: a0, a1
+      ],
+      T: [
+        [[0.65, 0.25, 0.10], [0.15, 0.55, 0.30]], // from s1
+        [[0.15, 0.35, 0.50], [0.65, 0.20, 0.15]], // from s2
+        [[0.55, 0.35, 0.10], [0.10, 0.30, 0.60]]  // from s3
+      ]
+    };
+
+    // 3-State MDP for Policy Iteration (Canvas 3A & Canvas 3B)
+    // Carefully chosen so all 8 deterministic policies have distinct values and multi-step PI paths!
+    const MDP_PI = {
+      numStates: 3,
+      numActions: 2,
+      R: [
+        [0.8, 1.4], // s1
+        [1.2, 2.6], // s2
+        [0.4, 3.8]  // s3
+      ],
+      T: [
+        [[0.75, 0.20, 0.05], [0.15, 0.65, 0.20]], // s1: a1 moves toward s2/s3
+        [[0.60, 0.30, 0.10], [0.10, 0.35, 0.55]], // s2: a1 moves toward s3
+        [[0.70, 0.20, 0.10], [0.10, 0.25, 0.65]]  // s3: a1 stays in rich s3
+      ]
+    };
+
+    // =========================================================================
+    // SCENE 0: HERO ANIMATED BACKGROUND (MDP GRAPH + CONTRACTION RINGS)
+    // =========================================================================
+    const heroCanvas = createHiDPICanvas(document.getElementById('canvas-hero'));
+    const heroNodes = [
+      { rx: 0.72, ry: 0.32, label: 's₁', color: COLORS.cyan, phase: 0 },
+      { rx: 0.87, ry: 0.52, label: 's₂', color: COLORS.gold, phase: 2.1 },
+      { rx: 0.68, ry: 0.68, label: 's₃', color: COLORS.green, phase: 4.2 }
+    ];
+
+    function drawHero(time) {
+      const ctx = heroCanvas.ctx;
+      const w = heroCanvas.w, h = heroCanvas.h;
+      ctx.clearRect(0, 0, w, h);
+
+      // Contraction rings pulsing inward toward V* focal point
+      const cx = w * 0.77, cy = h * 0.48;
+      for (let i = 0; i < 5; i++) {
+        const phase = ((time * 0.18 + i * 0.2) % 1);
+        const radius = (1 - phase) * Math.min(w, h) * 0.44 + 14;
+        const alpha = Math.sin(phase * Math.PI) * 0.24;
+        ctx.save();
+        ctx.strokeStyle = `rgba(88, 196, 221, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Compute gently floating positions
+      const pts = heroNodes.map(n => ({
+        x: w * n.rx + Math.sin(time * 0.7 + n.phase) * 10,
+        y: h * n.ry + Math.cos(time * 0.6 + n.phase) * 8,
+        ...n
+      }));
+
+      // Probabilistic curved transitions with flowing particles
+      const edges = [
+        [0, 1, COLORS.cyan, -32],
+        [1, 2, COLORS.gold, -32],
+        [2, 0, COLORS.green, -32],
+        [1, 0, COLORS.purple, 28],
+        [2, 1, COLORS.coral, 28]
+      ];
+      edges.forEach(([i, j, col, bend], idx) => {
+        const p1 = pts[i], p2 = pts[j];
+        const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+        const dx = p2.x - p1.x, dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const cpx = mx + nx * bend, cpy = my + ny * bend;
+
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = 0.26;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.quadraticCurveTo(cpx, cpy, p2.x, p2.y);
+        ctx.stroke();
+
+        // Moving probability particle along quadratic curve
+        const t = (time * 0.26 + idx * 0.21) % 1;
+        const it = 1 - t;
+        const px = it * it * p1.x + 2 * it * t * cpx + t * t * p2.x;
+        const py = it * it * p1.y + 2 * it * t * cpy + t * t * p2.y;
+        ctx.globalAlpha = 0.85;
+        drawGlowDot(ctx, px, py, 3.2, col, null);
+        ctx.restore();
+      });
+
+      // Draw MDP state nodes
+      pts.forEach(p => {
+        ctx.save();
+        ctx.fillStyle = '#0d121d';
+        ctx.strokeStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 18;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ECEFF4';
+        ctx.font = '600 14px "STIX Two Text", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.label, p.x, p.y);
+        ctx.restore();
+      });
+    }
+
+    // =========================================================================
+    // SCENE 1A: VALUE ITERATION — CONTRACTION MAPPING & EFFECTIVE HORIZON
+    // =========================================================================
+    const c1a = createHiDPICanvas(document.getElementById('canvas-1a'));
+    const c1aDecay = createHiDPICanvas(document.getElementById('canvas-1a-decay'));
+
+    const vi1a = {
+      gamma: 0.75,
+      k: 0,
+      autoPlay: false,
+      autoTimer: 0,
+      dragging: null, // 'q1' or 'q2'
+      // Base initial estimates relative to V* (so changing gamma keeps them nicely on screen!)
+      q1Init: [0, 0],
+      q2Init: [0, 0],
+      q1Cur: [0, 0],
+      q2Cur: [0, 0],
+      q1Start: [0, 0],
+      q2Start: [0, 0],
+      q1Target: [0, 0],
+      q2Target: [0, 0],
+      q1Trail: [],
+      q2Trail: [],
+      animT: 1,
+      vStar: [0, 0],
+      initDist: 1,
+      // World coordinate window centered around V*
+      halfSpan: 8
+    };
+
+    function resetVI1A(keepOffsets = false) {
+      const sol = solveMDPExact(MDP_2STATE, vi1a.gamma);
+      vi1a.vStar = sol.V;
+      vi1a.halfSpan = Math.max(6, Math.min(18, 0.45 * (sol.V[0] + sol.V[1]) + 4));
+
+      if (!keepOffsets) {
+        const sp = vi1a.halfSpan;
+        vi1a.q1Init = [vi1a.vStar[0] - sp * 0.62, vi1a.vStar[1] + sp * 0.50];
+        vi1a.q2Init = [vi1a.vStar[0] + sp * 0.58, vi1a.vStar[1] - sp * 0.56];
+      }
+      vi1a.k = 0;
+      vi1a.q1Cur = vi1a.q1Init.slice();
+      vi1a.q2Cur = vi1a.q2Init.slice();
+      vi1a.q1Start = vi1a.q1Init.slice();
+      vi1a.q2Start = vi1a.q2Init.slice();
+      vi1a.q1Target = vi1a.q1Init.slice();
+      vi1a.q2Target = vi1a.q2Init.slice();
+      vi1a.q1Trail = [vi1a.q1Init.slice()];
+      vi1a.q2Trail = [vi1a.q2Init.slice()];
+      vi1a.animT = 1;
+      vi1a.initDist = lInfNorm(vi1a.q1Init, vi1a.q2Init);
+      updateVI1AReadouts();
+    }
+
+    function stepVI1A() {
+      // Snap previous animation if still moving
+      vi1a.q1Start = vi1a.q1Target.slice();
+      vi1a.q2Start = vi1a.q2Target.slice();
+      vi1a.q1Target = bellmanOptimality(MDP_2STATE, vi1a.q1Start, vi1a.gamma);
+      vi1a.q2Target = bellmanOptimality(MDP_2STATE, vi1a.q2Start, vi1a.gamma);
+      vi1a.q1Trail.push(vi1a.q1Target.slice());
+      vi1a.q2Trail.push(vi1a.q2Target.slice());
+      if (vi1a.q1Trail.length > 35) { vi1a.q1Trail.shift(); vi1a.q2Trail.shift(); }
+      vi1a.k += 1;
+      vi1a.animT = 0;
+      updateVI1AReadouts();
+    }
+
+    function updateVI1AReadouts() {
+      const g = vi1a.gamma;
+      const H = 1 / (1 - g);
+      document.getElementById('vi1a-gamma-val').textContent = g.toFixed(2);
+      document.getElementById('vi1a-horizon-val').textContent = H.toFixed(2) + ' steps';
+      document.getElementById('vi1a-k-badge').textContent = 'k = ' + vi1a.k;
+
+      const noteEl = document.getElementById('vi1a-horizon-note');
+      if (g <= 0.55) {
+        noteEl.textContent = `Short horizon (H = ${H.toFixed(1)}): future rewards vanish rapidly, so B contracts aggressively in just a few steps!`;
+      } else if (g >= 0.90) {
+        noteEl.textContent = `Long horizon (H = ${H.toFixed(1)}): the agent cares deeply about the far future, so the L∞ box shrinks slowly.`;
+      } else {
+        noteEl.textContent = `Balanced horizon (H = ${H.toFixed(1)}): every application of B guarantees at least a ${((1 - g) * 100).toFixed(0)}% reduction in max error.`;
+      }
+
+      const actualDist = lInfNorm(vi1a.q1Target, vi1a.q2Target);
+      const boundDist = Math.pow(g, vi1a.k) * vi1a.initDist;
+      document.getElementById('vi1a-dist-actual').textContent = actualDist.toFixed(4);
+      document.getElementById('vi1a-dist-bound').textContent = boundDist.toFixed(4);
+    }
+
+    function vi1aWorldToScreen(vx, vy) {
+      const pad = 48;
+      const w = c1a.w, h = c1a.h;
+      const plotW = w - pad * 2, plotH = h - pad * 2;
+      const minX = vi1a.vStar[0] - vi1a.halfSpan;
+      const maxX = vi1a.vStar[0] + vi1a.halfSpan;
+      const minY = vi1a.vStar[1] - vi1a.halfSpan;
+      const maxY = vi1a.vStar[1] + vi1a.halfSpan;
+      return [
+        pad + ((vx - minX) / (maxX - minX)) * plotW,
+        h - pad - ((vy - minY) / (maxY - minY)) * plotH
+      ];
+    }
+
+    function vi1aScreenToWorld(sx, sy) {
+      const pad = 48;
+      const w = c1a.w, h = c1a.h;
+      const plotW = w - pad * 2, plotH = h - pad * 2;
+      const minX = vi1a.vStar[0] - vi1a.halfSpan;
+      const maxX = vi1a.vStar[0] + vi1a.halfSpan;
+      const minY = vi1a.vStar[1] - vi1a.halfSpan;
+      const maxY = vi1a.vStar[1] + vi1a.halfSpan;
+      return [
+        minX + ((sx - pad) / plotW) * (maxX - minX),
+        minY + ((h - pad - sy) / plotH) * (maxY - minY)
+      ];
+    }
+
+    function drawVI1A(dt) {
+      if (vi1a.animT < 1) {
+        vi1a.animT = Math.min(1, vi1a.animT + dt * 2.1);
+        const e = easeOutCubic(vi1a.animT);
+        vi1a.q1Cur = [lerp(vi1a.q1Start[0], vi1a.q1Target[0], e), lerp(vi1a.q1Start[1], vi1a.q1Target[1], e)];
+        vi1a.q2Cur = [lerp(vi1a.q2Start[0], vi1a.q2Target[0], e), lerp(vi1a.q2Start[1], vi1a.q2Target[1], e)];
+      }
+      if (vi1a.autoPlay && vi1a.animT >= 1) {
+        vi1a.autoTimer += dt;
+        if (vi1a.autoTimer > 0.65) {
+          vi1a.autoTimer = 0;
+          if (lInfNorm(vi1a.q1Target, vi1a.q2Target) < 0.015) {
+            vi1a.autoPlay = false;
+            document.getElementById('vi1a-play').textContent = 'Auto Play';
+          } else {
+            stepVI1A();
+          }
+        }
+      }
+
+      const ctx = c1a.ctx;
+      const w = c1a.w, h = c1a.h;
+      const pad = 48;
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle coordinate grid
+      const gridStep = vi1a.halfSpan > 11 ? 4 : 2;
+      const minX = Math.floor((vi1a.vStar[0] - vi1a.halfSpan) / gridStep) * gridStep;
+      const maxX = Math.ceil((vi1a.vStar[0] + vi1a.halfSpan) / gridStep) * gridStep;
+      const minY = Math.floor((vi1a.vStar[1] - vi1a.halfSpan) / gridStep) * gridStep;
+      const maxY = Math.ceil((vi1a.vStar[1] + vi1a.halfSpan) / gridStep) * gridStep;
+
+      ctx.strokeStyle = COLORS.grid;
+      ctx.lineWidth = 1;
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.fillStyle = 'rgba(155, 164, 181, 0.65)';
+
+      for (let gx = minX; gx <= maxX; gx += gridStep) {
+        const [sx] = vi1aWorldToScreen(gx, vi1a.vStar[1]);
+        if (sx >= pad && sx <= w - pad) {
+          ctx.beginPath(); ctx.moveTo(sx, pad); ctx.lineTo(sx, h - pad); ctx.stroke();
+          ctx.textAlign = 'center';
+          ctx.fillText(gx.toFixed(0), sx, h - pad + 16);
+        }
+      }
+      for (let gy = minY; gy <= maxY; gy += gridStep) {
+        const [, sy] = vi1aWorldToScreen(vi1a.vStar[0], gy);
+        if (sy >= pad && sy <= h - pad) {
+          ctx.beginPath(); ctx.moveTo(pad, sy); ctx.lineTo(w - pad, sy); ctx.stroke();
+          ctx.textAlign = 'right';
+          ctx.fillText(gy.toFixed(0), pad - 8, sy + 4);
+        }
+      }
+
+      // Plot frame axes
+      ctx.strokeStyle = 'rgba(236, 239, 244, 0.28)';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+
+      // Axis labels
+      ctx.fillStyle = COLORS.text;
+      ctx.font = '600 13px "STIX Two Text", Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('V(s₁)', w / 2, h - 10);
+      ctx.save();
+      ctx.translate(16, h / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('V(s₂)', 0, 0);
+      ctx.restore();
+
+      // Draw theoretical gamma^k L_inf bounding square centered on midpoint of Q1 & Q2
+      const [s1x, s1y] = vi1aWorldToScreen(vi1a.q1Cur[0], vi1a.q1Cur[1]);
+      const [s2x, s2y] = vi1aWorldToScreen(vi1a.q2Cur[0], vi1a.q2Cur[1]);
+      const midW = [(vi1a.q1Cur[0] + vi1a.q2Cur[0]) / 2, (vi1a.q1Cur[1] + vi1a.q2Cur[1]) / 2];
+      const curLInf = lInfNorm(vi1a.q1Cur, vi1a.q2Cur);
+      const halfLInf = curLInf / 2;
+      const [bx1, by1] = vi1aWorldToScreen(midW[0] - halfLInf, midW[1] + halfLInf);
+      const [bx2, by2] = vi1aWorldToScreen(midW[0] + halfLInf, midW[1] - halfLInf);
+
+      // Fill & dashed stroke of L_inf square
+      ctx.save();
+      ctx.fillStyle = 'rgba(244, 211, 94, 0.06)';
+      ctx.strokeStyle = 'rgba(244, 211, 94, 0.72)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 5]);
+      ctx.fillRect(bx1, by1, bx2 - bx1, by2 - by1);
+      ctx.strokeRect(bx1, by1, bx2 - bx1, by2 - by1);
+      ctx.restore();
+
+      // Label side length of L_inf box
+      if (bx2 - bx1 > 28) {
+        ctx.fillStyle = COLORS.gold;
+        ctx.font = '500 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`‖Q₁ - Q₂‖∞ = ${curLInf.toFixed(2)}`, (bx1 + bx2) / 2, Math.max(pad + 14, by1 - 7));
+      }
+
+      // Draw trails
+      function drawTrail(trail, color) {
+        if (trail.length < 2) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        trail.forEach((pt, idx) => {
+          const [sx, sy] = vi1aWorldToScreen(pt[0], pt[1]);
+          if (idx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        });
+        ctx.stroke();
+        trail.forEach((pt, idx) => {
+          if (idx === trail.length - 1) return;
+          const [sx, sy] = vi1aWorldToScreen(pt[0], pt[1]);
+          ctx.fillStyle = color;
+          ctx.globalAlpha = 0.35;
+          ctx.beginPath(); ctx.arc(sx, sy, 3, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.restore();
+      }
+      drawTrail(vi1a.q1Trail, COLORS.cyan);
+      drawTrail(vi1a.q2Trail, COLORS.coral);
+
+      // Draw fixed point V* glowing in gold
+      const [vsx, vsy] = vi1aWorldToScreen(vi1a.vStar[0], vi1a.vStar[1]);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(244, 211, 94, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(vsx, pad); ctx.lineTo(vsx, h - pad);
+      ctx.moveTo(pad, vsy); ctx.lineTo(w - pad, vsy);
+      ctx.stroke();
+      ctx.restore();
+      drawGlowDot(ctx, vsx, vsy, 8, COLORS.gold);
+      ctx.fillStyle = COLORS.gold;
+      ctx.font = '700 13px "STIX Two Text", Georgia, serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`V* (${vi1a.vStar[0].toFixed(1)}, ${vi1a.vStar[1].toFixed(1)})`, vsx + 12, vsy - 10);
+
+      // Draw draggable Q1 (cyan) & Q2 (coral)
+      drawGlowDot(ctx, s1x, s1y, 8.5, COLORS.cyan);
+      ctx.fillStyle = COLORS.cyan;
+      ctx.font = '700 13px "Inter", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(vi1a.k === 0 ? 'Q₁' : `B^${vi1a.k} Q₁`, s1x + 12, s1y - 8);
+
+      drawGlowDot(ctx, s2x, s2y, 8.5, COLORS.coral);
+      ctx.fillStyle = COLORS.coral;
+      ctx.fillText(vi1a.k === 0 ? 'Q₂' : `B^${vi1a.k} Q₂`, s2x + 12, s2y + 14);
+    }
+
+    function drawVI1ADecay() {
+      const ctx = c1aDecay.ctx;
+      const w = c1aDecay.w, h = c1aDecay.h;
+      ctx.clearRect(0, 0, w, h);
+
+      const nBars = 15;
+      const padL = 28, padR = 10, padT = 18, padB = 22;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const barGap = 4;
+      const barW = Math.max(4, (plotW - barGap * (nBars - 1)) / nBars);
+
+      // Horizontal baseline
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.beginPath();
+      ctx.moveTo(padL, h - padB);
+      ctx.lineTo(w - padR, h - padB);
+      ctx.stroke();
+
+      const g = vi1a.gamma;
+      const H = 1 / (1 - g);
+      for (let t = 0; t < nBars; t++) {
+        const val = Math.pow(g, t);
+        const bh = val * plotH;
+        const x = padL + t * (barW + barGap);
+        const y = h - padB - bh;
+
+        const isCurrentK = (t === vi1a.k);
+        const grad = ctx.createLinearGradient(x, y, x, h - padB);
+        if (isCurrentK) {
+          grad.addColorStop(0, COLORS.gold);
+          grad.addColorStop(1, 'rgba(244, 211, 94, 0.28)');
+        } else {
+          grad.addColorStop(0, COLORS.cyan);
+          grad.addColorStop(1, 'rgba(88, 196, 221, 0.15)');
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(x, y, barW, bh, [3, 3, 0, 0]);
+        ctx.fill();
+
+        if (t % 2 === 0) {
+          ctx.fillStyle = isCurrentK ? COLORS.gold : COLORS.muted;
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(t), x + barW / 2, h - 7);
+        }
+      }
+
+      // Draw vertical marker at Effective Horizon H if within chart range
+      if (H <= nBars - 0.5) {
+        const hx = padL + H * (barW + barGap);
+        ctx.save();
+        ctx.strokeStyle = COLORS.gold;
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(hx, padT);
+        ctx.lineTo(hx, h - padB);
+        ctx.stroke();
+        ctx.fillStyle = COLORS.gold;
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.textAlign = hx > w - 45 ? 'right' : 'left';
+        ctx.fillText(`H=${H.toFixed(1)}`, hx + (hx > w - 45 ? -4 : 4), padT + 9);
+        ctx.restore();
+      }
+
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('1.0', padL - 5, padT + 4);
+      ctx.fillText('0', padL - 5, h - padB + 3);
+    }
+
+    // Pointer interaction for dragging Q1 & Q2 on Canvas 1A
+    c1a.canvas.addEventListener('pointerdown', (e) => {
+      const rect = c1a.canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left, py = e.clientY - rect.top;
+      const [s1x, s1y] = vi1aWorldToScreen(vi1a.q1Cur[0], vi1a.q1Cur[1]);
+      const [s2x, s2y] = vi1aWorldToScreen(vi1a.q2Cur[0], vi1a.q2Cur[1]);
+      if (Math.hypot(px - s1x, py - s1y) < 24) vi1a.dragging = 'q1';
+      else if (Math.hypot(px - s2x, py - s2y) < 24) vi1a.dragging = 'q2';
+      if (vi1a.dragging) {
+        vi1a.autoPlay = false;
+        document.getElementById('vi1a-play').textContent = 'Auto Play';
+        c1a.canvas.setPointerCapture(e.pointerId);
+      }
+    });
+    c1a.canvas.addEventListener('pointermove', (e) => {
+      if (!vi1a.dragging) return;
+      const rect = c1a.canvas.getBoundingClientRect();
+      const px = clamp(e.clientX - rect.left, 50, c1a.w - 50);
+      const py = clamp(e.clientY - rect.top, 50, c1a.h - 50);
+      const wpt = vi1aScreenToWorld(px, py);
+      if (vi1a.dragging === 'q1') vi1a.q1Init = wpt;
+      else vi1a.q2Init = wpt;
+      resetVI1A(true);
+    });
+    c1a.canvas.addEventListener('pointerup', () => { vi1a.dragging = null; });
+
+    document.getElementById('vi1a-step').addEventListener('click', () => {
+      vi1a.autoPlay = false;
+      document.getElementById('vi1a-play').textContent = 'Auto Play';
+      stepVI1A();
+    });
+    document.getElementById('vi1a-play').addEventListener('click', (e) => {
+      vi1a.autoPlay = !vi1a.autoPlay;
+      e.target.textContent = vi1a.autoPlay ? 'Pause' : 'Auto Play';
+      if (vi1a.autoPlay) {
+        if (lInfNorm(vi1a.q1Target, vi1a.q2Target) < 0.05) resetVI1A(true);
+        stepVI1A();
+      }
+    });
+    document.getElementById('vi1a-reset').addEventListener('click', () => {
+      vi1a.autoPlay = false;
+      document.getElementById('vi1a-play').textContent = 'Auto Play';
+      resetVI1A(false);
+    });
+    document.getElementById('vi1a-gamma').addEventListener('input', (e) => {
+      vi1a.gamma = parseFloat(e.target.value);
+      resetVI1A(false);
+    });
+    document.querySelectorAll('[data-preset-gamma]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        vi1a.gamma = parseFloat(btn.dataset.presetGamma);
+        document.getElementById('vi1a-gamma').value = vi1a.gamma;
+        resetVI1A(false);
+      });
+    });
+
+    // =========================================================================
+    // SCENE 1B: CRAMER'S RULE EXACT POLICY & EPSILON-STOPPING RULE
+    // =========================================================================
+    const c1b = createHiDPICanvas(document.getElementById('canvas-1b'));
+    const vi1b = {
+      gamma: 0.80,
+      eps: 0.15,
+      maxT: 40,
+      revealT: 40,
+      playing: false,
+      history: null
+    };
+
+    function computeVI1BHistory() {
+      const g = vi1b.gamma;
+      const sol = solveMDPExact(MDP_2STATE, g);
+      const qStar1 = sol.Q[0][0];
+      const qStar2 = sol.Q[0][1];
+      const gap = Math.abs(qStar1 - qStar2);
+
+      let V = [0, 0];
+      const q1Arr = [], q2Arr = [], envArr = [], diffArr = [];
+      let lockIter = null;
+      let stopIter = null;
+
+      // Initial exact error ||V_0 - V*||_inf for valid contraction envelope gamma^t ||V_0 - V*||_inf
+      const initErr = lInfNorm(V, sol.V);
+
+      for (let t = 0; t <= vi1b.maxT; t++) {
+        const Q = computeQFromV(MDP_2STATE, V, g);
+        q1Arr.push(Q[0][0]);
+        q2Arr.push(Q[0][1]);
+        // Exact bound on |Q_t(s,a) - Q*(s,a)| <= gamma * ||V_t - V*||_inf <= gamma^(t+1) * ||V_0 - V*||_inf
+        const env = g * lInfNorm(V, sol.V);
+        envArr.push(env);
+
+        const nextV = Q.map(row => Math.max(...row));
+        const deltaV = lInfNorm(nextV, V);
+        diffArr.push(deltaV);
+
+        // Envelopes stop overlapping once |Q_t(a1) - Q_t(a2)| > 2 * env
+        if (lockIter === null && Math.abs(Q[0][0] - Q[0][1]) > 2 * env && t > 0) {
+          lockIter = t;
+        }
+        if (stopIter === null && deltaV < vi1b.eps) {
+          stopIter = t;
+        }
+        V = nextV;
+      }
+
+      vi1b.history = {
+        qStar1, qStar2, gap, q1Arr, q2Arr, envArr, diffArr, lockIter, stopIter,
+        bestAct: qStar1 >= qStar2 ? 0 : 1,
+        initErr
+      };
+
+      // Update UI Readouts
+      document.getElementById('vi1b-eps-val').textContent = vi1b.eps.toFixed(3);
+      document.getElementById('vi1b-gamma-val').textContent = g.toFixed(2);
+      document.getElementById('vi1b-qstar1').textContent = qStar1.toFixed(4);
+      document.getElementById('vi1b-qstar2').textContent = qStar2.toFixed(4);
+      document.getElementById('vi1b-gap').textContent = gap.toFixed(4) + ' > 0';
+      document.getElementById('vi1b-lock-iter').textContent = lockIter !== null ? `t = ${lockIter}` : `> ${vi1b.maxT}`;
+      document.getElementById('vi1b-stop-t').textContent = stopIter !== null ? `t = ${stopIter}` : `> ${vi1b.maxT}`;
+      const suboptBound = (2 * vi1b.eps * g) / (1 - g);
+      document.getElementById('vi1b-bound-val').textContent = suboptBound.toFixed(3);
+    }
+
+    function drawVI1B(dt) {
+      if (vi1b.playing) {
+        vi1b.revealT += dt * 11;
+        if (vi1b.revealT >= vi1b.maxT) {
+          vi1b.revealT = vi1b.maxT;
+          vi1b.playing = false;
+          document.getElementById('vi1b-play').textContent = 'Animate Sweep';
+        }
+      }
+
+      const ctx = c1b.ctx;
+      const w = c1b.w, h = c1b.h;
+      ctx.clearRect(0, 0, w, h);
+      const hist = vi1b.history;
+      if (!hist) return;
+
+      const padL = 56, padR = 26, padT = 32, padB = 42;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const maxY = Math.max(hist.qStar1, hist.qStar2) * 1.18;
+      const minY = 0;
+
+      const xOf = (t) => padL + (t / vi1b.maxT) * plotW;
+      const yOf = (v) => padT + plotH - ((v - minY) / (maxY - minY)) * plotH;
+
+      // Grid lines
+      ctx.strokeStyle = COLORS.grid;
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const yv = (maxY / 5) * i;
+        const sy = yOf(yv);
+        ctx.beginPath(); ctx.moveTo(padL, sy); ctx.lineTo(w - padR, sy); ctx.stroke();
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(yv.toFixed(1), padL - 8, sy + 3);
+      }
+      for (let t = 0; t <= vi1b.maxT; t += 5) {
+        const sx = xOf(t);
+        ctx.beginPath(); ctx.moveTo(sx, padT); ctx.lineTo(sx, h - padB); ctx.stroke();
+        ctx.fillStyle = COLORS.muted;
+        ctx.textAlign = 'center';
+        ctx.fillText(String(t), sx, h - padB + 16);
+      }
+
+      // Axes
+      ctx.strokeStyle = 'rgba(236, 239, 244, 0.3)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB);
+      ctx.stroke();
+
+      ctx.fillStyle = COLORS.text;
+      ctx.font = '600 12px "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Value Iteration Step t', padL + plotW / 2, h - 10);
+      ctx.save();
+      ctx.translate(15, padT + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('Action Value Qₜ(s₁, a)', 0, 0);
+      ctx.restore();
+
+      // Exact asymptote dashed lines for Q*(s1, a1) & Q*(s1, a2)
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(88, 196, 221, 0.55)';
+      ctx.beginPath(); ctx.moveTo(padL, yOf(hist.qStar1)); ctx.lineTo(w - padR, yOf(hist.qStar1)); ctx.stroke();
+      ctx.strokeStyle = 'rgba(252, 98, 85, 0.55)';
+      ctx.beginPath(); ctx.moveTo(padL, yOf(hist.qStar2)); ctx.lineTo(w - padR, yOf(hist.qStar2)); ctx.stroke();
+      ctx.restore();
+
+      // Highlight Cramer's Rule Gap Delta on the right edge
+      const gy1 = yOf(hist.qStar1), gy2 = yOf(hist.qStar2);
+      ctx.save();
+      ctx.strokeStyle = COLORS.gold;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(w - padR - 6, gy1);
+      ctx.lineTo(w - padR - 6, gy2);
+      ctx.stroke();
+      ctx.fillStyle = COLORS.gold;
+      ctx.font = '600 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(`Δ=${hist.gap.toFixed(2)}`, w - padR - 12, (gy1 + gy2) / 2 + 4);
+      ctx.restore();
+
+      const maxVisible = Math.min(vi1b.maxT, Math.floor(vi1b.revealT));
+
+      // Draw shrinking error envelopes around Q_t(a1) and Q_t(a2)
+      function drawEnvelope(arr, fillRgba) {
+        if (maxVisible < 1) return;
+        ctx.save();
+        ctx.fillStyle = fillRgba;
+        ctx.beginPath();
+        for (let t = 0; t <= maxVisible; t++) {
+          const x = xOf(t);
+          const y = yOf(Math.min(maxY, arr[t] + hist.envArr[t]));
+          if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        for (let t = maxVisible; t >= 0; t--) {
+          const x = xOf(t);
+          const y = yOf(Math.max(minY, arr[t] - hist.envArr[t]));
+          ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      drawEnvelope(hist.q1Arr, 'rgba(88, 196, 221, 0.14)');
+      drawEnvelope(hist.q2Arr, 'rgba(252, 98, 85, 0.14)');
+
+      // Draw curves Q_t(s1, a1) and Q_t(s1, a2)
+      function drawCurve(arr, color) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let t = 0; t <= maxVisible; t++) {
+          const x = xOf(t), y = yOf(arr[t]);
+          if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        const lx = xOf(maxVisible), ly = yOf(arr[maxVisible]);
+        drawGlowDot(ctx, lx, ly, 4.5, color);
+        ctx.restore();
+      }
+      drawCurve(hist.q1Arr, COLORS.cyan);
+      drawCurve(hist.q2Arr, COLORS.coral);
+
+      // Vertical glowing gold marker where Optimal Policy pi* is locked in!
+      if (hist.lockIter !== null && hist.lockIter <= maxVisible) {
+        const lx = xOf(hist.lockIter);
+        ctx.save();
+        ctx.strokeStyle = COLORS.gold;
+        ctx.shadowColor = COLORS.gold;
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(lx, padT);
+        ctx.lineTo(lx, h - padB);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Pill badge
+        const badgeText = `π* Locked In! (t=${hist.lockIter})`;
+        ctx.font = '600 11px "Inter", sans-serif';
+        const tw = ctx.measureText(badgeText).width + 16;
+        const bx = clamp(lx - tw / 2, padL + 4, w - padR - tw - 4);
+        ctx.fillStyle = 'rgba(244, 211, 94, 0.18)';
+        ctx.strokeStyle = COLORS.gold;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(bx, padT + 4, tw, 22, 6);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = COLORS.gold;
+        ctx.textAlign = 'center';
+        ctx.fillText(badgeText, bx + tw / 2, padT + 19);
+        ctx.restore();
+      }
+
+      // Vertical cyan dashed marker where epsilon stopping rule triggers
+      if (hist.stopIter !== null && hist.stopIter <= maxVisible) {
+        const sx = xOf(hist.stopIter);
+        ctx.save();
+        ctx.strokeStyle = COLORS.green;
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(sx, padT + 30);
+        ctx.lineTo(sx, h - padB);
+        ctx.stroke();
+        ctx.fillStyle = COLORS.green;
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.textAlign = sx > w - 105 ? 'right' : 'left';
+        ctx.fillText(`ε-stop (t=${hist.stopIter})`, sx + (sx > w - 105 ? -6 : 6), h - padB - 10);
+        ctx.restore();
+      }
+
+      // Legend
+      ctx.font = '600 11px "Inter", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = COLORS.cyan;
+      ctx.fillText('● Qₜ(s₁, a₁)', padL + 10, padT + 15);
+      ctx.fillStyle = COLORS.coral;
+      ctx.fillText('● Qₜ(s₁, a₂)', padL + 95, padT + 15);
+    }
+
+    document.getElementById('vi1b-eps').addEventListener('input', (e) => {
+      vi1b.eps = parseFloat(e.target.value);
+      computeVI1BHistory();
+    });
+    document.getElementById('vi1b-gamma').addEventListener('input', (e) => {
+      vi1b.gamma = parseFloat(e.target.value);
+      computeVI1BHistory();
+    });
+    document.getElementById('vi1b-play').addEventListener('click', (e) => {
+      vi1b.revealT = 0;
+      vi1b.playing = true;
+      e.target.textContent = 'Playing...';
+    });
+    document.getElementById('vi1b-reset').addEventListener('click', () => {
+      vi1b.playing = false;
+      vi1b.revealT = vi1b.maxT;
+      document.getElementById('vi1b-play').textContent = 'Animate Sweep';
+    });
+
+    // =========================================================================
+    // SCENE 2A: PRIMAL LP (TAB 1: WARMUP CEILING, TAB 2: 2-STATE POLYHEDRON)
+    // =========================================================================
+    const c2aWarmup = createHiDPICanvas(document.getElementById('canvas-2a-warmup'));
+    const c2aMdp = createHiDPICanvas(document.getElementById('canvas-2a-mdp'));
+
+    const lp2a = {
+      activeTab: 'warmup',
+      // Tab 1 state
+      pins: [-3, 7, 2, 5],
+      xVal: 10.5,
+      xVel: 0,
+      dropping: false,
+      dragTarget: null, // 'bar' or pin index 0..3
+      // Tab 2 state
+      gamma: 0.75,
+      ball: [18, 22],
+      ballSolving: false,
+      ballPath: [],
+      ballProgress: 0,
+      vStar: [0, 0]
+    };
+
+    function updateLP2AWarmupUI() {
+      const maxPin = Math.max(...lp2a.pins);
+      const container = document.getElementById('lp2a-warmup-constraints');
+      container.innerHTML = lp2a.pins.map((p, i) => {
+        const tight = Math.abs(lp2a.xVal - p) < 0.08 && p >= maxPin - 0.01;
+        const ok = lp2a.xVal >= p - 0.01;
+        return `<div class="flex items-center justify-between px-3 py-1.5 rounded-lg border ${
+          tight ? 'border-manimGold bg-manimGold/15 text-manimGold font-semibold'
+          : ok ? 'border-white/10 bg-[#121827] text-manimText/90'
+          : 'border-manimCoral bg-manimCoral/15 text-manimCoral'
+        }">
+          <span>Constraint ${i + 1}: x &ge; ${p.toFixed(1)}</span>
+          <span>${tight ? 'ACTIVE (BINDING) ★' : ok ? '✓ feasible' : '✗ violated'}</span>
+        </div>`;
+      }).join('');
+      document.getElementById('lp2a-x-readout').textContent = lp2a.xVal.toFixed(2);
+    }
+
+    function warmupValToY(v) {
+      const padT = 44, padB = 46;
+      const plotH = c2aWarmup.h - padT - padB;
+      // Range: -6 to 12
+      return padT + plotH - ((v - (-6)) / (12 - (-6))) * plotH;
+    }
+    function warmupYToVal(sy) {
+      const padT = 44, padB = 46;
+      const plotH = c2aWarmup.h - padT - padB;
+      return -6 + ((padT + plotH - sy) / plotH) * 18;
+    }
+    function warmupPinX(i) {
+      const padL = 64, padR = 32;
+      const plotW = c2aWarmup.w - padL - padR;
+      return padL + ((i + 0.5) / lp2a.pins.length) * plotW;
+    }
+
+    function drawLP2AWarmup(dt) {
+      if (lp2a.activeTab !== 'warmup') return;
+      const maxPin = Math.max(...lp2a.pins);
+
+      if (lp2a.dropping) {
+        lp2a.xVel -= 38 * dt; // Gravity pulling x downward
+        lp2a.xVal += lp2a.xVel * dt;
+        if (lp2a.xVal <= maxPin) {
+          lp2a.xVal = maxPin;
+          if (Math.abs(lp2a.xVel) > 1.2) {
+            lp2a.xVel = -lp2a.xVel * 0.28; // crisp soft bounce
+          } else {
+            lp2a.xVel = 0;
+            lp2a.dropping = false;
+          }
+        }
+        updateLP2AWarmupUI();
+      }
+
+      const ctx = c2aWarmup.ctx;
+      const w = c2aWarmup.w, h = c2aWarmup.h;
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 64, padR = 32, padT = 44, padB = 46;
+      const zeroY = warmupValToY(0);
+      const maxPinY = warmupValToY(maxPin);
+
+      // Shade infeasible region below maxPin in subtle coral
+      ctx.fillStyle = 'rgba(252, 98, 85, 0.07)';
+      ctx.fillRect(padL, maxPinY, w - padL - padR, h - padB - maxPinY);
+      // Shade feasible region above maxPin in subtle cyan
+      ctx.fillStyle = 'rgba(88, 196, 221, 0.05)';
+      ctx.fillRect(padL, padT, w - padL - padR, maxPinY - padT);
+
+      // Horizontal ticks
+      ctx.font = '11px "JetBrains Mono", monospace';
+      for (let v = -6; v <= 12; v += 3) {
+        const y = warmupValToY(v);
+        ctx.strokeStyle = v === 0 ? 'rgba(236, 239, 244, 0.35)' : COLORS.grid;
+        ctx.lineWidth = v === 0 ? 1.4 : 1;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.fillStyle = COLORS.muted;
+        ctx.textAlign = 'right';
+        ctx.fillText(String(v), padL - 10, y + 4);
+      }
+
+      // Draw the 4 glowing constraint pins
+      lp2a.pins.forEach((p, i) => {
+        const x = warmupPinX(i);
+        const py = warmupValToY(p);
+        const isHighest = Math.abs(p - maxPin) < 0.02;
+        const col = isHighest ? COLORS.coral : COLORS.cyan;
+
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = col;
+        ctx.shadowBlur = isHighest ? 14 : 6;
+        ctx.beginPath();
+        ctx.moveTo(x, zeroY);
+        ctx.lineTo(x, py);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        drawGlowDot(ctx, x, py, 8, col);
+        ctx.fillStyle = '#ECEFF4';
+        ctx.font = '600 12px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.toFixed(1), x, p >= 0 ? py - 14 : py + 22);
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '11px "Inter", sans-serif';
+        ctx.fillText(`c${i + 1}`, x, h - 18);
+        ctx.restore();
+      });
+
+      // Draw gold horizontal ceiling bar x
+      const barY = warmupValToY(lp2a.xVal);
+      ctx.save();
+      ctx.strokeStyle = COLORS.gold;
+      ctx.shadowColor = COLORS.gold;
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(padL - 4, barY);
+      ctx.lineTo(w - padR + 4, barY);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Downward minimization arrow on the gold bar
+      drawArrow(ctx, w - padR - 26, Math.max(padT + 4, barY - 30), w - padR - 26, barY - 6, COLORS.gold, 2, 7);
+
+      ctx.fillStyle = COLORS.gold;
+      ctx.font = '700 13px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      const locked = Math.abs(lp2a.xVal - maxPin) < 0.08;
+      ctx.fillText(locked ? `x* = ${lp2a.xVal.toFixed(1)} = max(c)` : `x = ${lp2a.xVal.toFixed(1)}`, padL + 8, barY - 10);
+      ctx.restore();
+    }
+
+    // Pointer interaction on Warmup Canvas
+    c2aWarmup.canvas.addEventListener('pointerdown', (e) => {
+      const rect = c2aWarmup.canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left, py = e.clientY - rect.top;
+      for (let i = 0; i < lp2a.pins.length; i++) {
+        if (Math.hypot(px - warmupPinX(i), py - warmupValToY(lp2a.pins[i])) < 22) {
+          lp2a.dragTarget = i;
+          lp2a.dropping = false;
+          c2aWarmup.canvas.setPointerCapture(e.pointerId);
+          return;
+        }
+      }
+      if (Math.abs(py - warmupValToY(lp2a.xVal)) < 22) {
+        lp2a.dragTarget = 'bar';
+        lp2a.dropping = false;
+        c2aWarmup.canvas.setPointerCapture(e.pointerId);
+      }
+    });
+    c2aWarmup.canvas.addEventListener('pointermove', (e) => {
+      if (lp2a.dragTarget === null) return;
+      const rect = c2aWarmup.canvas.getBoundingClientRect();
+      const py = e.clientY - rect.top;
+      const v = clamp(warmupYToVal(py), -5.5, 11.5);
+      if (lp2a.dragTarget === 'bar') {
+        const maxPin = Math.max(...lp2a.pins);
+        lp2a.xVal = Math.max(maxPin, v);
+      } else {
+        lp2a.pins[lp2a.dragTarget] = Math.round(v * 2) / 2;
+        const maxPin = Math.max(...lp2a.pins);
+        if (lp2a.xVal < maxPin) lp2a.xVal = maxPin;
+      }
+      updateLP2AWarmupUI();
+    });
+    c2aWarmup.canvas.addEventListener('pointerup', () => { lp2a.dragTarget = null; });
+
+    document.getElementById('lp2a-drop').addEventListener('click', () => {
+      const maxPin = Math.max(...lp2a.pins);
+      if (lp2a.xVal <= maxPin + 0.1) lp2a.xVal = Math.min(11.5, maxPin + 3.8);
+      lp2a.xVel = 0;
+      lp2a.dropping = true;
+    });
+    document.getElementById('lp2a-warmup-reset').addEventListener('click', () => {
+      lp2a.pins = [-3, 7, 2, 5];
+      lp2a.xVal = 10.5;
+      lp2a.dropping = false;
+      updateLP2AWarmupUI();
+    });
+
+    // --- Tab 2: 2-State MDP Primal LP Polyhedron ---
+    // Sutherland-Hodgman polygon clipping against half-plane: a*x + b*y >= c
+    function clipPolygonHalfPlane(poly, a, b, c) {
+      const out = [];
+      for (let i = 0; i < poly.length; i++) {
+        const p1 = poly[i];
+        const p2 = poly[(i + 1) % poly.length];
+        const d1 = a * p1[0] + b * p1[1] - c;
+        const d2 = a * p2[0] + b * p2[1] - c;
+        const in1 = d1 >= -1e-9;
+        const in2 = d2 >= -1e-9;
+        if (in1 && in2) {
+          out.push(p2);
+        } else if (in1 && !in2) {
+          const t = d1 / (d1 - d2);
+          out.push([p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])]);
+        } else if (!in1 && in2) {
+          const t = d1 / (d1 - d2);
+          out.push([p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])]);
+          out.push(p2);
+        }
+      }
+      return out;
+    }
+
+    function getLP2AConstraints(g) {
+      // V(s) - gamma * sum T(s,a,s') V(s') >= R(s,a)
+      const list = [];
+      const colors = [COLORS.cyan, COLORS.purple, COLORS.coral, COLORS.green];
+      const names = ['(s₁, a₀)', '(s₁, a₁)', '(s₂, a₀)', '(s₂, a₁)'];
+      let idx = 0;
+      for (let s = 0; s < 2; s++) {
+        for (let a = 0; a < 2; a++) {
+          const c0 = (s === 0 ? 1 : 0) - g * MDP_2STATE.T[s][a][0];
+          const c1 = (s === 1 ? 1 : 0) - g * MDP_2STATE.T[s][a][1];
+          const rhs = MDP_2STATE.R[s][a];
+          list.push({ a: c0, b: c1, c: rhs, s, act: a, color: colors[idx], name: names[idx] });
+          idx++;
+        }
+      }
+      return list;
+    }
+
+    function resetLP2AMdp() {
+      const sol = solveMDPExact(MDP_2STATE, lp2a.gamma);
+      lp2a.vStar = sol.V;
+      const span = Math.max(8, (sol.V[0] + sol.V[1]) * 0.55);
+      lp2a.ball = [sol.V[0] + span * 0.52, sol.V[1] + span * 0.58];
+      lp2a.ballSolving = false;
+      lp2a.ballPath = [lp2a.ball.slice()];
+      lp2a.ballProgress = 0;
+      updateLP2AMdpReadout();
+    }
+
+    function updateLP2AMdpReadout() {
+      document.getElementById('lp2a-gamma-val').textContent = lp2a.gamma.toFixed(2);
+      document.getElementById('lp2a-cur-v').textContent = `(${lp2a.ball[0].toFixed(2)}, ${lp2a.ball[1].toFixed(2)})`;
+      document.getElementById('lp2a-cur-obj').textContent = (lp2a.ball[0] + lp2a.ball[1]).toFixed(2);
+      document.getElementById('lp2a-opt-v').textContent = `(${lp2a.vStar[0].toFixed(2)}, ${lp2a.vStar[1].toFixed(2)})`;
+    }
+
+    function drawLP2AMdp(dt) {
+      if (lp2a.activeTab !== 'mdp') return;
+
+      const ctx = c2aMdp.ctx;
+      const w = c2aMdp.w, h = c2aMdp.h;
+      ctx.clearRect(0, 0, w, h);
+
+      const g = lp2a.gamma;
+      const sol = solveMDPExact(MDP_2STATE, g);
+      lp2a.vStar = sol.V;
+      const constraints = getLP2AConstraints(g);
+
+      // Animate ball rolling along gradient (-1, -1) projected onto feasible constraints
+      if (lp2a.ballSolving) {
+        const speed = Math.max(8, (sol.V[0] + sol.V[1]) * 0.7);
+        const stepSize = speed * dt;
+        // Sub-step projection so ball hugs constraint edges cleanly!
+        for (let sub = 0; sub < 8; sub++) {
+          lp2a.ball[0] -= stepSize / 8;
+          lp2a.ball[1] -= stepSize / 8;
+          // Project onto all violated linear inequalities
+          for (let iter = 0; iter < 4; iter++) {
+            for (const con of constraints) {
+              const val = con.a * lp2a.ball[0] + con.b * lp2a.ball[1];
+              if (val < con.c) {
+                const norm2 = con.a * con.a + con.b * con.b;
+                const diff = (con.c - val) / norm2;
+                lp2a.ball[0] += con.a * diff;
+                lp2a.ball[1] += con.b * diff;
+              }
+            }
+          }
+        }
+        lp2a.ballPath.push(lp2a.ball.slice());
+        if (lp2a.ballPath.length > 180) lp2a.ballPath.shift();
+        if (Math.hypot(lp2a.ball[0] - sol.V[0], lp2a.ball[1] - sol.V[1]) < 0.04) {
+          lp2a.ball = sol.V.slice();
+          lp2a.ballSolving = false;
+        }
+        updateLP2AMdpReadout();
+      }
+
+      const pad = 50;
+      const plotW = w - pad * 2, plotH = h - pad * 2;
+      const span = Math.max(8, (sol.V[0] + sol.V[1]) * 0.55);
+      const minX = Math.max(0, sol.V[0] - span * 0.48);
+      const maxX = sol.V[0] + span * 0.85;
+      const minY = Math.max(0, sol.V[1] - span * 0.48);
+      const maxY = sol.V[1] + span * 0.85;
+
+      const toS = (vx, vy) => [
+        pad + ((vx - minX) / (maxX - minX)) * plotW,
+        h - pad - ((vy - minY) / (maxY - minY)) * plotH
+      ];
+
+      // Subtle grid
+      const gStep = span > 14 ? 5 : 2;
+      ctx.strokeStyle = COLORS.grid;
+      ctx.lineWidth = 1;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.fillStyle = COLORS.muted;
+      for (let x = Math.ceil(minX / gStep) * gStep; x <= maxX; x += gStep) {
+        const [sx] = toS(x, minY);
+        ctx.beginPath(); ctx.moveTo(sx, pad); ctx.lineTo(sx, h - pad); ctx.stroke();
+        ctx.textAlign = 'center'; ctx.fillText(x.toFixed(0), sx, h - pad + 15);
+      }
+      for (let y = Math.ceil(minY / gStep) * gStep; y <= maxY; y += gStep) {
+        const [, sy] = toS(minX, y);
+        ctx.beginPath(); ctx.moveTo(pad, sy); ctx.lineTo(w - pad, sy); ctx.stroke();
+        ctx.textAlign = 'right'; ctx.fillText(y.toFixed(0), pad - 8, sy + 3);
+      }
+
+      // Compute feasible region polygon inside viewport box
+      let poly = [
+        [minX, minY], [maxX, minY], [maxX, maxY], [minX, maxY]
+      ];
+      constraints.forEach(con => {
+        poly = clipPolygonHalfPlane(poly, con.a, con.b, con.c);
+      });
+
+      // Clip drawing to plot area
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad, pad, plotW, plotH);
+      ctx.clip();
+
+      // Objective contour lines V(s1) + V(s2) = C
+      ctx.strokeStyle = 'rgba(244, 211, 94, 0.11)';
+      ctx.setLineDash([4, 6]);
+      ctx.lineWidth = 1;
+      const optSum = sol.V[0] + sol.V[1];
+      for (let k = -2; k <= 8; k++) {
+        const sumVal = optSum + k * (span * 0.25);
+        const [x1, y1] = toS(minX, sumVal - minX);
+        const [x2, y2] = toS(maxX, sumVal - maxX);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Shade feasible polyhedron
+      if (poly.length >= 3) {
+        ctx.fillStyle = 'rgba(88, 196, 221, 0.16)';
+        ctx.beginPath();
+        poly.forEach(([vx, vy], i) => {
+          const [sx, sy] = toS(vx, vy);
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        });
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Draw each of the 4 linear constraint boundary lines
+      constraints.forEach(con => {
+        const isOptimalBinding = sol.policy[con.s] === con.act;
+        // Find two distant points on a*x + b*y = c
+        let pA, pB;
+        if (Math.abs(con.b) > Math.abs(con.a)) {
+          pA = [minX - 5, (con.c - con.a * (minX - 5)) / con.b];
+          pB = [maxX + 5, (con.c - con.a * (maxX + 5)) / con.b];
+        } else {
+          pA = [(con.c - con.b * (minY - 5)) / con.a, minY - 5];
+          pB = [(con.c - con.b * (maxY + 5)) / con.a, maxY + 5];
+        }
+        const [x1, y1] = toS(pA[0], pA[1]);
+        const [x2, y2] = toS(pB[0], pB[1]);
+
+        ctx.save();
+        ctx.strokeStyle = con.color;
+        ctx.lineWidth = isOptimalBinding ? 2.5 : 1.3;
+        ctx.globalAlpha = isOptimalBinding ? 0.95 : 0.45;
+        if (!isOptimalBinding) ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.restore();
+      });
+
+      // Draw gradient arrow (-1, -1) inside top-right feasible region
+      const [gx1, gy1] = toS(maxX - span * 0.22, maxY - span * 0.14);
+      const [gx2, gy2] = toS(maxX - span * 0.34, maxY - span * 0.26);
+      drawArrow(ctx, gx1, gy1, gx2, gy2, COLORS.gold, 2, 8);
+      ctx.fillStyle = COLORS.gold;
+      ctx.font = '600 11px "Inter", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('min ΣV(s) (-1, -1)', gx1 + 6, gy1 - 8);
+
+      // Draw ball trail
+      if (lp2a.ballPath.length > 1) {
+        ctx.strokeStyle = 'rgba(244, 211, 94, 0.7)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        lp2a.ballPath.forEach(([vx, vy], i) => {
+          const [sx, sy] = toS(vx, vy);
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        });
+        ctx.stroke();
+      }
+
+      // Draw optimal vertex V*
+      const [vsx, vsy] = toS(sol.V[0], sol.V[1]);
+      drawGlowDot(ctx, vsx, vsy, 7.5, COLORS.green);
+      ctx.fillStyle = COLORS.green;
+      ctx.font = '700 12px "STIX Two Text", Georgia, serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`Optimal Vertex V*`, vsx - 10, vsy + 18);
+
+      // Draw rolling LP point
+      const [bx, by] = toS(lp2a.ball[0], lp2a.ball[1]);
+      drawGlowDot(ctx, bx, by, 8.5, COLORS.gold);
+
+      ctx.restore(); // end plot clip
+
+      // Frame & Labels
+      ctx.strokeStyle = 'rgba(236, 239, 244, 0.28)';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(pad, pad, plotW, plotH);
+      ctx.fillStyle = COLORS.text;
+      ctx.font = '600 13px "STIX Two Text", Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('V(s₁)', w / 2, h - 10);
+      ctx.save();
+      ctx.translate(16, h / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('V(s₂)', 0, 0);
+      ctx.restore();
+    }
+
+    // Tab switching for Scene 2A
+    document.getElementById('lp2a-tab-warmup').addEventListener('click', () => {
+      lp2a.activeTab = 'warmup';
+      document.getElementById('lp2a-tab-warmup').className = 'btn-manim active-tab';
+      document.getElementById('lp2a-tab-mdp').className = 'btn-manim subtle';
+      document.getElementById('lp2a-panel-warmup').classList.remove('hidden');
+      document.getElementById('lp2a-panel-mdp').classList.add('hidden');
+      c2aWarmup.resize();
+    });
+    document.getElementById('lp2a-tab-mdp').addEventListener('click', () => {
+      lp2a.activeTab = 'mdp';
+      document.getElementById('lp2a-tab-mdp').className = 'btn-manim active-tab';
+      document.getElementById('lp2a-tab-warmup').className = 'btn-manim subtle';
+      document.getElementById('lp2a-panel-mdp').classList.remove('hidden');
+      document.getElementById('lp2a-panel-warmup').classList.add('hidden');
+      c2aMdp.resize();
+      resetLP2AMdp();
+    });
+    document.getElementById('lp2a-gamma').addEventListener('input', (e) => {
+      lp2a.gamma = parseFloat(e.target.value);
+      resetLP2AMdp();
+    });
+    document.getElementById('lp2a-solve').addEventListener('click', () => {
+      if (Math.hypot(lp2a.ball[0] - lp2a.vStar[0], lp2a.ball[1] - lp2a.vStar[1]) < 0.15) {
+        resetLP2AMdp();
+      }
+      lp2a.ballSolving = true;
+    });
+    document.getElementById('lp2a-mdp-reset').addEventListener('click', () => resetLP2AMdp());
+
+    // =========================================================================
+    // SCENE 2B: DUAL LP — HYDRAULIC POLICY FLOW PLUMBING NETWORK
+    // =========================================================================
+    const c2b = createHiDPICanvas(document.getElementById('canvas-2b'));
+    const lp2b = {
+      probs: [0.5, 0.5, 0.5], // pi(a1 | s) for s=0,1,2
+      targetProbs: null,
+      gamma: 0.78,
+      q: [[0, 0], [0, 0], [0, 0]],
+      inflows: [0, 0, 0],
+      outflows: [0, 0, 0],
+      totalReward: 0,
+      optReward: 0,
+      optPolicy: [0, 0, 0]
+    };
+
+    function solveDualFlow() {
+      const g = lp2b.gamma;
+      const n = MDP_DUAL.numStates;
+      // Solve (I - gamma * T_pi^T) d = 1
+      const A = Array.from({ length: n }, () => new Array(n).fill(0));
+      const b = new Array(n).fill(1.0);
+      for (let sp = 0; sp < n; sp++) {
+        A[sp][sp] = 1.0;
+        for (let s = 0; s < n; s++) {
+          const p0 = 1 - lp2b.probs[s];
+          const p1 = lp2b.probs[s];
+          const tMixed = p0 * MDP_DUAL.T[s][0][sp] + p1 * MDP_DUAL.T[s][1][sp];
+          A[sp][s] -= g * tMixed;
+        }
+      }
+      const d = solveLinearSystem(A, b);
+      lp2b.q = d.map((ds, s) => [ds * (1 - lp2b.probs[s]), ds * lp2b.probs[s]]);
+
+      // Independently compute Inflow and Outflow to verify exact conservation!
+      let reward = 0;
+      for (let sp = 0; sp < n; sp++) {
+        let inflow = 1.0;
+        for (let s = 0; s < n; s++) {
+          for (let a = 0; a < 2; a++) {
+            inflow += g * lp2b.q[s][a] * MDP_DUAL.T[s][a][sp];
+          }
+        }
+        lp2b.inflows[sp] = inflow;
+        lp2b.outflows[sp] = lp2b.q[sp][0] + lp2b.q[sp][1];
+        reward += lp2b.q[sp][0] * MDP_DUAL.R[sp][0] + lp2b.q[sp][1] * MDP_DUAL.R[sp][1];
+      }
+      lp2b.totalReward = reward;
+
+      // Exact optimal via Primal MDP solver (by strong duality, sum V*(s) == max Dual reward!)
+      const optSol = solveMDPExact(MDP_DUAL, g);
+      lp2b.optPolicy = optSol.policy;
+      lp2b.optReward = optSol.V.reduce((acc, v) => acc + v, 0);
+
+      // Update UI
+      document.getElementById('lp2b-p0-val').textContent = Math.round(lp2b.probs[0] * 100) + '%';
+      document.getElementById('lp2b-p1-val').textContent = Math.round(lp2b.probs[1] * 100) + '%';
+      document.getElementById('lp2b-p2-val').textContent = Math.round(lp2b.probs[2] * 100) + '%';
+      document.getElementById('lp2b-gamma-val').textContent = g.toFixed(2);
+      document.getElementById('lp2b-reward').textContent = lp2b.totalReward.toFixed(2);
+      document.getElementById('lp2b-opt-reward').textContent = lp2b.optReward.toFixed(2);
+
+      const consEl = document.getElementById('lp2b-conservation');
+      consEl.innerHTML = [0, 1, 2].map(s => `
+        <div class="flex items-center justify-between">
+          <span class="text-manimMuted">s${s + 1}:</span>
+          <span class="text-manimCyan">${lp2b.inflows[s].toFixed(2)}</span>
+          <span class="text-manimGreen font-bold">=</span>
+          <span class="text-manimGold">${lp2b.outflows[s].toFixed(2)}</span>
+          <span class="text-manimGreen text-[10px]">✓</span>
+        </div>
+      `).join('');
+    }
+
+    function drawLP2B(time, dt) {
+      if (lp2b.targetProbs) {
+        let done = true;
+        for (let s = 0; s < 3; s++) {
+          const diff = lp2b.targetProbs[s] - lp2b.probs[s];
+          if (Math.abs(diff) > 0.005) {
+            lp2b.probs[s] += diff * Math.min(1, dt * 5.5);
+            done = false;
+          } else {
+            lp2b.probs[s] = lp2b.targetProbs[s];
+          }
+          document.getElementById(`lp2b-p${s}`).value = lp2b.probs[s].toFixed(2);
+        }
+        solveDualFlow();
+        if (done) lp2b.targetProbs = null;
+      }
+
+      const ctx = c2b.ctx;
+      const w = c2b.w, h = c2b.h;
+      ctx.clearRect(0, 0, w, h);
+
+      // Layout of 3 state tanks in a clean triangle
+      const tanks = [
+        { x: w * 0.22, y: h * 0.64, name: 's₁', color: COLORS.cyan },
+        { x: w * 0.50, y: h * 0.28, name: 's₂', color: COLORS.gold },
+        { x: w * 0.78, y: h * 0.64, name: 's₃', color: COLORS.green }
+      ];
+
+      // Compute aggregate flow between each pair (s -> s') via a0 and a1
+      const maxFlow = Math.max(2.5, ...lp2b.outflows);
+
+      // Draw pipes between states (for each source state s, action a, destination sp)
+      for (let s = 0; s < 3; s++) {
+        for (let a = 0; a < 2; a++) {
+          const qsa = lp2b.q[s][a];
+          if (qsa < 0.03) continue;
+          const pipeColor = a === 0 ? COLORS.cyan : COLORS.coral;
+
+          for (let sp = 0; sp < 3; sp++) {
+            const prob = MDP_DUAL.T[s][a][sp];
+            const flow = lp2b.gamma * qsa * prob;
+            if (flow < 0.04) continue;
+
+            const p1 = tanks[s], p2 = tanks[sp];
+            const lw = clamp(1.2 + (flow / maxFlow) * 11, 1.2, 13);
+
+            if (s === sp) {
+              // Self-loop pipe at bottom/top of tank
+              const dir = s === 1 ? -1 : 1;
+              const cx = p1.x + (s === 0 ? -42 : s === 2 ? 42 : 0);
+              const cy = p1.y + dir * 56;
+              ctx.save();
+              ctx.strokeStyle = pipeColor;
+              ctx.globalAlpha = 0.35;
+              ctx.lineWidth = lw;
+              ctx.beginPath();
+              ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+              ctx.stroke();
+
+              // Animated droplet on self-loop
+              const ang = (time * 2.5 + s + a * 3) % (Math.PI * 2);
+              ctx.globalAlpha = 0.9;
+              drawGlowDot(ctx, cx + Math.cos(ang) * 22, cy + Math.sin(ang) * 22, clamp(lw * 0.4, 2.2, 4.5), pipeColor, null);
+              ctx.restore();
+            } else {
+              // Curved hydraulic pipe from tank s to tank sp
+              const dx = p2.x - p1.x, dy = p2.y - p1.y;
+              const len = Math.hypot(dx, dy) || 1;
+              const nx = -dy / len, ny = dx / len;
+              const bend = (a === 0 ? 30 : 54);
+              const cpx = (p1.x + p2.x) / 2 + nx * bend;
+              const cpy = (p1.y + p2.y) / 2 + ny * bend;
+
+              ctx.save();
+              // Outer glass pipe wall
+              ctx.strokeStyle = pipeColor;
+              ctx.globalAlpha = 0.25;
+              ctx.lineWidth = lw + 2;
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y);
+              ctx.quadraticCurveTo(cpx, cpy, p2.x, p2.y);
+              ctx.stroke();
+
+              // Inner glowing stream
+              ctx.globalAlpha = 0.55;
+              ctx.lineWidth = Math.max(1, lw * 0.55);
+              ctx.stroke();
+
+              // Flowing water packets along the curve
+              const nDrops = Math.max(1, Math.min(4, Math.round(flow * 1.4)));
+              for (let k = 0; k < nDrops; k++) {
+                const t = (time * 0.55 + k / nDrops + (s * 0.17 + a * 0.31)) % 1;
+                const it = 1 - t;
+                const px = it * it * p1.x + 2 * it * t * cpx + t * t * p2.x;
+                const py = it * it * p1.y + 2 * it * t * cpy + t * t * p2.y;
+                ctx.globalAlpha = 0.92;
+                drawGlowDot(ctx, px, py, clamp(lw * 0.38, 2.2, 4.6), pipeColor, null);
+              }
+
+              // Draw gamma valve + evaporation mist at midpoint if significant flow
+              if (flow > 0.35) {
+                const vx = 0.25 * p1.x + 0.5 * cpx + 0.25 * p2.x;
+                const vy = 0.25 * p1.y + 0.5 * cpy + 0.25 * p2.y;
+                // Mist rising upward representing (1 - gamma) leak
+                const mistPhase = (time * 1.1 + s + sp + a) % 1;
+                ctx.globalAlpha = (1 - mistPhase) * 0.55;
+                ctx.fillStyle = COLORS.purple;
+                ctx.beginPath();
+                ctx.arc(vx + Math.sin(time * 3 + s) * 4, vy - mistPhase * 22, 2.5 + mistPhase * 3, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.restore();
+            }
+          }
+        }
+      }
+
+      // Draw "+1" source droplets dripping into each state tank + State Tank nodes
+      tanks.forEach((tk, s) => {
+        // "+1" source emitter above tank
+        const dropPhase = (time * 1.25 + s * 0.33) % 1;
+        const srcY = tk.y - 78;
+        const dropY = lerp(srcY, tk.y - 34, dropPhase);
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(88, 196, 221, 0.85)';
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('+1 inflow', tk.x, srcY - 8);
+        drawGlowDot(ctx, tk.x, dropY, 4, COLORS.cyan, null);
+
+        // Tank body
+        const r = 34;
+        ctx.fillStyle = '#0d1320';
+        ctx.strokeStyle = tk.color;
+        ctx.shadowColor = tk.color;
+        ctx.shadowBlur = 16;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(tk.x, tk.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Animated water level inside tank reflecting total flow d(s)
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(tk.x, tk.y, r - 3, 0, Math.PI * 2);
+        ctx.clip();
+        const fillFrac = clamp(lp2b.outflows[s] / (maxFlow * 1.15), 0.15, 0.88);
+        const waterY = tk.y + r - fillFrac * (2 * r);
+        ctx.fillStyle = 'rgba(88, 196, 221, 0.25)';
+        ctx.beginPath();
+        ctx.moveTo(tk.x - r, tk.y + r);
+        for (let wx = -r; wx <= r; wx += 4) {
+          ctx.lineTo(tk.x + wx, waterY + Math.sin(time * 4 + wx * 0.14 + s) * 2.5);
+        }
+        ctx.lineTo(tk.x + r, tk.y + r);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Labels inside tank
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 15px "STIX Two Text", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(tk.name, tk.x, tk.y - 4);
+        ctx.fillStyle = COLORS.gold;
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.fillText(`Σq=${lp2b.outflows[s].toFixed(1)}`, tk.x, tk.y + 14);
+
+        // Pipe split caption below/beside tank
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.fillText(`q(a₀)=${lp2b.q[s][0].toFixed(1)} | q(a₁)=${lp2b.q[s][1].toFixed(1)}`, tk.x, tk.y + r + 16);
+        ctx.restore();
+      });
+
+      // Legend at top-left
+      ctx.save();
+      ctx.font = '600 11px "Inter", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = COLORS.cyan; ctx.fillText('━ Action a₀ flow', 14, 22);
+      ctx.fillStyle = COLORS.coral; ctx.fillText('━ Action a₁ flow', 124, 22);
+      ctx.fillStyle = COLORS.purple; ctx.fillText('● (1−γ) mist leak', 234, 22);
+      ctx.restore();
+    }
+
+    ['0', '1', '2'].forEach((idx, s) => {
+      document.getElementById(`lp2b-p${idx}`).addEventListener('input', (e) => {
+        lp2b.targetProbs = null;
+        lp2b.probs[s] = parseFloat(e.target.value);
+        solveDualFlow();
+      });
+    });
+    document.getElementById('lp2b-gamma').addEventListener('input', (e) => {
+      lp2b.gamma = parseFloat(e.target.value);
+      solveDualFlow();
+    });
+    document.getElementById('lp2b-solve').addEventListener('click', () => {
+      const optSol = solveMDPExact(MDP_DUAL, lp2b.gamma);
+      lp2b.targetProbs = optSol.policy.slice(); // 0 or 1 for each state
+    });
+    document.getElementById('lp2b-balanced').addEventListener('click', () => {
+      lp2b.targetProbs = [0.5, 0.5, 0.5];
+    });
+
+    // =========================================================================
+    // SCENE 3A: POLICY ITERATION — THE 4-STEP PROOF STEPPER
+    // =========================================================================
+    const c3a = createHiDPICanvas(document.getElementById('canvas-3a'));
+    const PI_GAMMA = 0.82;
+
+    // Precompute concrete pi_1 = (0,0,0), greedy pi_2 = Improve(pi_1), exact Q1, B2^k Q1, Q2
+    const pi1Policy = [0, 0, 0];
+    const V_pi1 = evaluatePolicy(MDP_PI, pi1Policy, PI_GAMMA);
+    const Q_pi1 = computeQFromV(MDP_PI, V_pi1, PI_GAMMA);
+    const pi2Policy = greedyPolicyFromV(MDP_PI, V_pi1, PI_GAMMA);
+    const V_pi2 = evaluatePolicy(MDP_PI, pi2Policy, PI_GAMMA);
+
+    // Apply Bellman policy operator B_2 repeatedly starting from V_pi1:
+    // (B_2 V)(s) = R(s, pi_2(s)) + gamma * sum_{s'} T(s, pi_2(s), s') V(s')
+    function applyB2(V) {
+      return [0, 1, 2].map(s => {
+        const a = pi2Policy[s];
+        let sum = 0;
+        for (let sp = 0; sp < 3; sp++) sum += MDP_PI.T[s][a][sp] * V[sp];
+        return MDP_PI.R[s][a] + PI_GAMMA * sum;
+      });
+    }
+
+    const b2Chain = [V_pi1.slice()];
+    for (let k = 1; k <= 16; k++) {
+      b2Chain.push(applyB2(b2Chain[k - 1]));
+    }
+
+    const pi3a = {
+      step: 1,
+      transK: 3, // number of B_2 applications visible in Step 3
+      stepAnim: 0,
+      autoPlay: false,
+      autoTimer: 0
+    };
+
+    const STEP_CAPTIONS = {
+      1: '<strong class="text-manimGold">Step 1 (Value Improvement — Q₁ ≤ B₂ Q₁):</strong> In every state s₁, s₂, s₃, replacing the first action with the greedy choice π₂(s) = argmaxₐ Q₁(s,a) lifts the profile from Q₁ (cyan) to B₂Q₁ (gold).',
+      2: '<strong class="text-manimCyan">Step 2 (Monotonicity — B₂ᵏ Q₁ ≤ B₂ᵏ⁺¹ Q₁):</strong> Whenever V_A ≥ V_B everywhere, every difference Δ(s′) = V_A(s′) − V_B(s′) ≥ 0 is multiplied by nonnegative weights γT(s,π₂(s),s′) ≥ 0—so applying B₂ always preserves the inequality!',
+      3: '<strong class="text-manimPurple">Step 3 (Transitivity — Q₁ ≤ B₂Q₁ ≤ B₂²Q₁ ≤ … ≤ B₂ᵏQ₁):</strong> Click “Apply B₂ Again” to watch each repeated application stack strictly above the previous curve—forming a monotonic ascending staircase.',
+      4: '<strong class="text-manimGreen">Step 4 (Fixed Point — lim B₂ᵏQ₁ = Q₂ ⇒ Q₁ ≤ Q₂):</strong> Because B₂ is a γ-contraction, the staircase converges as k → ∞ to the unique fixed point Q₂ = Q^{π₂}, proving policy π₂ dominates π₁ in every state!'
+    };
+
+    function setProofStep(step) {
+      pi3a.step = clamp(step, 1, 4);
+      pi3a.stepAnim = 0;
+      if (pi3a.step === 3 && pi3a.transK < 2) pi3a.transK = 2;
+
+      document.querySelectorAll('[data-proof-step]').forEach(btn => {
+        const s = parseInt(btn.dataset.proofStep, 10);
+        btn.classList.remove('active', 'completed');
+        if (s === pi3a.step) btn.classList.add('active');
+        else if (s < pi3a.step) btn.classList.add('completed');
+      });
+
+      const applyBtn = document.getElementById('pi3a-apply-b2');
+      if (pi3a.step === 3) applyBtn.classList.remove('hidden');
+      else applyBtn.classList.add('hidden');
+
+      document.getElementById('pi3a-caption').innerHTML = STEP_CAPTIONS[pi3a.step];
+    }
+
+    function drawPI3A(dt) {
+      pi3a.stepAnim = Math.min(1, pi3a.stepAnim + dt * 1.4);
+      if (pi3a.autoPlay) {
+        pi3a.autoTimer += dt;
+        if (pi3a.autoTimer > 2.8) {
+          pi3a.autoTimer = 0;
+          if (pi3a.step < 4) {
+            setProofStep(pi3a.step + 1);
+          } else {
+            pi3a.autoPlay = false;
+            document.getElementById('pi3a-auto').textContent = 'Auto-Play Proof';
+          }
+        }
+      }
+
+      const ctx = c3a.ctx;
+      const w = c3a.w, h = c3a.h;
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 56, padR = 36, padT = 42, padB = 46;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const maxVal = Math.max(...V_pi2) * 1.15;
+
+      const xOf = (s) => padL + ((s + 0.5) / 3) * plotW;
+      const yOf = (v) => padT + plotH - (v / maxVal) * plotH;
+
+      // Horizontal grid
+      ctx.strokeStyle = COLORS.grid;
+      ctx.lineWidth = 1;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      for (let v = 0; v <= maxVal; v += 3) {
+        const y = yOf(v);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.fillStyle = COLORS.muted;
+        ctx.textAlign = 'right';
+        ctx.fillText(v.toFixed(0), padL - 8, y + 3);
+      }
+
+      // Vertical state columns
+      for (let s = 0; s < 3; s++) {
+        const x = xOf(s);
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, h - padB); ctx.stroke();
+        ctx.fillStyle = COLORS.text;
+        ctx.font = '600 14px "STIX Two Text", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`State s${s + 1}`, x, h - 18);
+      }
+
+      // Helper to plot a state-value profile curve
+      function drawProfile(vals, color, width = 2.6, alpha = 1, dashed = false, label = '') {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.globalAlpha = alpha;
+        if (dashed) ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        vals.forEach((v, s) => {
+          const x = xOf(s), y = yOf(v);
+          if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+        vals.forEach((v, s) => {
+          drawGlowDot(ctx, xOf(s), yOf(v), width > 2 ? 5.5 : 3.5, color, '#0a0d14');
+        });
+        if (label) {
+          ctx.fillStyle = color;
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(label, xOf(2) + 10, yOf(vals[2]) + 4);
+        }
+        ctx.restore();
+      }
+
+      const e = easeInOutCubic(pi3a.stepAnim);
+
+      // Always draw baseline Q_1 profile
+      drawProfile(b2Chain[0], COLORS.cyan, 2.8, 1, false, 'Q₁');
+
+      if (pi3a.step === 1) {
+        // Animate lifting from Q1 to B2 Q1
+        const cur = [0, 1, 2].map(s => lerp(b2Chain[0][s], b2Chain[1][s], e));
+        // Positive green lift arrows
+        for (let s = 0; s < 3; s++) {
+          const x = xOf(s);
+          const y1 = yOf(b2Chain[0][s]) - 8;
+          const y2 = yOf(cur[s]) + 8;
+          if (y1 - y2 > 6) {
+            drawArrow(ctx, x, y1, x, y2, COLORS.green, 2.2, 8);
+          }
+        }
+        drawProfile(cur, COLORS.gold, 3, 1, false, 'B₂Q₁');
+
+        ctx.fillStyle = COLORS.gold;
+        ctx.font = '600 13px "Inter", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('One Greedy Step: Q₁(s, π₁(s)) ≤ maxₐ Q₁(s,a) = [B₂Q₁](s)', padL + 8, padT - 14);
+      } else if (pi3a.step === 2) {
+        // Visually illustrate Monotonicity: V_B = Q1, V_A = B2 Q1, showing nonnegative weighted sum -> B2(V_A) >= B2(V_B)
+        drawProfile(b2Chain[1], COLORS.gold, 2.5, 0.9, false, 'V_A = B₂Q₁');
+        const nextLift = [0, 1, 2].map(s => lerp(b2Chain[1][s], b2Chain[2][s], e));
+        drawProfile(nextLift, COLORS.green, 3, 1, false, 'B₂²Q₁');
+
+        // Draw shaded positive delta bars between V_B and V_A + nonnegative transition arcs
+        for (let s = 0; s < 3; s++) {
+          const x = xOf(s);
+          const yA = yOf(b2Chain[1][s]), yB = yOf(b2Chain[0][s]);
+          ctx.save();
+          ctx.fillStyle = 'rgba(131, 193, 103, 0.25)';
+          ctx.fillRect(x - 14, yA, 28, yB - yA);
+          ctx.fillStyle = COLORS.green;
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`Δ=${(b2Chain[1][s] - b2Chain[0][s]).toFixed(2)} ≥ 0`, x, (yA + yB) / 2 + 3);
+          ctx.restore();
+        }
+
+        ctx.fillStyle = COLORS.cyan;
+        ctx.font = '600 12px "Inter", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('γ ≥ 0, T ≥ 0, Δ(s′) ≥ 0  ⇒  (B₂V_A − B₂V_B)(s) = γ Σ T·Δ(s′) ≥ 0', padL + 8, padT - 14);
+      } else if (pi3a.step === 3) {
+        // Ghosted ascending staircase Q1 <= B2 Q1 <= ... <= B2^k Q1
+        for (let k = 1; k <= pi3a.transK; k++) {
+          const isTop = k === pi3a.transK;
+          const prev = b2Chain[k - 1];
+          const curr = isTop ? [0, 1, 2].map(s => lerp(prev[s], b2Chain[k][s], e)) : b2Chain[k];
+          const alpha = isTop ? 1 : 0.25 + 0.55 * (k / pi3a.transK);
+          const col = isTop ? COLORS.purple : COLORS.gold;
+          drawProfile(curr, col, isTop ? 3 : 1.8, alpha, !isTop, isTop ? `B₂^${k}Q₁` : '');
+        }
+        // Dashed target Q2 reference
+        drawProfile(V_pi2, COLORS.green, 1.5, 0.35, true, 'Q₂');
+
+        ctx.fillStyle = COLORS.purple;
+        ctx.font = '600 13px "Inter", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Monotonic Staircase: Q₁ ≤ B₂Q₁ ≤ … ≤ B₂^${pi3a.transK}Q₁  (Click “Apply B₂ Again”!)`, padL + 8, padT - 14);
+      } else if (pi3a.step === 4) {
+        // Full converging staircase into glowing Q_2
+        for (let k = 1; k <= 8; k++) {
+          drawProfile(b2Chain[k], COLORS.purple, 1.3, 0.16 + k * 0.04, false, '');
+        }
+        const finalCurve = [0, 1, 2].map(s => lerp(b2Chain[5][s], V_pi2[s], e));
+        // Fill strict improvement band between Q1 and Q2
+        ctx.save();
+        ctx.fillStyle = 'rgba(131, 193, 103, 0.14)';
+        ctx.beginPath();
+        [0, 1, 2].forEach((s, i) => {
+          const x = xOf(s), y = yOf(finalCurve[s]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        [2, 1, 0].forEach((s) => {
+          ctx.lineTo(xOf(s), yOf(b2Chain[0][s]));
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        drawProfile(finalCurve, COLORS.green, 3.4, 1, false, 'Q₂ = Q^{π₂}');
+        ctx.fillStyle = COLORS.green;
+        ctx.font = '700 13px "Inter", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('Fixed Point Reached: lim (k→∞) B₂ᵏ Q₁ = Q₂  ⇒  Q₁ ≤ Q₂  (Q.E.D. ■)', padL + 8, padT - 14);
+      }
+    }
+
+    document.querySelectorAll('[data-proof-step]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        pi3a.autoPlay = false;
+        document.getElementById('pi3a-auto').textContent = 'Auto-Play Proof';
+        setProofStep(parseInt(btn.dataset.proofStep, 10));
+      });
+    });
+    document.getElementById('pi3a-prev').addEventListener('click', () => {
+      pi3a.autoPlay = false;
+      setProofStep(pi3a.step - 1);
+    });
+    document.getElementById('pi3a-next').addEventListener('click', () => {
+      pi3a.autoPlay = false;
+      setProofStep(pi3a.step + 1);
+    });
+    document.getElementById('pi3a-auto').addEventListener('click', (e) => {
+      pi3a.autoPlay = !pi3a.autoPlay;
+      pi3a.autoTimer = 0;
+      e.target.textContent = pi3a.autoPlay ? 'Pause Proof' : 'Auto-Play Proof';
+      if (pi3a.autoPlay && pi3a.step === 4) setProofStep(1);
+    });
+    document.getElementById('pi3a-apply-b2').addEventListener('click', () => {
+      if (pi3a.transK < b2Chain.length - 1) {
+        pi3a.transK += 1;
+        pi3a.stepAnim = 0;
+      } else {
+        pi3a.transK = 2;
+        pi3a.stepAnim = 0;
+      }
+    });
+
+    // =========================================================================
+    // SCENE 3B: FINITE POLICY SPACE (8 POLICIES) & NO LOCAL OPTIMA
+    // =========================================================================
+    const c3b = createHiDPICanvas(document.getElementById('canvas-3b'));
+
+    // Enumerate all 2^3 = 8 deterministic policies for MDP_PI
+    const allPolicies = [];
+    for (let mask = 0; mask < 8; mask++) {
+      const pol = [(mask >> 2) & 1, (mask >> 1) & 1, mask & 1];
+      const V = evaluatePolicy(MDP_PI, pol, PI_GAMMA);
+      const nextPol = greedyPolicyFromV(MDP_PI, V, PI_GAMMA);
+      const nextIdx = (nextPol[0] << 2) | (nextPol[1] << 1) | nextPol[2];
+      const sumV = V[0] + V[1] + V[2];
+      allPolicies.push({
+        id: mask,
+        pol,
+        label: `(${pol.join(',')})`,
+        V,
+        sumV,
+        nextIdx,
+        isOpt: nextIdx === mask
+      });
+    }
+
+    // Spread horizontally by rank so no two nodes overlap
+    const sortedPols = allPolicies.slice().sort((a, b) => a.sumV - b.sumV);
+    const minSumV = sortedPols[0].sumV;
+    const maxSumV = sortedPols[sortedPols.length - 1].sumV;
+    // Assign pleasant horizontal slots based on policy bits
+    const xOffsets = [0.50, 0.25, 0.75, 0.33, 0.67, 0.24, 0.76, 0.50];
+    sortedPols.forEach((p, rank) => {
+      p.rx = xOffsets[rank];
+      p.ry = 0.86 - ((p.sumV - minSumV) / (maxSumV - minSumV)) * 0.70;
+    });
+
+    const pi3b = {
+      selectedId: 0,
+      hoveredId: null,
+      showAllFlows: true,
+      path: [],
+      animStep: 0
+    };
+
+    function runPolicyIterationFrom(startId) {
+      pi3b.selectedId = startId;
+      const path = [startId];
+      let cur = startId;
+      for (let guard = 0; guard < 10; guard++) {
+        const nxt = allPolicies[cur].nextIdx;
+        if (nxt === cur) break;
+        path.push(nxt);
+        cur = nxt;
+      }
+      pi3b.path = path;
+      pi3b.animStep = 0;
+      updatePI3BPanel();
+    }
+
+    function updatePI3BPanel() {
+      const inspectId = pi3b.hoveredId !== null ? pi3b.hoveredId : pi3b.selectedId;
+      const p = allPolicies[inspectId];
+      const sel = allPolicies[pi3b.selectedId];
+      const dominatesSel = p.V.every((v, s) => v >= sel.V[s] - 1e-9) && p.V.some((v, s) => v > sel.V[s] + 1e-6);
+      const dominatedBySel = sel.V.every((v, s) => v >= p.V[s] - 1e-9) && sel.V.some((v, s) => v > p.V[s] + 1e-6);
+
+      document.getElementById('pi3b-inspector').innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-white font-semibold">Policy π = ${p.label} ${p.isOpt ? '<span class="text-manimGold">★ OPTIMAL π*</span>' : ''}</span>
+          <span class="text-manimCyan">ΣV = ${p.sumV.toFixed(2)}</span>
+        </div>
+        <div class="text-manimMuted">V^π = [${p.V.map(v => v.toFixed(2)).join(', ')}]</div>
+        <div class="text-manimMuted">Greedy Improve(π) &rarr; <span class="text-manimGreen font-semibold">${allPolicies[p.nextIdx].label}</span></div>
+        ${inspectId !== pi3b.selectedId ? `<div class="pt-1 border-t border-white/10 text-[11px] ${dominatesSel ? 'text-manimGreen' : dominatedBySel ? 'text-manimCoral' : 'text-manimPurple'}">
+          ${dominatesSel ? 'Strictly dominates selected policy (π > π_sel)' : dominatedBySel ? 'Strictly dominated by selected policy (π < π_sel)' : 'Incomparable (better in some states, worse in others)'}
+        </div>` : ''}
+      `;
+
+      document.getElementById('pi3b-trajectory').innerHTML = pi3b.path.map((id, idx) => {
+        const node = allPolicies[id];
+        return `<div class="flex items-center justify-between">
+          <span>Step ${idx}: <strong class="${node.isOpt ? 'text-manimGold' : 'text-manimCyan'}">${node.label}</strong></span>
+          <span class="text-manimMuted">ΣV = <strong class="text-white">${node.sumV.toFixed(2)}</strong> ${node.isOpt ? '✓ B₂Q=Q' : '↑'}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function drawPI3B(dt) {
+      if (pi3b.animStep < pi3b.path.length - 1) {
+        pi3b.animStep = Math.min(pi3b.path.length - 1, pi3b.animStep + dt * 1.35);
+      }
+
+      const ctx = c3b.ctx;
+      const w = c3b.w, h = c3b.h;
+      ctx.clearRect(0, 0, w, h);
+
+      // Left vertical axis showing Total Value sum V(s)
+      ctx.strokeStyle = 'rgba(236, 239, 244, 0.25)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(46, 36); ctx.lineTo(46, h - 30); ctx.stroke();
+      drawArrow(ctx, 46, 48, 46, 30, COLORS.gold, 1.5, 7);
+      ctx.save();
+      ctx.translate(18, h / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = '600 12px "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Total Value Σ V^π(s)  (Strictly Increasing ↑)', 0, 0);
+      ctx.restore();
+
+      const posOf = (p) => [60 + p.rx * (w - 90), p.ry * h];
+
+      // Draw all background PI improvement arrows if toggled on
+      if (pi3b.showAllFlows) {
+        allPolicies.forEach(p => {
+          if (p.isOpt) return;
+          const [x1, y1] = posOf(p);
+          const [x2, y2] = posOf(allPolicies[p.nextIdx]);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(88, 196, 221, 0.20)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.quadraticCurveTo((x1 + x2) / 2 + 18, (y1 + y2) / 2, x2, y2);
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      // Draw active animated Policy Iteration trajectory arrows
+      for (let i = 0; i < pi3b.path.length - 1; i++) {
+        if (pi3b.animStep < i) break;
+        const segT = easeOutCubic(clamp(pi3b.animStep - i, 0, 1));
+        const p1 = allPolicies[pi3b.path[i]];
+        const p2 = allPolicies[pi3b.path[i + 1]];
+        const [x1, y1] = posOf(p1);
+        const [x2, y2] = posOf(p2);
+        const cx = lerp(x1, x2, segT), cy = lerp(y1, y2, segT);
+
+        ctx.save();
+        ctx.shadowColor = COLORS.gold;
+        ctx.shadowBlur = 12;
+        drawArrow(ctx, x1, y1, cx, cy, COLORS.gold, 3, 10);
+        ctx.restore();
+      }
+
+      // Draw all 8 policy nodes
+      allPolicies.forEach(p => {
+        const [x, y] = posOf(p);
+        const inPath = pi3b.path.includes(p.id);
+        const isHov = pi3b.hoveredId === p.id;
+        const r = p.isOpt ? 24 : 20;
+
+        ctx.save();
+        ctx.fillStyle = p.isOpt ? 'rgba(244, 211, 94, 0.2)' : inPath ? 'rgba(88, 196, 221, 0.2)' : '#101624';
+        ctx.strokeStyle = p.isOpt ? COLORS.gold : isHov ? '#FFFFFF' : inPath ? COLORS.cyan : 'rgba(154, 114, 172, 0.65)';
+        ctx.lineWidth = (p.isOpt || inPath || isHov) ? 2.6 : 1.6;
+        if (p.isOpt || inPath) {
+          ctx.shadowColor = p.isOpt ? COLORS.gold : COLORS.cyan;
+          ctx.shadowBlur = 14;
+        }
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = p.isOpt ? COLORS.gold : '#ECEFF4';
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.label, x, y - 4);
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.fillText(p.sumV.toFixed(1), x, y + 9);
+
+        if (p.isOpt) {
+          ctx.fillStyle = COLORS.gold;
+          ctx.font = '700 12px "Inter", sans-serif';
+          ctx.fillText('★ Global Optimum π*', x, y - r - 12);
+        }
+        ctx.restore();
+      });
+    }
+
+    function hitTestPI3B(clientX, clientY) {
+      const rect = c3b.canvas.getBoundingClientRect();
+      const px = clientX - rect.left, py = clientY - rect.top;
+      for (const p of allPolicies) {
+        const x = 60 + p.rx * (c3b.w - 90), y = p.ry * c3b.h;
+        if (Math.hypot(px - x, py - y) < 26) return p.id;
+      }
+      return null;
+    }
+
+    c3b.canvas.addEventListener('pointermove', (e) => {
+      const id = hitTestPI3B(e.clientX, e.clientY);
+      if (id !== pi3b.hoveredId) {
+        pi3b.hoveredId = id;
+        c3b.canvas.style.cursor = id !== null ? 'pointer' : 'default';
+        updatePI3BPanel();
+      }
+    });
+    c3b.canvas.addEventListener('pointerdown', (e) => {
+      const id = hitTestPI3B(e.clientX, e.clientY);
+      if (id !== null) runPolicyIterationFrom(id);
+    });
+    document.getElementById('pi3b-show-all').addEventListener('click', () => {
+      pi3b.showAllFlows = !pi3b.showAllFlows;
+    });
+    document.getElementById('pi3b-random').addEventListener('click', () => {
+      runPolicyIterationFrom(sortedPols[0].id);
+    });
+
+    // =========================================================================
+    // SCENE 4A: GEOMETRIC SIGNATURE EXPLORER & SCENE 4B: OUTRO BANNER
+    // =========================================================================
+    const cSig = createHiDPICanvas(document.getElementById('canvas-signature'));
+    const cOutro = createHiDPICanvas(document.getElementById('canvas-outro'));
+    let activeSigAlgo = 'vi';
+
+    const SIG_META = {
+      vi: {
+        badge: 'Value Iteration',
+        cls: 'bg-manimCyan/15 text-manimCyan border-manimCyan/40',
+        desc: 'Shrinking L∞ contraction box pulling every initial estimate toward V* at geometric rate γᵏ.'
+      },
+      lp: {
+        badge: 'Linear Programming',
+        cls: 'bg-manimGold/15 text-manimGold border-manimGold/40',
+        desc: 'Primal pushes V down into the exact polyhedron corner; Dual routes reward flow through conservation pipes.'
+      },
+      pi: {
+        badge: 'Policy Iteration',
+        cls: 'bg-manimGreen/15 text-manimGreen border-manimGreen/40',
+        desc: 'Monotonic staircase leaping strictly upward across discrete policies to the unique global optimum π*.'
+      }
+    };
+
+    document.querySelectorAll('.summary-row').forEach(row => {
+      const activate = () => {
+        activeSigAlgo = row.dataset.algo;
+        document.querySelectorAll('.summary-row').forEach(r => r.classList.remove('selected'));
+        row.classList.add('selected');
+        const meta = SIG_META[activeSigAlgo];
+        const badge = document.getElementById('sig-badge');
+        badge.textContent = meta.badge;
+        badge.className = `font-mono text-xs px-2.5 py-0.5 rounded-full border ${meta.cls}`;
+        document.getElementById('sig-desc').textContent = meta.desc;
+      };
+      row.addEventListener('click', activate);
+      row.addEventListener('mouseenter', activate);
+    });
+
+    function drawSignature(time) {
+      const ctx = cSig.ctx;
+      const w = cSig.w, h = cSig.h;
+      ctx.clearRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2;
+
+      if (activeSigAlgo === 'vi') {
+        // Shrinking L_inf contraction squares
+        for (let i = 0; i < 4; i++) {
+          const p = (time * 0.35 + i * 0.25) % 1;
+          const sz = (1 - p) * Math.min(w, h) * 0.72 + 12;
+          ctx.save();
+          ctx.strokeStyle = COLORS.cyan;
+          ctx.globalAlpha = Math.sin(p * Math.PI) * 0.85;
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 1.8;
+          ctx.strokeRect(cx - sz / 2, cy - sz / 2, sz, sz);
+          ctx.restore();
+        }
+        drawGlowDot(ctx, cx, cy, 6.5, COLORS.gold);
+        ctx.fillStyle = COLORS.gold;
+        ctx.font = '600 12px "STIX Two Text", Georgia, serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('V*', cx + 10, cy + 4);
+      } else if (activeSigAlgo === 'lp') {
+        // Polyhedron wedge + rolling gold point hitting corner
+        const vx = w * 0.34, vy = h * 0.68;
+        ctx.fillStyle = 'rgba(244, 211, 94, 0.12)';
+        ctx.beginPath();
+        ctx.moveTo(vx, vy); ctx.lineTo(w * 0.86, h * 0.56); ctx.lineTo(w * 0.86, h * 0.14); ctx.lineTo(w * 0.44, h * 0.14);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(w * 0.44, h * 0.14); ctx.lineTo(vx, vy); ctx.lineTo(w * 0.86, h * 0.56); ctx.stroke();
+
+        const p = easeInOutCubic((time * 0.45) % 1);
+        const bx = lerp(w * 0.74, vx, p);
+        const by = lerp(h * 0.24, vy, p);
+        drawGlowDot(ctx, vx, vy, 5.5, COLORS.green);
+        drawGlowDot(ctx, bx, by, 7, COLORS.gold);
+      } else {
+        // Ascending monotonic policy staircase
+        const steps = [
+          [w * 0.16, h * 0.78], [w * 0.38, h * 0.62], [w * 0.62, h * 0.42], [w * 0.82, h * 0.24]
+        ];
+        const prog = (time * 0.6) % 4;
+        for (let i = 0; i < steps.length - 1; i++) {
+          const [x1, y1] = steps[i], [x2, y2] = steps[i + 1];
+          const active = prog >= i;
+          drawArrow(ctx, x1, y1, x2, y2, active ? COLORS.green : 'rgba(255,255,255,0.18)', active ? 2.6 : 1.5, 8);
+        }
+        steps.forEach(([x, y], i) => {
+          drawGlowDot(ctx, x, y, i === 3 ? 7.5 : 5.5, i === 3 ? COLORS.gold : COLORS.green);
+        });
+      }
+    }
+
+    function drawOutro(time) {
+      const ctx = cOutro.ctx;
+      const w = cOutro.w, h = cOutro.h;
+      ctx.clearRect(0, 0, w, h);
+
+      // Gentle glowing mathematical harmonic waves
+      for (let k = 0; k < 3; k++) {
+        ctx.save();
+        ctx.strokeStyle = k === 0 ? COLORS.cyan : k === 1 ? COLORS.gold : COLORS.green;
+        ctx.globalAlpha = 0.22;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 8) {
+          const y = h * 0.5 + Math.sin(x * 0.012 + time * (0.7 + k * 0.25) + k * 2.1) * (24 + k * 14);
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // =========================================================================
+    // SCROLL PROGRESS BAR & ACTIVE CHAPTER HIGHLIGHTER
+    // =========================================================================
+    const navLinks = document.querySelectorAll('.nav-pill');
+    const sections = ['chapter-0', 'chapter-1', 'chapter-2', 'chapter-3', 'chapter-4'].map(id => document.getElementById(id));
+
+    window.addEventListener('scroll', () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? clamp((scrollTop / docHeight) * 100, 0, 100) : 0;
+      document.getElementById('scroll-progress').style.width = pct.toFixed(2) + '%';
+
+      let currentId = 'chapter-0';
+      for (const sec of sections) {
+        if (sec && sec.getBoundingClientRect().top <= 160) {
+          currentId = sec.id;
+        }
+      }
+      navLinks.forEach(a => {
+        a.classList.toggle('active', a.dataset.chapter === currentId);
+      });
+    }, { passive: true });
+
+    // =========================================================================
+    // RESIZE HANDLING, KATEX RENDERING & MAIN 60FPS ANIMATION LOOP
+    // =========================================================================
+    const allCanvases = [heroCanvas, c1a, c1aDecay, c1b, c2aWarmup, c2aMdp, c2b, c3a, c3b, cSig, cOutro];
+    window.addEventListener('resize', () => {
+      allCanvases.forEach(c => c.resize());
+    });
+
+    function initKaTeX() {
+      try {
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(document.body, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$', right: '$', display: false }
+            ],
+            throwOnError: false
+          });
+        }
+      } catch (err) {
+        // Graceful fallback: plain LaTeX remains legible
+      }
+    }
+
+    // Initialize all mathematical states
+    resetVI1A(false);
+    computeVI1BHistory();
+    updateLP2AWarmupUI();
+    resetLP2AMdp();
+    solveDualFlow();
+    setProofStep(1);
+    runPolicyIterationFrom(0);
+
+    // Master animation loop started on window load
+    let lastTime = performance.now();
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const t = now / 1000;
+
+      drawHero(t);
+      drawVI1A(dt);
+      drawVI1ADecay();
+      drawVI1B(dt);
+      drawLP2AWarmup(dt);
+      drawLP2AMdp(dt);
+      drawLP2B(t, dt);
+      drawPI3A(dt);
+      drawPI3B(dt);
+      drawSignature(t);
+      drawOutro(t);
+
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('load', () => {
+      allCanvases.forEach(c => c.resize());
+      initKaTeX();
+      // Retry KaTeX briefly in case defer scripts finish slightly later
+      setTimeout(initKaTeX, 350);
+      lastTime = performance.now();
+      requestAnimationFrame(animate);
+    });
+  })();
+  </script>
+</body>
+</html>

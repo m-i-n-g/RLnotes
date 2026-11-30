@@ -1,0 +1,2844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Beyond Nash Equilibrium — Week 11 Interactive Math Explainer</title>
+
+  <!-- Google Fonts: Classic Serif Math feel + Clean UI Sans + Crisp Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for crisp 3Blue1Brown-style LaTeX typography -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0c0f17',
+            panel: '#111623',
+            panelLight: '#171e30',
+            hairline: '#232c42',
+            mBlue: '#58C4DD',
+            mGold: '#F4D03F',
+            mGreen: '#83C167',
+            mRed: '#FC6255',
+            mPurple: '#9A72AC',
+            ink: '#ECEFF4',
+            slateMute: '#94A3B8',
+          },
+          fontFamily: {
+            serifMath: ['"STIX Two Text"', 'Georgia', 'serif'],
+            sansUI: ['Inter', 'system-ui', 'sans-serif'],
+            monoNum: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-obsidian: #0c0f17;
+      --grid-line: #161c2c;
+      --panel-bg: #111623;
+      --border-hairline: #232c42;
+      --m-blue: #58C4DD;
+      --m-gold: #F4D03F;
+      --m-green: #83C167;
+      --m-red: #FC6255;
+      --m-purple: #9A72AC;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-obsidian);
+      color: #ECEFF4;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: var(--bg-obsidian);
+      background-image:
+        linear-gradient(to right, rgba(22, 28, 44, 0.72) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(22, 28, 44, 0.72) 1px, transparent 1px);
+      background-size: 40px 40px;
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    .math-prose {
+      font-family: 'STIX Two Text', Georgia, serif;
+      line-height: 1.72;
+    }
+
+    .manim-card {
+      background: rgba(17, 22, 35, 0.92);
+      border: 1px solid #232c42;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(8px);
+    }
+
+    .manim-stage {
+      background: radial-gradient(circle at 50% 30%, #131928 0%, #0b0e16 100%);
+      border: 1px solid #232c42;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Smooth chapter transitions */
+    .chapter-view {
+      display: none;
+      animation: manimFadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .chapter-view.active {
+      display: block;
+    }
+
+    @keyframes manimFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Manim Range Sliders */
+    input[type="range"].manim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #1f2840;
+      outline: none;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--thumb-color, #58C4DD);
+      border: 2px solid #0c0f17;
+      box-shadow: 0 0 12px var(--thumb-color, rgba(88, 196, 221, 0.7));
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    input[type="range"].manim-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--thumb-color, #58C4DD);
+      border: 2px solid #0c0f17;
+      box-shadow: 0 0 12px var(--thumb-color, rgba(88, 196, 221, 0.7));
+      cursor: pointer;
+    }
+
+    /* Glowing accents */
+    .glow-blue { box-shadow: 0 0 18px rgba(88, 196, 221, 0.25); }
+    .glow-gold { box-shadow: 0 0 18px rgba(244, 208, 63, 0.25); }
+    .glow-green { box-shadow: 0 0 18px rgba(131, 193, 103, 0.25); }
+    .glow-red { box-shadow: 0 0 18px rgba(252, 98, 85, 0.25); }
+    .glow-purple { box-shadow: 0 0 18px rgba(154, 114, 172, 0.25); }
+
+    /* Interactive Matrix Cells */
+    .matrix-cell {
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .matrix-cell-highlight-gold {
+      background: rgba(244, 208, 63, 0.16) !important;
+      border-color: #F4D03F !important;
+      box-shadow: 0 0 20px rgba(244, 208, 63, 0.28);
+    }
+    .matrix-cell-highlight-blue {
+      background: rgba(88, 196, 221, 0.15) !important;
+      border-color: #58C4DD !important;
+      box-shadow: 0 0 18px rgba(88, 196, 221, 0.25);
+    }
+    .matrix-cell-highlight-green {
+      background: rgba(131, 193, 103, 0.16) !important;
+      border-color: #83C167 !important;
+      box-shadow: 0 0 18px rgba(131, 193, 103, 0.26);
+    }
+    .matrix-cell-highlight-purple {
+      background: rgba(154, 114, 172, 0.18) !important;
+      border-color: #9A72AC !important;
+      box-shadow: 0 0 18px rgba(154, 114, 172, 0.26);
+    }
+    .matrix-cell-highlight-red {
+      background: rgba(252, 98, 85, 0.16) !important;
+      border-color: #FC6255 !important;
+      box-shadow: 0 0 18px rgba(252, 98, 85, 0.25);
+    }
+
+    /* Traffic Light Glow */
+    .bulb {
+      transition: all 0.3s ease;
+      opacity: 0.2;
+      filter: grayscale(0.6);
+    }
+    .bulb.lit {
+      opacity: 1;
+      filter: grayscale(0);
+    }
+
+    /* KaTeX dark mode tweaks */
+    .katex {
+      font-size: 1.06em;
+      color: #ECEFF4;
+    }
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.5rem 0;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0c0f17;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #25304a;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #36466b;
+    }
+
+    /* SVG Transitions for Solomon Tree */
+    .tree-edge {
+      transition: stroke 0.45s ease, stroke-width 0.45s ease, opacity 0.45s ease;
+    }
+    .tree-node {
+      transition: all 0.45s ease;
+    }
+    .pulse-ring {
+      animation: pulseRing 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(1); opacity: 0.7; }
+      70% { transform: scale(1.25); opacity: 0; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col text-ink antialiased selection:bg-mBlue/30 selection:text-white">
+
+  <!-- ==================== STICKY MANIM TOP NAVIGATION ==================== -->
+  <header class="sticky top-0 z-50 bg-obsidian/90 backdrop-blur-md border-b border-hairline">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Brand / Lecture Badge -->
+      <div class="flex items-center justify-between">
+        <button onclick="switchChapter(0)" class="flex items-center gap-3 group text-left">
+          <div class="w-9 h-9 rounded-xl bg-panelLight border border-mBlue/40 flex items-center justify-center shadow-inner group-hover:border-mBlue transition">
+            <!-- Mini geometric 3B1B-inspired iris SVG -->
+            <svg viewBox="0 0 36 36" class="w-6 h-6">
+              <circle cx="18" cy="18" r="14" fill="none" stroke="#58C4DD" stroke-width="2" stroke-dasharray="6 3" />
+              <circle cx="18" cy="18" r="8" fill="none" stroke="#F4D03F" stroke-width="2" />
+              <circle cx="18" cy="18" r="3" fill="#83C167" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-xs uppercase tracking-widest text-mBlue font-semibold">Week 11 &middot; Multi-Agent RL</div>
+            <div class="font-serifMath text-base sm:text-lg font-semibold text-ink leading-tight">Beyond Nash Equilibrium</div>
+          </div>
+        </button>
+
+        <!-- Chapter Progress Pill on Mobile -->
+        <span id="mobileChapterBadge" class="lg:hidden text-xs font-monoNum px-2.5 py-1 rounded-full bg-panelLight border border-hairline text-mGold">
+          0 / 4
+        </span>
+      </div>
+
+      <!-- Chapter Tabs -->
+      <nav aria-label="Lecture chapters" class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+        <button data-tab="0" onclick="switchChapter(0)" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition border border-transparent">
+          0. Overview
+        </button>
+        <button data-tab="1" onclick="switchChapter(1)" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition border border-transparent">
+          1. Correlated Eq.
+        </button>
+        <button data-tab="2" onclick="switchChapter(2)" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition border border-transparent">
+          2. Coco Values
+        </button>
+        <button data-tab="3" onclick="switchChapter(3)" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition border border-transparent">
+          3. Peer Teaching
+        </button>
+        <button data-tab="4" onclick="switchChapter(4)" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition border border-transparent">
+          4. King Solomon
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 0: OVERVIEW (BEYOND NASH EQUILIBRIUM)                       -->
+    <!-- =================================================================== -->
+    <section id="chapter-0" class="chapter-view active space-y-8">
+      <!-- Hero Banner -->
+      <div class="manim-card rounded-2xl p-6 sm:p-8 lg:p-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-6 space-y-5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-mBlue/10 border border-mBlue/30 text-mBlue text-xs font-semibold tracking-wider uppercase">
+              <span class="w-2 h-2 rounded-full bg-mBlue animate-pulse"></span>
+              Interactive Visual Lecture
+            </div>
+            <h1 class="font-serifMath text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight text-ink">
+              Why <span class="text-mPurple">Nash Equilibrium</span> Isn't Enough
+            </h1>
+            <p class="math-prose text-lg text-slateMute">
+              In multi-agent reinforcement learning and game theory, Nash Equilibrium is the classic starting point—but it comes with two deep flaws:
+            </p>
+            <div class="space-y-3">
+              <div class="flex items-start gap-3 p-3.5 rounded-xl bg-panelLight/80 border border-mRed/25">
+                <span class="font-monoNum text-sm font-bold text-mRed bg-mRed/15 px-2 py-0.5 rounded-md mt-0.5">01</span>
+                <div>
+                  <div class="font-semibold text-ink text-sm">Computationally Intractable</div>
+                  <p class="text-xs sm:text-sm text-slateMute mt-0.5">Finding a Nash Equilibrium in general-sum games is <span class="text-mRed font-monoNum">PPAD-complete</span>—painfully hard as the number of actions or agents grows.</p>
+                </div>
+              </div>
+              <div class="flex items-start gap-3 p-3.5 rounded-xl bg-panelLight/80 border border-mGold/25">
+                <span class="font-monoNum text-sm font-bold text-mGold bg-mGold/15 px-2 py-0.5 rounded-md mt-0.5">02</span>
+                <div>
+                  <div class="font-semibold text-ink text-sm">Mediocre Payoffs</div>
+                  <p class="text-xs sm:text-sm text-slateMute mt-0.5">Selfish independent play frequently traps every agent far inside the Pareto frontier, leaving collective reward on the table.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button onclick="switchChapter(1)" class="px-5 py-2.5 rounded-xl bg-mBlue text-obsidian font-semibold text-sm hover:brightness-110 transition glow-blue flex items-center gap-2">
+                Start Chapter 1
+                <span>&rarr;</span>
+              </button>
+              <button id="overviewReplayBtn" onclick="toggleOverviewMode()" class="px-4 py-2.5 rounded-xl bg-panelLight border border-hairline hover:border-mGold text-ink text-sm font-medium transition">
+                Switch Visual: <span id="overviewModeLabel" class="text-mGold font-semibold">Escape the Trap</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Manim-style Animated Payoff Landscape Canvas -->
+          <div class="lg:col-span-6">
+            <div class="manim-stage rounded-2xl p-3">
+              <div class="flex items-center justify-between px-2 pb-2 text-xs text-slateMute">
+                <span class="font-monoNum uppercase tracking-wider text-mBlue">Payoff Geometry Preview</span>
+                <span id="overviewStageCaption" class="font-monoNum text-mPurple">Independent Nash Trap</span>
+              </div>
+              <div class="relative w-full h-72 sm:h-80">
+                <canvas id="overviewCanvas" class="w-full h-full rounded-xl block"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Three Big Ideas Roadmap -->
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-serifMath text-2xl font-bold text-ink">Three Paths Forward</h2>
+          <span class="text-xs font-monoNum text-slateMute">Click any chapter card to dive in</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Card 1 -->
+          <button onclick="switchChapter(1)" class="manim-card rounded-2xl p-6 text-left hover:border-mGold/60 hover:-translate-y-1 transition duration-200 group flex flex-col justify-between">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-monoNum px-2.5 py-1 rounded-full bg-mGold/15 text-mGold border border-mGold/30">Part 1 &middot; Solution Concept</span>
+                <span class="text-slateMute group-hover:text-mGold transition">&rarr;</span>
+              </div>
+              <h3 class="font-serifMath text-xl font-bold text-ink group-hover:text-mGold transition">Correlated Equilibrium</h3>
+              <p class="text-sm text-slateMute leading-relaxed">
+                Add a shared signal—like a <span class="text-mGold font-medium">traffic light</span> or card dealer. Agents still act selfishly via Bayes' Rule, yet compute equilibria in <span class="text-ink font-medium">polynomial time</span> and earn strictly higher payoffs.
+              </p>
+            </div>
+            <div class="mt-5 pt-4 border-t border-hairline flex items-center justify-between text-xs font-monoNum">
+              <span class="text-slateMute">General Tso Chicken</span>
+              <span class="text-mGreen">5.00 &gt; 4.67</span>
+            </div>
+          </button>
+
+          <!-- Card 2 -->
+          <button onclick="switchChapter(2)" class="manim-card rounded-2xl p-6 text-left hover:border-mBlue/60 hover:-translate-y-1 transition duration-200 group flex flex-col justify-between">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-monoNum px-2.5 py-1 rounded-full bg-mBlue/15 text-mBlue border border-mBlue/30">Part 2 &middot; Decomposition</span>
+                <span class="text-slateMute group-hover:text-mBlue transition">&rarr;</span>
+              </div>
+              <h3 class="font-serifMath text-xl font-bold text-ink group-hover:text-mBlue transition">Coco Values</h3>
+              <p class="text-sm text-slateMute leading-relaxed">
+                Decompose any 2-player game into a <span class="text-mGreen font-medium">cooperative</span> $\text{maxmax}$ pie and a <span class="text-mPurple font-medium">competitive</span> $\text{minimax}$ bargaining game—yielding unique, Pareto-optimal side payments.
+              </p>
+            </div>
+            <div class="mt-5 pt-4 border-t border-hairline flex items-center justify-between text-xs font-monoNum">
+              <span class="text-slateMute">Boost vs. Climb</span>
+              <span class="text-mBlue">(0, 4) &rarr; (1, 3)</span>
+            </div>
+          </button>
+
+          <!-- Card 3 -->
+          <button onclick="switchChapter(3)" class="manim-card rounded-2xl p-6 text-left hover:border-mGreen/60 hover:-translate-y-1 transition duration-200 group flex flex-col justify-between">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-monoNum px-2.5 py-1 rounded-full bg-mGreen/15 text-mGreen border border-mGreen/30">Parts 3 &amp; 4 &middot; Reverse Game Theory</span>
+                <span class="text-slateMute group-hover:text-mGreen transition">&rarr;</span>
+              </div>
+              <h3 class="font-serifMath text-xl font-bold text-ink group-hover:text-mGreen transition">Mechanism Design</h3>
+              <p class="text-sm text-slateMute leading-relaxed">
+                Flip game theory around: <span class="text-mGreen font-medium">engineer the rules and rewards</span> so self-interested agents naturally produce learning (Peer Teaching) or truth-telling (King Solomon's Dilemma).
+              </p>
+            </div>
+            <div class="mt-5 pt-4 border-t border-hairline flex items-center justify-between text-xs font-monoNum">
+              <span class="text-slateMute">Incentive Engineering</span>
+              <span class="text-mPurple">Subgame Perfect</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Chapter Nav -->
+      <div class="flex justify-end pt-2">
+        <button onclick="switchChapter(1)" class="px-5 py-2.5 rounded-xl bg-panelLight border border-hairline hover:border-mBlue text-ink text-sm font-medium transition flex items-center gap-2">
+          Next: 1. Correlated Equilibrium <span class="text-mBlue">&rarr;</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 1: CORRELATED EQUILIBRIUM (GENERAL TSO CHICKEN)             -->
+    <!-- =================================================================== -->
+    <section id="chapter-1" class="chapter-view space-y-8">
+      <!-- Section Intro -->
+      <div class="manim-card rounded-2xl p-6 sm:p-8 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-monoNum uppercase tracking-widest text-mGold">Chapter 1 &middot; Traffic Lights for Games</span>
+            <h1 class="font-serifMath text-3xl sm:text-4xl font-bold text-ink mt-1">Correlated Equilibrium</h1>
+          </div>
+          <div class="px-3.5 py-1.5 rounded-xl bg-mGold/10 border border-mGold/30 text-xs font-monoNum text-mGold">
+            Solvable in Polynomial Time (LP)
+          </div>
+        </div>
+        <p class="math-prose text-lg text-slateMute max-w-4xl">
+          Consider <strong class="text-ink">General Tso Chicken</strong>: two drivers speed toward an intersection and independently choose to <span class="text-mRed font-semibold">Dare (D)</span> or <span class="text-mBlue font-semibold">Chicken out (C)</span>. Without coordination, independent randomization leaves both players risking a crash or missing out on cooperative payoffs. What happens when we add a shared signal—like a <span class="text-mGold font-semibold">traffic light</span> or card dealer?
+        </p>
+      </div>
+
+      <!-- Row 1: Payoff Matrix + 2D Payoff Space Geometry -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Payoff Matrix & Equilibrium Highlights -->
+        <div class="lg:col-span-5 manim-card rounded-2xl p-6 flex flex-col justify-between space-y-5">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="font-serifMath text-xl font-bold text-ink">General Tso Chicken</h2>
+              <span class="text-xs font-monoNum text-slateMute">(<span class="text-mBlue">You</span>, <span class="text-mRed">Opp</span>)</span>
+            </div>
+
+            <!-- Interactive Mode Selector -->
+            <div class="flex flex-wrap gap-1.5 mb-5">
+              <button onclick="setChickenView('pure')" id="btn-chicken-pure" class="px-3 py-1.5 rounded-lg text-xs font-medium border transition bg-panelLight border-hairline text-slateMute">
+                Pure Nash
+              </button>
+              <button onclick="setChickenView('mixed')" id="btn-chicken-mixed" class="px-3 py-1.5 rounded-lg text-xs font-medium border transition bg-panelLight border-hairline text-slateMute">
+                Mixed Nash
+              </button>
+              <button onclick="setChickenView('correlated')" id="btn-chicken-correlated" class="px-3 py-1.5 rounded-lg text-xs font-medium border transition bg-mGold/20 border-mGold text-mGold">
+                Correlated Eq.
+              </button>
+            </div>
+
+            <!-- Matrix Table -->
+            <div class="grid grid-cols-3 gap-2 text-center select-none">
+              <div></div>
+              <div class="py-2 rounded-lg bg-mRed/10 border border-mRed/25 text-xs font-semibold text-mRed">
+                Opp: Dare (D)
+              </div>
+              <div class="py-2 rounded-lg bg-mRed/10 border border-mRed/25 text-xs font-semibold text-mRed">
+                Opp: Chicken (C)
+              </div>
+
+              <!-- Row D -->
+              <div class="py-4 px-2 rounded-lg bg-mBlue/10 border border-mBlue/25 text-xs font-semibold text-mBlue flex items-center justify-center">
+                You: Dare (D)
+              </div>
+              <div id="cell-DD" class="matrix-cell py-4 rounded-xl bg-panelLight border border-hairline flex flex-col items-center justify-center">
+                <div class="font-monoNum text-lg font-bold"><span class="text-mBlue">0</span>, <span class="text-mRed">0</span></div>
+                <div class="text-[11px] text-slateMute mt-0.5">Crash!</div>
+                <div id="prob-DD" class="text-[11px] font-monoNum text-mGold mt-1">p = 0</div>
+              </div>
+              <div id="cell-DC" class="matrix-cell py-4 rounded-xl bg-panelLight border border-hairline flex flex-col items-center justify-center">
+                <div class="font-monoNum text-lg font-bold"><span class="text-mBlue">7</span>, <span class="text-mRed">2</span></div>
+                <div class="text-[11px] text-slateMute mt-0.5">You win</div>
+                <div id="prob-DC" class="text-[11px] font-monoNum text-mGold mt-1">p = 1/3</div>
+              </div>
+
+              <!-- Row C -->
+              <div class="py-4 px-2 rounded-lg bg-mBlue/10 border border-mBlue/25 text-xs font-semibold text-mBlue flex items-center justify-center">
+                You: Chicken (C)
+              </div>
+              <div id="cell-CD" class="matrix-cell py-4 rounded-xl bg-panelLight border border-hairline flex flex-col items-center justify-center">
+                <div class="font-monoNum text-lg font-bold"><span class="text-mBlue">2</span>, <span class="text-mRed">7</span></div>
+                <div class="text-[11px] text-slateMute mt-0.5">Opp wins</div>
+                <div id="prob-CD" class="text-[11px] font-monoNum text-mGold mt-1">p = 1/3</div>
+              </div>
+              <div id="cell-CC" class="matrix-cell py-4 rounded-xl bg-panelLight border border-hairline flex flex-col items-center justify-center">
+                <div class="font-monoNum text-lg font-bold"><span class="text-mBlue">6</span>, <span class="text-mRed">6</span></div>
+                <div class="text-[11px] text-slateMute mt-0.5">Both yield</div>
+                <div id="prob-CC" class="text-[11px] font-monoNum text-mGold mt-1">p = 1/3</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Explanation Box -->
+          <div id="chickenModeExplanation" class="p-4 rounded-xl bg-panelLight/90 border border-hairline text-sm math-prose text-slateMute">
+            <!-- Filled dynamically by JS -->
+          </div>
+        </div>
+
+        <!-- 2D Payoff Space Geometry Canvas + Distribution Sliders -->
+        <div class="lg:col-span-7 manim-card rounded-2xl p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-serifMath text-xl font-bold text-ink">Payoff Space Geometry &amp; Convex Hull</h2>
+              <p class="text-xs text-slateMute">Watch how correlating signals pushes expected payoff past Mixed Nash toward the Pareto frontier.</p>
+            </div>
+            <div id="ceValidityBadge" class="px-3 py-1 rounded-full text-xs font-monoNum font-semibold bg-mGreen/15 border border-mGreen/40 text-mGreen">
+              VALID CORRELATED EQ.
+            </div>
+          </div>
+
+          <div class="manim-stage rounded-xl p-2">
+            <div class="relative w-full h-72 sm:h-80">
+              <canvas id="ceGeometryCanvas" class="w-full h-full block rounded-lg"></canvas>
+            </div>
+          </div>
+
+          <!-- Interactive Signal Distribution Sliders -->
+          <div class="space-y-4 bg-panelLight/70 border border-hairline rounded-xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-mGold">Traffic Light Signal Weights (Normalized, $p_{DD} = 0$)</span>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="setCEWeights(1, 1, 1)" class="px-2.5 py-1 rounded-lg bg-obsidian border border-mGold/40 hover:border-mGold text-[11px] font-monoNum text-mGold transition">
+                  Classic (1/3, 1/3, 1/3)
+                </button>
+                <button onclick="setCEWeights(2, 1, 1)" class="px-2.5 py-1 rounded-lg bg-obsidian border border-mGreen/40 hover:border-mGreen text-[11px] font-monoNum text-mGreen transition">
+                  Max Symmetric (1/2, 1/4, 1/4)
+                </button>
+                <button onclick="setCEWeights(8, 1, 1)" class="px-2.5 py-1 rounded-lg bg-obsidian border border-mRed/40 hover:border-mRed text-[11px] font-monoNum text-mRed transition">
+                  Too Greedy (0.8, 0.1, 0.1)
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-mGreen font-medium">Signal (C, C)</span>
+                  <span id="val-pCC" class="font-monoNum text-ink">33.3%</span>
+                </div>
+                <input id="slider-wCC" type="range" min="0" max="10" step="0.1" value="3.33" class="manim-slider" style="--thumb-color: #83C167;" oninput="onCEWeightsChange()" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-mBlue font-medium">Signal (D, C)</span>
+                  <span id="val-pDC" class="font-monoNum text-ink">33.3%</span>
+                </div>
+                <input id="slider-wDC" type="range" min="0.1" max="10" step="0.1" value="3.33" class="manim-slider" style="--thumb-color: #58C4DD;" oninput="onCEWeightsChange()" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-mRed font-medium">Signal (C, D)</span>
+                  <span id="val-pCD" class="font-monoNum text-ink">33.3%</span>
+                </div>
+                <input id="slider-wCD" type="range" min="0.1" max="10" step="0.1" value="3.33" class="manim-slider" style="--thumb-color: #FC6255;" oninput="onCEWeightsChange()" />
+              </div>
+            </div>
+
+            <!-- Live Expected Payoff Readout -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-hairline text-xs">
+              <div class="bg-obsidian/70 rounded-lg p-2.5 border border-hairline">
+                <div class="text-slateMute">Your $E[u_1]$</div>
+                <div id="ce-eu1" class="font-monoNum text-base font-bold text-mBlue mt-0.5">5.00</div>
+              </div>
+              <div class="bg-obsidian/70 rounded-lg p-2.5 border border-hairline">
+                <div class="text-slateMute">Opp $E[u_2]$</div>
+                <div id="ce-eu2" class="font-monoNum text-base font-bold text-mRed mt-0.5">5.00</div>
+              </div>
+              <div class="bg-obsidian/70 rounded-lg p-2.5 border border-hairline">
+                <div class="text-slateMute">Mixed Nash</div>
+                <div class="font-monoNum text-base font-bold text-mPurple mt-0.5">4.67</div>
+              </div>
+              <div class="bg-obsidian/70 rounded-lg p-2.5 border border-hairline">
+                <div class="text-slateMute">Obedience Check</div>
+                <div id="ce-ic-summary" class="font-monoNum text-sm font-bold text-mGreen mt-1">All Obey</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Interactive Traffic Light & Bayes' Rule Obedience Checker -->
+      <div class="manim-card rounded-2xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-monoNum uppercase tracking-wider text-mBlue">Bayes' Rule Interactive Proof</span>
+            <h2 class="font-serifMath text-2xl font-bold text-ink mt-0.5">Why Selfish Players Obey the Secret Card</h2>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="dealCard('random')" class="px-4 py-2 rounded-xl bg-mGold text-obsidian font-semibold text-xs sm:text-sm hover:brightness-110 transition glow-gold">
+              Deal Random Card
+            </button>
+            <button onclick="dealCard('D')" class="px-3.5 py-2 rounded-xl bg-mRed/15 border border-mRed/40 text-mRed font-semibold text-xs sm:text-sm hover:bg-mRed/25 transition">
+              Force Receive D
+            </button>
+            <button onclick="dealCard('C')" class="px-3.5 py-2 rounded-xl bg-mBlue/15 border border-mBlue/40 text-mBlue font-semibold text-xs sm:text-sm hover:bg-mBlue/25 transition">
+              Force Receive C
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <!-- Left: Visual Traffic Light / Dealer -->
+          <div class="lg:col-span-4 manim-stage rounded-xl p-5 flex flex-col items-center justify-between text-center space-y-4">
+            <div class="text-xs font-monoNum uppercase tracking-wider text-slateMute">Correlating Device</div>
+
+            <!-- Traffic light housing -->
+            <div class="bg-obsidian border-2 border-hairline rounded-2xl px-6 py-4 flex items-center gap-5 shadow-2xl">
+              <div class="flex flex-col items-center gap-1.5">
+                <div id="bulb-CC" class="bulb w-11 h-11 rounded-full bg-mGreen shadow-[0_0_24px_#83C167] flex items-center justify-center font-monoNum text-xs font-bold text-obsidian">C,C</div>
+                <span class="text-[10px] font-monoNum text-slateMute" id="light-pCC">1/3</span>
+              </div>
+              <div class="flex flex-col items-center gap-1.5">
+                <div id="bulb-DC" class="bulb w-11 h-11 rounded-full bg-mGold shadow-[0_0_24px_#F4D03F] flex items-center justify-center font-monoNum text-xs font-bold text-obsidian">D,C</div>
+                <span class="text-[10px] font-monoNum text-slateMute" id="light-pDC">1/3</span>
+              </div>
+              <div class="flex flex-col items-center gap-1.5">
+                <div id="bulb-CD" class="bulb w-11 h-11 rounded-full bg-mRed shadow-[0_0_24px_#FC6255] flex items-center justify-center font-monoNum text-xs font-bold text-obsidian">C,D</div>
+                <span class="text-[10px] font-monoNum text-slateMute" id="light-pCD">1/3</span>
+              </div>
+            </div>
+
+            <!-- Secret Cards Dealt -->
+            <div class="grid grid-cols-2 gap-4 w-full pt-2">
+              <div class="rounded-xl bg-panelLight border-2 border-mBlue/60 p-3 glow-blue">
+                <div class="text-[11px] uppercase tracking-wider text-mBlue font-semibold">Your Secret Card</div>
+                <div id="yourCardDisplay" class="font-serifMath text-4xl font-bold text-ink mt-1">C</div>
+                <div class="text-[11px] text-slateMute mt-1">You see this</div>
+              </div>
+              <div class="rounded-xl bg-panelLight border border-dashed border-mRed/50 p-3">
+                <div class="text-[11px] uppercase tracking-wider text-mRed font-semibold">Opponent's Card</div>
+                <div id="oppCardDisplay" class="font-serifMath text-4xl font-bold text-slateMute mt-1">?</div>
+                <div class="text-[11px] text-slateMute mt-1">Hidden from you!</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Bayes' Rule Posterior & Expected Utility Comparison -->
+          <div class="lg:col-span-8 bg-panelLight/70 border border-hairline rounded-xl p-5 flex flex-col justify-between space-y-5">
+            <!-- Step A: Posterior via Bayes' Rule -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-ink uppercase tracking-wider">1. Posterior Belief via Bayes' Rule</h3>
+                <span id="bayesConditionLabel" class="font-monoNum text-xs text-mBlue">Given your card is C</span>
+              </div>
+
+              <div class="space-y-2.5">
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slateMute">$P(\text{Opp got } C \mid \text{Your Card})$</span>
+                    <span id="postOppC-val" class="font-monoNum font-semibold text-mGreen">50.0%</span>
+                  </div>
+                  <div class="w-full h-3 rounded-full bg-obsidian overflow-hidden border border-hairline">
+                    <div id="postOppC-bar" class="h-full bg-mGreen transition-all duration-500 rounded-full" style="width: 50%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slateMute">$P(\text{Opp got } D \mid \text{Your Card})$</span>
+                    <span id="postOppD-val" class="font-monoNum font-semibold text-mRed">50.0%</span>
+                  </div>
+                  <div class="w-full h-3 rounded-full bg-obsidian overflow-hidden border border-hairline">
+                    <div id="postOppD-bar" class="h-full bg-mRed transition-all duration-500 rounded-full" style="width: 50%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step B: Obey vs Deviate Expected Payoff -->
+            <div class="space-y-3 pt-3 border-t border-hairline">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-semibold text-ink uppercase tracking-wider">2. Compare Expected Payoffs (Assuming Opp Obeys)</h3>
+                <span id="obeyVerdictBadge" class="px-3 py-1 rounded-full text-xs font-monoNum font-bold bg-mGreen/15 border border-mGreen/40 text-mGreen">
+                  BEST MOVE: OBEY C
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div id="box-obey" class="rounded-xl bg-obsidian/80 border border-mGreen/50 p-3.5 space-y-2">
+                  <div class="flex justify-between items-center">
+                    <span id="label-obey" class="text-xs font-semibold text-mGreen">Obey Card (Play C)</span>
+                    <span id="val-obey" class="font-monoNum text-lg font-bold text-mGreen">4.00</span>
+                  </div>
+                  <div class="w-full h-2.5 bg-panelLight rounded-full overflow-hidden">
+                    <div id="bar-obey" class="h-full bg-mGreen transition-all duration-500" style="width: 57%"></div>
+                  </div>
+                  <div id="formula-obey" class="text-xs font-monoNum text-slateMute">0.50(6) + 0.50(2) = 4.00</div>
+                </div>
+
+                <div id="box-deviate" class="rounded-xl bg-obsidian/80 border border-hairline p-3.5 space-y-2">
+                  <div class="flex justify-between items-center">
+                    <span id="label-deviate" class="text-xs font-semibold text-slateMute">Deviate (Play D)</span>
+                    <span id="val-deviate" class="font-monoNum text-lg font-bold text-slateMute">3.50</span>
+                  </div>
+                  <div class="w-full h-2.5 bg-panelLight rounded-full overflow-hidden">
+                    <div id="bar-deviate" class="h-full bg-mRed transition-all duration-500" style="width: 50%"></div>
+                  </div>
+                  <div id="formula-deviate" class="text-xs font-monoNum text-slateMute">0.50(7) + 0.50(0) = 3.50</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Overall Expected Payoff Banner -->
+            <div class="p-3.5 rounded-xl bg-mGold/10 border border-mGold/30 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+              <div class="math-prose text-ink">
+                <strong class="text-mGold">Overall Expected Value:</strong>
+                <span id="overallEVFormula" class="font-monoNum text-xs sm:text-sm ml-1">
+                  (2/3)(4.00) + (1/3)(7.00) = 5.00
+                </span>
+              </div>
+              <span class="font-monoNum text-xs text-mGreen font-semibold">Beats Mixed Nash (4.67)!</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Key Theoretical Properties Callout -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="manim-card rounded-2xl p-5 border-l-4 border-l-mBlue space-y-2">
+          <h3 class="font-serifMath text-lg font-bold text-mBlue">Computational Efficiency</h3>
+          <p class="text-sm text-slateMute leading-relaxed">
+            Every incentive-compatibility (obedience) constraint is a <strong class="text-ink">linear inequality</strong> in the joint probabilities $p(a_1, a_2)$. Therefore, finding a Correlated Equilibrium—even one maximizing social welfare—reduces to a <strong class="text-ink">Linear Program</strong>, solvable in <strong class="text-mBlue">polynomial time</strong>.
+          </p>
+        </div>
+        <div class="manim-card rounded-2xl p-5 border-l-4 border-l-mGold space-y-2">
+          <h3 class="font-serifMath text-lg font-bold text-mGold">Guaranteed Existence &amp; Convexity</h3>
+          <p class="text-sm text-slateMute leading-relaxed">
+            Every Mixed Nash Equilibrium (and every <strong class="text-ink">convex combination</strong> of Nash Equilibria) is automatically a Correlated Equilibrium. Since every finite game has a Nash Equilibrium, a Correlated Equilibrium <strong class="text-mGold">always exists</strong>—and the set of all Correlated Equilibria forms a clean convex polytope.
+          </p>
+        </div>
+      </div>
+
+      <!-- Chapter Nav -->
+      <div class="flex justify-between pt-2">
+        <button onclick="switchChapter(0)" class="px-4 py-2.5 rounded-xl bg-panelLight border border-hairline hover:border-mBlue text-ink text-sm font-medium transition">
+          &larr; 0. Overview
+        </button>
+        <button onclick="switchChapter(2)" class="px-5 py-2.5 rounded-xl bg-panelLight border border-hairline hover:border-mBlue text-ink text-sm font-medium transition">
+          Next: 2. Coco Values <span class="text-mBlue">&rarr;</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 2: COCO VALUES (COOPERATIVE-COMPETITIVE VALUES)             -->
+    <!-- =================================================================== -->
+    <section id="chapter-2" class="chapter-view space-y-8">
+      <!-- Intro -->
+      <div class="manim-card rounded-2xl p-6 sm:p-8 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-monoNum uppercase tracking-widest text-mBlue">Chapter 2 &middot; Cooperative-Competitive Decomposition</span>
+            <h1 class="font-serifMath text-3xl sm:text-4xl font-bold text-ink mt-1">Coco Values</h1>
+          </div>
+          <span class="px-3.5 py-1.5 rounded-xl bg-mBlue/10 border border-mBlue/30 text-xs font-monoNum text-mBlue">
+            Unique &middot; Pareto Optimal &middot; Poly-Time
+          </span>
+        </div>
+        <p class="math-prose text-lg text-slateMute max-w-4xl">
+          Sometimes one player needs to help another unlock a bigger total pie, and the two players share the <strong class="text-ink">net gains</strong> via <span class="text-mGold font-semibold">side payments</span>. Before seeing the Coco formula, review the three classic decision criteria:
+        </p>
+
+        <!-- Three Classic Decision Criteria Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+          <div class="rounded-xl bg-panelLight border border-hairline p-4 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-serifMath font-bold text-mBlue">Maximin</span>
+              <span class="text-[11px] font-monoNum px-2 py-0.5 rounded bg-mBlue/15 text-mBlue">Pessimistic</span>
+            </div>
+            <div class="text-sm text-ink font-monoNum">$\max_a \min_b U(a, b)$</div>
+            <p class="text-xs text-slateMute">Assume the worst case for every action you pick, and maximize your guaranteed floor.</p>
+          </div>
+          <div class="rounded-xl bg-panelLight border border-hairline p-4 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-serifMath font-bold text-mGreen">Maximax</span>
+              <span class="text-[11px] font-monoNum px-2 py-0.5 rounded bg-mGreen/15 text-mGreen">Optimistic</span>
+            </div>
+            <div class="text-sm text-ink font-monoNum">$\max_a \max_b U(a, b)$</div>
+            <p class="text-xs text-slateMute">Aim for the highest possible payoff anywhere in the matrix—used when players cooperate fully.</p>
+          </div>
+          <div class="rounded-xl bg-panelLight border border-hairline p-4 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-serifMath font-bold text-mPurple">Minimax</span>
+              <span class="text-[11px] font-monoNum px-2 py-0.5 rounded bg-mPurple/15 text-mPurple">Zero-Sum / Defensive</span>
+            </div>
+            <div class="text-sm text-ink font-monoNum">$\min_b \max_a U(a, b)$</div>
+            <p class="text-xs text-slateMute">In a 2-player zero-sum game, equals Maximin and measures exact bargaining leverage via Linear Programming.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- The Master Coco Formula Banner -->
+      <div class="manim-card rounded-2xl p-6 text-center space-y-3 border-mBlue/35">
+        <div class="text-xs font-monoNum uppercase tracking-widest text-slateMute">The Coco Decomposition Theorem</div>
+        <div class="text-lg sm:text-2xl py-2 overflow-x-auto">
+          $$\text{Coco}(U, \bar{U}) \;=\; \color{#83C167}{\text{maxmax}\!\left(\frac{U + \bar{U}}{2}\right)} \;+\; \color{#9A72AC}{\text{minimax}\!\left(\frac{U - \bar{U}}{2}\right)}$$
+        </div>
+        <div class="flex flex-wrap justify-center gap-6 text-xs sm:text-sm">
+          <span class="text-mGreen font-medium">&bull; Cooperative Piece: Half the largest possible total pie</span>
+          <span class="text-mPurple font-medium">&bull; Competitive Piece: Zero-sum bargaining leverage</span>
+        </div>
+      </div>
+
+      <!-- Interactive Step-by-Step Decomposition Stage -->
+      <div class="manim-card rounded-2xl p-6 sm:p-8 space-y-6">
+        <!-- Controls Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <!-- Preset Switcher -->
+          <div class="flex items-center gap-2 bg-obsidian p-1.5 rounded-xl border border-hairline">
+            <button id="cocoPreset-boost" onclick="setCocoPreset('boost')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-mBlue text-obsidian">
+              Boost vs. Climb
+            </button>
+            <button id="cocoPreset-chicken" onclick="setCocoPreset('chicken')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slateMute hover:text-ink">
+              General Tso Chicken
+            </button>
+          </div>
+
+          <!-- Stepper Buttons -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="setCocoStep(1)" id="cocoStepBtn-1" class="px-3 py-1.5 rounded-lg text-xs font-monoNum border transition">1. Original</button>
+            <button onclick="setCocoStep(2)" id="cocoStepBtn-2" class="px-3 py-1.5 rounded-lg text-xs font-monoNum border transition">2. Cooperative</button>
+            <button onclick="setCocoStep(3)" id="cocoStepBtn-3" class="px-3 py-1.5 rounded-lg text-xs font-monoNum border transition">3. Competitive</button>
+            <button onclick="setCocoStep(4)" id="cocoStepBtn-4" class="px-3 py-1.5 rounded-lg text-xs font-monoNum border transition">4. Side Payment</button>
+            <button onclick="animateCocoSequence()" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-mGold text-obsidian hover:brightness-110 transition glow-gold">
+              &#9654; Animate Split
+            </button>
+          </div>
+        </div>
+
+        <!-- Animated Matrix Decomposition Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
+          <!-- Panel A: Original Game (U, U-bar) -->
+          <div id="cocoCard-orig" class="rounded-xl bg-panelLight/80 border border-hairline p-4 flex flex-col justify-between transition duration-300">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-monoNum uppercase tracking-wider text-mBlue">Step 1: Original Game</span>
+                <span class="text-xs font-monoNum text-slateMute">$(U, \bar{U})$</span>
+              </div>
+              <div id="cocoMatrixOrig" class="grid grid-cols-3 gap-1.5 text-center text-xs"></div>
+            </div>
+            <div id="cocoOrigNote" class="mt-4 pt-3 border-t border-hairline text-xs text-slateMute leading-relaxed"></div>
+          </div>
+
+          <!-- Panel B: Cooperative Matrix (U + U-bar)/2 -->
+          <div id="cocoCard-coop" class="rounded-xl bg-panelLight/80 border border-hairline p-4 flex flex-col justify-between transition duration-300">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-monoNum uppercase tracking-wider text-mGreen">Step 2: Cooperative</span>
+                <span class="text-xs font-monoNum text-mGreen">$(U + \bar{U}) / 2$</span>
+              </div>
+              <div id="cocoMatrixCoop" class="grid grid-cols-3 gap-1.5 text-center text-xs"></div>
+            </div>
+            <div id="cocoCoopNote" class="mt-4 pt-3 border-t border-hairline text-xs text-slateMute leading-relaxed"></div>
+          </div>
+
+          <!-- Panel C: Competitive Matrix (U - U-bar)/2 -->
+          <div id="cocoCard-comp" class="rounded-xl bg-panelLight/80 border border-hairline p-4 flex flex-col justify-between transition duration-300">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-monoNum uppercase tracking-wider text-mPurple">Step 3: Zero-Sum Leverage</span>
+                <span class="text-xs font-monoNum text-mPurple">$(U - \bar{U}) / 2$</span>
+              </div>
+              <div id="cocoMatrixComp" class="grid grid-cols-3 gap-1.5 text-center text-xs"></div>
+            </div>
+            <div id="cocoCompNote" class="mt-4 pt-3 border-t border-hairline text-xs text-slateMute leading-relaxed"></div>
+          </div>
+        </div>
+
+        <!-- Step 4: Animated Side Payment & Enforcement Canvas -->
+        <div id="cocoCard-final" class="manim-stage rounded-2xl p-5 transition duration-300">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-7">
+              <div class="relative w-full h-56 sm:h-60">
+                <canvas id="cocoTransferCanvas" class="w-full h-full block rounded-xl"></canvas>
+              </div>
+            </div>
+            <div class="lg:col-span-5 space-y-3">
+              <div class="text-xs font-monoNum uppercase tracking-wider text-mGold">Step 4: Recombine &amp; Side Payment</div>
+              <div id="cocoFinalEquation" class="font-monoNum text-sm bg-obsidian/80 border border-hairline rounded-xl p-3.5 space-y-1.5"></div>
+              <div id="cocoFinalInsight" class="text-sm math-prose text-slateMute leading-relaxed"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Strengths & Limitations Comparison -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="manim-card rounded-2xl p-6 border-t-2 border-t-mGreen space-y-3">
+          <h3 class="font-serifMath text-xl font-bold text-mGreen">Strengths of Coco Values</h3>
+          <ul class="space-y-2.5 text-sm text-slateMute">
+            <li class="flex gap-2.5"><span class="text-mGreen font-bold">&#10003;</span><span><strong class="text-ink">Unique &amp; Pareto Optimal:</strong> Always selects an outcome that maximizes total joint utility with a single well-defined value per player.</span></li>
+            <li class="flex gap-2.5"><span class="text-mGreen font-bold">&#10003;</span><span><strong class="text-ink">Polynomial Time:</strong> Computing $\text{maxmax}$ is a simple scan, and $\text{minimax}$ of a 2-player zero-sum game solves efficiently via Linear Programming.</span></li>
+            <li class="flex gap-2.5"><span class="text-mGreen font-bold">&#10003;</span><span><strong class="text-ink">Extends to Stochastic Games:</strong> Generalizes to multi-step RL via <span class="text-mBlue font-monoNum">Coco-Q</span> (though note: the Coco operator is not a non-expansion, so convergence guarantees differ from standard Q-learning).</span></li>
+          </ul>
+        </div>
+        <div class="manim-card rounded-2xl p-6 border-t-2 border-t-mRed space-y-3">
+          <h3 class="font-serifMath text-xl font-bold text-mRed">Limitations of Coco Values</h3>
+          <ul class="space-y-2.5 text-sm text-slateMute">
+            <li class="flex gap-2.5"><span class="text-mRed font-bold">&#10007;</span><span><strong class="text-ink">Not Necessarily a Nash Equilibrium:</strong> As General Tso Chicken proves (Coco = $(6,6)$), players may still be tempted to cheat (deviate to Dare for $7$).</span></li>
+            <li class="flex gap-2.5"><span class="text-mRed font-bold">&#10007;</span><span><strong class="text-ink">Requires Binding Enforcement:</strong> Needs contracts, enforceable side payments, or "police officers" to prevent defection.</span></li>
+            <li class="flex gap-2.5"><span class="text-mRed font-bold">&#10007;</span><span><strong class="text-ink">2-Player Limit:</strong> Splitting into $U+\bar{U}$ and $U-\bar{U}$ does not generalize cleanly to 3 or more players (coalitions complicate leverage).</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Chapter Nav -->
+      <div class="flex justify-between pt-2">
+        <button onclick="switchChapter(1)" class="px-4 py-2.5 rounded-xl bg-panelLight border border-hairline hover:border-mBlue text-ink text-sm font-medium transition">
+          &larr; 1. Correlated Eq.
+        </button>
+        <button onclick="switchChapter(3)" class="px-5 py-2.5 rounded-xl bg-panelLight border border-hairline hover:border-mBlue text-ink text-sm font-medium transition">
+          Next: 3. Peer Teaching <span class="text-mBlue">&rarr;</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 3: MECHANISM DESIGN — PEER TEACHING                         -->
+    <!-- =================================================================== -->
+    <section id="chapter-3" class="chapter-view space-y-8">
+      <!-- Intro -->
+      <div class="manim-card rounded-2xl p-6 sm:p-8 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-monoNum uppercase tracking-widest text-mGreen">Chapter 3 &middot; Mechanism Design (Reverse Game Theory)</span>
+            <h1 class="font-serifMath text-3xl sm:text-4xl font-bold text-ink mt-1">Peer Teaching &amp; The Mastery Frontier</h1>
+          </div>
+          <span class="px-3.5 py-1.5 rounded-xl bg-mGreen/10 border border-mGreen/30 text-xs font-monoNum text-mGreen">
+            Design Rules &rarr; Shape Incentives
+          </span>
+        </div>
+        <p class="math-prose text-lg text-slateMute max-w-4xl">
+          Instead of taking a game as fixed and predicting how agents play, <strong class="text-ink">Mechanism Design</strong> flips the problem around: you engineer the reward rules so that <span class="text-mGold font-semibold">selfish agents</span> automatically drive the system toward your desired outcome—here, genuinely teaching a learner!
+        </p>
+      </div>
+
+      <!-- Main Interactive Simulator Card -->
+      <div class="manim-card rounded-2xl p-6 sm:p-8 space-y-6">
+        <!-- Control Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <!-- Mechanism Toggle -->
+          <div class="flex flex-wrap items-center gap-2 bg-obsidian p-1.5 rounded-xl border border-hairline">
+            <button id="teachMech-naive" onclick="setTeachMechanism('naive')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-mRed text-obsidian">
+              1. Naive (+1 if Correct)
+            </button>
+            <button id="teachMech-surprise" onclick="setTeachMechanism('surprise')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slateMute hover:text-ink">
+              2. Surprise / Frontier Mechanism
+            </button>
+          </div>
+
+          <!-- Simulation Actions -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="autoTeacherBtn" onclick="toggleAutoTeacher()" class="px-4 py-2 rounded-xl bg-mBlue text-obsidian font-semibold text-xs sm:text-sm hover:brightness-110 transition glow-blue">
+              &#9654; Run Auto-Teacher
+            </button>
+            <button onclick="resetLearner()" class="px-3.5 py-2 rounded-xl bg-panelLight border border-hairline hover:border-mGold text-ink text-xs sm:text-sm font-medium transition">
+              Reset Learner
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Canvas Stage -->
+        <div class="manim-stage rounded-2xl p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-2 text-xs">
+            <span class="font-monoNum text-slateMute">Click anywhere on the plot to ask a question at that difficulty!</span>
+            <div class="flex items-center gap-4 font-monoNum">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-mBlue inline-block"></span> $P(\text{Correct}\mid d)$</span>
+              <span class="flex items-center gap-1.5"><span id="legendRewardColor" class="w-3 h-0.5 bg-mRed inline-block"></span> Teacher $E[\text{Reward}]$</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-mGold inline-block"></span> Mastery Frontier</span>
+            </div>
+          </div>
+          <div class="relative w-full h-80 sm:h-96 cursor-crosshair">
+            <canvas id="peerTeachingCanvas" class="w-full h-full block rounded-xl"></canvas>
+          </div>
+        </div>
+
+        <!-- Live Metrics & Feedback Row -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="rounded-xl bg-panelLight border border-hairline p-4">
+            <div class="text-xs text-slateMute uppercase tracking-wider">Learner Mastery</div>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span id="metric-mastery" class="font-monoNum text-2xl font-bold text-mGold">3.00</span>
+              <span class="text-xs font-monoNum text-slateMute">/ 10.0</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-obsidian mt-2 overflow-hidden">
+              <div id="bar-mastery" class="h-full bg-mGold transition-all duration-300" style="width: 30%"></div>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-panelLight border border-hairline p-4">
+            <div class="text-xs text-slateMute uppercase tracking-wider">Teacher Score</div>
+            <div id="metric-tscore" class="font-monoNum text-2xl font-bold text-mGreen mt-1">0</div>
+            <div id="metric-qcount" class="text-xs font-monoNum text-slateMute mt-1">0 questions asked</div>
+          </div>
+
+          <div class="rounded-xl bg-panelLight border border-hairline p-4 col-span-2">
+            <div class="text-xs text-slateMute uppercase tracking-wider">Last Question Outcome</div>
+            <div id="metric-feedback" class="text-sm text-ink mt-1.5 font-medium">
+              Click on the graph or press <span class="text-mBlue">Run Auto-Teacher</span> to begin probing the learner.
+            </div>
+          </div>
+        </div>
+
+        <!-- Side-by-Side Mechanism Math Breakdown -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+          <div id="mechExplain-naive" class="rounded-xl p-5 bg-panelLight/80 border border-mRed/40 space-y-2 transition">
+            <div class="flex items-center justify-between">
+              <h3 class="font-serifMath text-lg font-bold text-mRed">Why Naive Fails</h3>
+              <span class="font-monoNum text-xs text-mRed">$E[R(d)] = p(d)$</span>
+            </div>
+            <p class="text-sm text-slateMute leading-relaxed">
+              Giving $+1$ whenever the student answers correctly makes expected reward peak at <strong class="text-ink">difficulty $d = 0$</strong>. A rational teacher spams trivial questions ("What is $1+1$?"), collecting effortless points while the learner's mastery bar stays <strong class="text-mRed">completely frozen</strong>.
+            </p>
+          </div>
+
+          <div id="mechExplain-surprise" class="rounded-xl p-5 bg-panelLight/80 border border-hairline space-y-2 transition">
+            <div class="flex items-center justify-between">
+              <h3 class="font-serifMath text-lg font-bold text-mGreen">Why Surprise Works</h3>
+              <span class="font-monoNum text-xs text-mGreen">$E[R(d)] = \min(p(d), 1-p(d))$</span>
+            </div>
+            <p class="text-sm text-slateMute leading-relaxed">
+              Rewarding $+1$ when the student gets an <strong class="text-ink">expected-wrong question right</strong> ($d \ge m$) or an <strong class="text-ink">expected-right question wrong</strong> ($d &lt; m$) creates a sharp reward peak right at the <strong class="text-mGold">uncertainty frontier $d = m$</strong>—pushing the teacher to target the learner's sweet spot and shift mastery to the right!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chapter Nav -->
+      <div class="flex justify-between pt-2">
+        <button onclick="switchChapter(2)" class="px-4 py-2.5 rounded-xl bg-panelLight border border-hairline hover:border-mBlue text-ink text-sm font-medium transition">
+          &larr; 2. Coco Values
+        </button>
+        <button onclick="switchChapter(4)" class="px-5 py-2.5 rounded-xl bg-panelLight border border-hairline hover:border-mBlue text-ink text-sm font-medium transition">
+          Next: 4. King Solomon's Dilemma <span class="text-mBlue">&rarr;</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 4: MECHANISM DESIGN — KING SOLOMON'S DILEMMA                -->
+    <!-- =================================================================== -->
+    <section id="chapter-4" class="chapter-view space-y-8">
+      <!-- Intro -->
+      <div class="manim-card rounded-2xl p-6 sm:p-8 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-monoNum uppercase tracking-widest text-mPurple">Chapter 4 &middot; Subgame Perfect Mechanism Design</span>
+            <h1 class="font-serifMath text-3xl sm:text-4xl font-bold text-ink mt-1">King Solomon's Dilemma</h1>
+          </div>
+          <span class="px-3.5 py-1.5 rounded-xl bg-mPurple/15 border border-mPurple/35 text-xs font-monoNum text-mPurple">
+            Backward Induction &middot; $V_{\text{real}} &gt; V_{\text{fake}}$
+          </span>
+        </div>
+        <p class="math-prose text-lg text-slateMute max-w-4xl">
+          Two women (<span class="text-mBlue font-semibold">$A$</span> and <span class="text-mRed font-semibold">$B$</span>) both claim the same baby. Solomon does not know who is telling the truth—only that the <span class="text-mGreen font-semibold">real mother</span> values the baby more than the <span class="text-mRed font-semibold">fake mother</span> ($V_{\text{real}} &gt; V_{\text{fake}}$). Rather than threatening to cut the baby in half, Solomon designs a 3-step sequential game with a small fine $F &gt; 0$ so that the fake mother <strong class="text-ink">always backs down early</strong>—and Step 3 is never even reached.
+        </p>
+      </div>
+
+      <!-- Interactive Controls & Parameters -->
+      <div class="manim-card rounded-2xl p-6 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <!-- Case Switcher -->
+          <div class="flex flex-wrap items-center gap-2 bg-obsidian p-1.5 rounded-xl border border-hairline">
+            <button id="solCase-1" onclick="setSolomonCase(1)" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-mGreen text-obsidian">
+              Case 1: A is Real, B is Fake
+            </button>
+            <button id="solCase-2" onclick="setSolomonCase(2)" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slateMute hover:text-ink">
+              Case 2: A is Fake, B is Real
+            </button>
+          </div>
+
+          <!-- Backward Induction Animation Controls -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="setSolomonStep(0)" id="solStepBtn-0" class="px-3 py-1.5 rounded-lg text-xs font-monoNum border transition">Full Tree</button>
+            <button onclick="setSolomonStep(3)" id="solStepBtn-3" class="px-3 py-1.5 rounded-lg text-xs font-monoNum border transition">Step 3</button>
+            <button onclick="setSolomonStep(2)" id="solStepBtn-2" class="px-3 py-1.5 rounded-lg text-xs font-monoNum border transition">Step 2</button>
+            <button onclick="setSolomonStep(1)" id="solStepBtn-1" class="px-3 py-1.5 rounded-lg text-xs font-monoNum border transition">Step 1</button>
+            <button onclick="animateBackwardInduction()" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-mGold text-obsidian hover:brightness-110 transition glow-gold">
+              &#9654; Animate Backward Induction
+            </button>
+          </div>
+        </div>
+
+        <!-- Sliders for V_real, V_fake, F -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 bg-panelLight/70 border border-hairline rounded-xl p-4">
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-mGreen font-semibold">Real Mom Value ($V_{\text{real}}$)</span>
+              <span id="solVal-real" class="font-monoNum text-ink font-bold">100</span>
+            </div>
+            <input id="solSlider-real" type="range" min="60" max="150" step="5" value="100" class="manim-slider" style="--thumb-color: #83C167;" oninput="onSolomonParamsChange()" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-mRed font-semibold">Fake Mom Value ($V_{\text{fake}}$)</span>
+              <span id="solVal-fake" class="font-monoNum text-ink font-bold">40</span>
+            </div>
+            <input id="solSlider-fake" type="range" min="10" max="85" step="5" value="40" class="manim-slider" style="--thumb-color: #FC6255;" oninput="onSolomonParamsChange()" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-mGold font-semibold">Dispute Fine ($F$)</span>
+              <span id="solVal-fine" class="font-monoNum text-ink font-bold">10</span>
+            </div>
+            <input id="solSlider-fine" type="range" min="0" max="35" step="1" value="10" class="manim-slider" style="--thumb-color: #F4D03F;" oninput="onSolomonParamsChange()" />
+          </div>
+        </div>
+
+        <!-- Warning when F = 0 -->
+        <div id="solFineWarning" class="hidden p-3.5 rounded-xl bg-mGold/15 border border-mGold/50 text-mGold text-xs sm:text-sm flex items-center gap-3">
+          <span class="font-monoNum font-bold text-base">!</span>
+          <span><strong>Warning ($F = 0$):</strong> Without a strictly positive fine ($F &gt; 0$), the fake mother faces zero penalty ($-F = 0$) for bluffing! Drag $F &gt; 0$ to restore strict deterrence.</span>
+        </div>
+
+        <!-- SVG Game Tree + Step-by-Step Backward Induction Trace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Interactive SVG Game Tree -->
+          <div class="lg:col-span-7 manim-stage rounded-2xl p-3">
+            <div class="flex items-center justify-between px-2 pb-1 text-xs">
+              <span class="font-monoNum text-slateMute">Payoff Tuple: (<span class="text-mBlue font-semibold">A</span>, <span class="text-mRed font-semibold">B</span>)</span>
+              <span id="solPriceTag" class="font-monoNum text-mPurple">Optimal Auction Price $v = 70$</span>
+            </div>
+            <div class="w-full overflow-x-auto">
+              <svg id="solomonSvg" viewBox="0 0 680 430" class="w-full h-auto min-w-[520px] select-none">
+                <defs>
+                  <filter id="glowGreen" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="4" result="blur" />
+                    <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                  </filter>
+                  <filter id="glowGold" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="3.5" result="blur" />
+                    <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                  </filter>
+                </defs>
+
+                <!-- Step Background Bands -->
+                <rect x="12" y="18" width="656" height="82" rx="10" fill="#141a2b" fill-opacity="0.45" />
+                <text x="24" y="38" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">STEP 1: ASK A</text>
+
+                <rect x="12" y="116" width="656" height="92" rx="10" fill="#141a2b" fill-opacity="0.45" />
+                <text x="24" y="136" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">STEP 2: ASK B</text>
+
+                <rect x="12" y="224" width="656" height="192" rx="10" fill="#141a2b" fill-opacity="0.45" />
+                <text x="24" y="244" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">STEP 3: AUCTION (A pays F, B picks v &gt; F)</text>
+
+                <!-- EDGES -->
+                <!-- Edge 1: A -> No (B gets baby) -->
+                <line id="edge-A-No" x1="250" y1="62" x2="120" y2="155" stroke="#475569" stroke-width="3" class="tree-edge" />
+                <!-- Edge 2: A -> Yes (Ask B) -->
+                <line id="edge-A-Yes" x1="250" y1="62" x2="390" y2="155" stroke="#475569" stroke-width="3" class="tree-edge" />
+
+                <!-- Edge 3: B -> No (A gets baby) -->
+                <line id="edge-B-No" x1="390" y1="155" x2="255" y2="258" stroke="#475569" stroke-width="3" class="tree-edge" />
+                <!-- Edge 4: B -> Yes (Auction Node B sets v) -->
+                <line id="edge-B-Yes" x1="390" y1="155" x2="505" y2="258" stroke="#475569" stroke-width="3" class="tree-edge" />
+
+                <!-- Edge 5: Auction -> A pays v -->
+                <line id="edge-S3-Pay" x1="505" y1="258" x2="375" y2="368" stroke="#475569" stroke-width="3" class="tree-edge" />
+                <!-- Edge 6: Auction -> A declines (B pays v) -->
+                <line id="edge-S3-Decline" x1="505" y1="258" x2="600" y2="368" stroke="#475569" stroke-width="3" class="tree-edge" />
+
+                <!-- Edge Labels -->
+                <rect x="136" y="88" width="54" height="22" rx="6" fill="#0c0f17" stroke="#232c42" />
+                <text x="163" y="103" text-anchor="middle" fill="#ECEFF4" font-family="Inter, sans-serif" font-size="11" font-weight="600">"No"</text>
+
+                <rect x="302" y="88" width="58" height="22" rx="6" fill="#0c0f17" stroke="#232c42" />
+                <text x="331" y="103" text-anchor="middle" fill="#ECEFF4" font-family="Inter, sans-serif" font-size="11" font-weight="600">"Yes"</text>
+
+                <rect x="288" y="186" width="54" height="22" rx="6" fill="#0c0f17" stroke="#232c42" />
+                <text x="315" y="201" text-anchor="middle" fill="#ECEFF4" font-family="Inter, sans-serif" font-size="11" font-weight="600">"No"</text>
+
+                <rect x="434" y="186" width="58" height="22" rx="6" fill="#0c0f17" stroke="#232c42" />
+                <text x="463" y="201" text-anchor="middle" fill="#ECEFF4" font-family="Inter, sans-serif" font-size="11" font-weight="600">"Yes"</text>
+
+                <rect x="372" y="295" width="96" height="22" rx="6" fill="#0c0f17" stroke="#232c42" />
+                <text id="lbl-edge-pay" x="420" y="310" text-anchor="middle" fill="#58C4DD" font-family="Inter, sans-serif" font-size="10.5" font-weight="600">A pays v</text>
+
+                <rect x="526" y="295" width="106" height="22" rx="6" fill="#0c0f17" stroke="#232c42" />
+                <text id="lbl-edge-dec" x="579" y="310" text-anchor="middle" fill="#FC6255" font-family="Inter, sans-serif" font-size="10.5" font-weight="600">Let B pay v</text>
+
+                <!-- DECISION NODES -->
+                <!-- Node A (Step 1) -->
+                <g id="node-A" class="tree-node">
+                  <circle cx="250" cy="62" r="24" fill="#111623" stroke="#58C4DD" stroke-width="3" />
+                  <text x="250" y="59" text-anchor="middle" fill="#58C4DD" font-family="STIX Two Text, serif" font-size="16" font-weight="700">A</text>
+                  <text id="tag-node-A" x="250" y="74" text-anchor="middle" fill="#83C167" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600">REAL</text>
+                </g>
+
+                <!-- Node B (Step 2) -->
+                <g id="node-B" class="tree-node">
+                  <circle cx="390" cy="155" r="24" fill="#111623" stroke="#FC6255" stroke-width="3" />
+                  <text x="390" y="152" text-anchor="middle" fill="#FC6255" font-family="STIX Two Text, serif" font-size="16" font-weight="700">B</text>
+                  <text id="tag-node-B" x="390" y="167" text-anchor="middle" fill="#FC6255" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600">FAKE</text>
+                </g>
+
+                <!-- Node Step 3 (B announces v, A decides) -->
+                <g id="node-S3" class="tree-node">
+                  <rect x="442" y="236" width="126" height="44" rx="12" fill="#111623" stroke="#9A72AC" stroke-width="2.5" />
+                  <text x="505" y="254" text-anchor="middle" fill="#ECEFF4" font-family="Inter, sans-serif" font-size="11" font-weight="600">B sets v, A decides</text>
+                  <text id="tag-node-S3-v" x="505" y="270" text-anchor="middle" fill="#F4D03F" font-family="JetBrains Mono, monospace" font-size="10.5">v = 70</text>
+                </g>
+
+                <!-- TERMINAL OUTCOME LEAVES -->
+                <!-- Leaf 1: A says No -> B gets baby -->
+                <g id="leaf-A-No" class="tree-node">
+                  <rect x="44" y="138" width="152" height="52" rx="10" fill="#111623" stroke="#232c42" stroke-width="2" />
+                  <text x="120" y="157" text-anchor="middle" fill="#94A3B8" font-family="Inter, sans-serif" font-size="11" font-weight="600">B gets baby</text>
+                  <text id="pay-A-No" x="120" y="177" text-anchor="middle" fill="#ECEFF4" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">(0, 40)</text>
+                </g>
+
+                <!-- Leaf 2: B says No -> A gets baby -->
+                <g id="leaf-B-No" class="tree-node">
+                  <rect x="176" y="242" width="158" height="52" rx="10" fill="#111623" stroke="#232c42" stroke-width="2" />
+                  <text x="255" y="261" text-anchor="middle" fill="#94A3B8" font-family="Inter, sans-serif" font-size="11" font-weight="600">A gets baby</text>
+                  <text id="pay-B-No" x="255" y="281" text-anchor="middle" fill="#ECEFF4" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">(100, 0)</text>
+                </g>
+
+                <!-- Leaf 3: A pays v (A gets baby, B pays F) -->
+                <g id="leaf-S3-Pay" class="tree-node">
+                  <rect x="284" y="346" width="182" height="56" rx="10" fill="#111623" stroke="#232c42" stroke-width="2" />
+                  <text x="375" y="365" text-anchor="middle" fill="#94A3B8" font-family="Inter, sans-serif" font-size="10.5" font-weight="600">A pays v+F, B pays F</text>
+                  <text id="pay-S3-Pay" x="375" y="387" text-anchor="middle" fill="#ECEFF4" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">(20, -10)</text>
+                </g>
+
+                <!-- Leaf 4: A declines (A pays F, B pays v) -->
+                <g id="leaf-S3-Decline" class="tree-node">
+                  <rect x="484" y="346" width="182" height="56" rx="10" fill="#111623" stroke="#232c42" stroke-width="2" />
+                  <text x="575" y="365" text-anchor="middle" fill="#94A3B8" font-family="Inter, sans-serif" font-size="10.5" font-weight="600">A pays F, B pays v</text>
+                  <text id="pay-S3-Decline" x="575" y="387" text-anchor="middle" fill="#ECEFF4" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">(-10, -30)</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Backward Induction Narrative Proof Cards -->
+          <div class="lg:col-span-5 space-y-3.5">
+            <div id="solTrace-3" class="rounded-xl p-4 bg-panelLight/80 border border-hairline transition duration-300 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-monoNum font-bold uppercase text-mPurple">Backward Step 3 (Auction)</span>
+                <span id="solBadge-3" class="text-[11px] font-monoNum px-2 py-0.5 rounded bg-mPurple/15 text-mPurple">Threat</span>
+              </div>
+              <p id="solText-3" class="text-sm text-slateMute leading-relaxed"></p>
+            </div>
+
+            <div id="solTrace-2" class="rounded-xl p-4 bg-panelLight/80 border border-hairline transition duration-300 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-monoNum font-bold uppercase text-mRed">Backward Step 2 (Ask B)</span>
+                <span id="solBadge-2" class="text-[11px] font-monoNum px-2 py-0.5 rounded bg-mRed/15 text-mRed">Decision</span>
+              </div>
+              <p id="solText-2" class="text-sm text-slateMute leading-relaxed"></p>
+            </div>
+
+            <div id="solTrace-1" class="rounded-xl p-4 bg-panelLight/80 border border-hairline transition duration-300 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-monoNum font-bold uppercase text-mBlue">Backward Step 1 (Ask A)</span>
+                <span id="solBadge-1" class="text-[11px] font-monoNum px-2 py-0.5 rounded bg-mBlue/15 text-mBlue">Outcome</span>
+              </div>
+              <p id="solText-1" class="text-sm text-slateMute leading-relaxed"></p>
+            </div>
+
+            <!-- Final Punchline Banner -->
+            <div id="solPunchline" class="rounded-xl p-4 bg-mGreen/10 border border-mGreen/40 text-sm text-ink leading-relaxed">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chapter Nav -->
+      <div class="flex justify-between pt-2">
+        <button onclick="switchChapter(3)" class="px-4 py-2.5 rounded-xl bg-panelLight border border-hairline hover:border-mBlue text-ink text-sm font-medium transition">
+          &larr; 3. Peer Teaching
+        </button>
+        <button onclick="switchChapter(0)" class="px-5 py-2.5 rounded-xl bg-mBlue/15 border border-mBlue/40 hover:bg-mBlue/25 text-mBlue text-sm font-semibold transition">
+          Back to Overview &#8634;
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Subtle Footer -->
+  <footer class="border-t border-hairline bg-obsidian/80 py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slateMute">
+      <span>Week 11 Multi-Agent RL &amp; Game Theory &middot; Interactive Visual Explainer</span>
+      <span class="font-monoNum">Correlated Equilibrium &bull; Coco Values &bull; Mechanism Design</span>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT ENGINE ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------------------------------------------------------
+         UTILITY: High-DPI Canvas Resizer & Safe KaTeX Renderer
+      --------------------------------------------------------------- */
+      function setupCanvas(canvas) {
+        if (!canvas) return null;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return null;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.round(rect.width * dpr);
+        const h = Math.round(rect.height * dpr);
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, width: rect.width, height: rect.height };
+      }
+
+      function renderMath(el) {
+        try {
+          if (typeof renderMathInElement === 'function') {
+            renderMathInElement(el || document.body, {
+              delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '$', right: '$', display: false }
+              ],
+              throwOnError: false
+            });
+          }
+        } catch (err) {
+          // Graceful fallback if KaTeX CDN is offline
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         GLOBAL CHAPTER NAVIGATION
+      --------------------------------------------------------------- */
+      let currentChapter = 0;
+
+      window.switchChapter = function (index) {
+        currentChapter = index;
+        document.querySelectorAll('.chapter-view').forEach((sec, idx) => {
+          sec.classList.toggle('active', idx === index);
+        });
+
+        document.querySelectorAll('.nav-tab').forEach((tab) => {
+          const t = parseInt(tab.getAttribute('data-tab'), 10);
+          if (t === index) {
+            tab.className = 'nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition border bg-mBlue/15 border-mBlue/50 text-mBlue';
+          } else {
+            tab.className = 'nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition border border-transparent text-slateMute hover:text-ink hover:bg-panelLight';
+          }
+        });
+
+        const badge = document.getElementById('mobileChapterBadge');
+        if (badge) badge.textContent = index + ' / 4';
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        // Trigger resize/redraw on newly visible canvases
+        requestAnimationFrame(() => {
+          if (index === 1) drawCEGeometry();
+          if (index === 2) drawCocoTransfer();
+          if (index === 3) drawPeerTeaching();
+        });
+      };
+
+      /* ---------------------------------------------------------------
+         CHAPTER 0: OVERVIEW ANIMATED PAYOFF LANDSCAPE CANVAS
+      --------------------------------------------------------------- */
+      let overviewEscaped = false;
+      let overviewBlend = 0; // 0 = Nash trap, 1 = Escaped to Pareto Frontier
+      let overviewTime = 0;
+
+      window.toggleOverviewMode = function () {
+        overviewEscaped = !overviewEscaped;
+        document.getElementById('overviewModeLabel').textContent = overviewEscaped ? 'Show Nash Trap' : 'Escape the Trap';
+        document.getElementById('overviewStageCaption').textContent = overviewEscaped
+          ? 'Correlated & Cooperative Frontier'
+          : 'Independent Nash Trap';
+        document.getElementById('overviewStageCaption').className = overviewEscaped
+          ? 'font-monoNum text-mGreen'
+          : 'font-monoNum text-mPurple';
+      };
+
+      function drawOverviewCanvas(dt) {
+        const canvas = document.getElementById('overviewCanvas');
+        const info = setupCanvas(canvas);
+        if (!info) return;
+        const { ctx, width: W, height: H } = info;
+
+        overviewTime += dt;
+        const target = overviewEscaped ? 1 : 0;
+        overviewBlend += (target - overviewBlend) * Math.min(1, dt * 4.5);
+
+        ctx.clearRect(0, 0, W, H);
+
+        // Coordinate mapping: u1, u2 in [0, 8]
+        const padL = 44, padR = 24, padT = 24, padB = 38;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const sx = (u1) => padL + (u1 / 8) * plotW;
+        const sy = (u2) => padT + (1 - u2 / 8) * plotH;
+
+        // Subtle grid
+        ctx.strokeStyle = 'rgba(35, 44, 66, 0.55)';
+        ctx.lineWidth = 1;
+        for (let g = 0; g <= 8; g += 2) {
+          ctx.beginPath(); ctx.moveTo(sx(g), sy(0)); ctx.lineTo(sx(g), sy(8)); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(sx(0), sy(g)); ctx.lineTo(sx(8), sy(g)); ctx.stroke();
+        }
+
+        // Axes
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(sx(0), sy(8)); ctx.lineTo(sx(0), sy(0)); ctx.lineTo(sx(8), sy(0));
+        ctx.stroke();
+
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '11px "JetBrains Mono", monospace';
+        ctx.fillText('Payoff u₁', sx(6.2), H - 10);
+        ctx.save();
+        ctx.translate(14, sy(4.8));
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText('Payoff u₂', 0, 0);
+        ctx.restore();
+
+        // Convex Hull Polygon
+        const pts = [[0, 0], [7, 2], [6, 6], [2, 7]];
+        ctx.beginPath();
+        ctx.moveTo(sx(pts[0][0]), sy(pts[0][1]));
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(sx(pts[i][0]), sy(pts[i][1]));
+        ctx.closePath();
+        ctx.fillStyle = `rgba(88, 196, 221, ${0.07 + 0.08 * overviewBlend})`;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(88, 196, 221, 0.4)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Pareto Frontier Glow
+        ctx.beginPath();
+        ctx.moveTo(sx(2), sy(7));
+        ctx.lineTo(sx(6), sy(6));
+        ctx.lineTo(sx(7), sy(2));
+        ctx.strokeStyle = `rgba(131, 193, 103, ${0.35 + 0.65 * overviewBlend})`;
+        ctx.lineWidth = 2.5 + 1.5 * overviewBlend;
+        ctx.stroke();
+
+        // Swirling Nash Trap particles around (4.67, 4.67) vs flowing to (5.0, 5.0) & (6.0, 6.0)
+        const nashX = sx(4.67), nashY = sy(4.67);
+        const ceX = sx(5.0), ceY = sy(5.0);
+        const cocoX = sx(6.0), cocoY = sy(6.0);
+
+        // Animated agent particles
+        for (let i = 0; i < 14; i++) {
+          const ang = overviewTime * (1.2 + (i % 3) * 0.35) + i * ((Math.PI * 2) / 14);
+          const rad = (18 + (i % 4) * 7) * (1 - 0.65 * overviewBlend);
+          const baseX = nashX + (cocoX - nashX) * overviewBlend * (i % 2 === 0 ? 1 : 0.35);
+          const baseY = nashY + (cocoY - nashY) * overviewBlend * (i % 2 === 0 ? 1 : 0.35);
+          const px = baseX + Math.cos(ang) * rad;
+          const py = baseY + Math.sin(ang) * rad;
+
+          ctx.beginPath();
+          ctx.arc(px, py, 2.4, 0, Math.PI * 2);
+          ctx.fillStyle = overviewBlend > 0.5 ? 'rgba(131, 193, 103, 0.75)' : 'rgba(154, 114, 172, 0.7)';
+          ctx.fill();
+        }
+
+        // Draw Mixed Nash point
+        ctx.beginPath();
+        ctx.arc(nashX, nashY, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#9A72AC';
+        ctx.fill();
+        ctx.fillStyle = '#d8b4fe';
+        ctx.font = '11px "Inter", sans-serif';
+        ctx.fillText('Mixed Nash (4.67, 4.67)', nashX - 125, nashY + 22);
+
+        // Animated Escape Vector Arrow
+        if (overviewBlend > 0.05) {
+          const tipX = nashX + (cocoX - nashX) * overviewBlend;
+          const tipY = nashY + (cocoY - nashY) * overviewBlend;
+          ctx.strokeStyle = '#F4D03F';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(nashX, nashY);
+          ctx.lineTo(tipX, tipY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // CE dot
+          ctx.beginPath();
+          ctx.arc(ceX, ceY, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#F4D03F';
+          ctx.fill();
+
+          // Coco dot
+          ctx.beginPath();
+          ctx.arc(cocoX, cocoY, 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#83C167';
+          ctx.fill();
+
+          ctx.fillStyle = '#F4D03F';
+          ctx.font = '11px "Inter", sans-serif';
+          ctx.fillText('Correlated (5, 5)', ceX + 10, ceY + 12);
+
+          ctx.fillStyle = '#83C167';
+          ctx.fillText('Coco / Pareto (6, 6)', cocoX - 50, cocoY - 12);
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         CHAPTER 1: CORRELATED EQUILIBRIUM (GENERAL TSO CHICKEN)
+      --------------------------------------------------------------- */
+      const ceState = {
+        viewMode: 'correlated',
+        wCC: 3.333,
+        wDC: 3.333,
+        wCD: 3.333,
+        pCC: 1 / 3,
+        pDC: 1 / 3,
+        pCD: 1 / 3,
+        yourCard: 'C',
+        dealtOutcome: 'CC',
+        animDotX: 5.0,
+        animDotY: 5.0
+      };
+
+      window.setChickenView = function (mode) {
+        ceState.viewMode = mode;
+        const buttons = {
+          pure: document.getElementById('btn-chicken-pure'),
+          mixed: document.getElementById('btn-chicken-mixed'),
+          correlated: document.getElementById('btn-chicken-correlated')
+        };
+
+        Object.keys(buttons).forEach((k) => {
+          const b = buttons[k];
+          if (!b) return;
+          if (k === mode) {
+            if (k === 'pure') b.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border transition bg-mBlue/20 border-mBlue text-mBlue';
+            if (k === 'mixed') b.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border transition bg-mPurple/20 border-mPurple text-mPurple';
+            if (k === 'correlated') b.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border transition bg-mGold/20 border-mGold text-mGold';
+          } else {
+            b.className = 'px-3 py-1.5 rounded-lg text-xs font-medium border transition bg-panelLight border-hairline text-slateMute hover:text-ink';
+          }
+        });
+
+        // Clear highlights
+        ['DD', 'DC', 'CD', 'CC'].forEach((id) => {
+          const el = document.getElementById('cell-' + id);
+          if (el) el.className = 'matrix-cell py-4 rounded-xl bg-panelLight border border-hairline flex flex-col items-center justify-center';
+        });
+
+        const exp = document.getElementById('chickenModeExplanation');
+        if (mode === 'pure') {
+          document.getElementById('cell-DC').classList.add('matrix-cell-highlight-blue');
+          document.getElementById('cell-CD').classList.add('matrix-cell-highlight-blue');
+          document.getElementById('prob-DD').textContent = 'Not NE';
+          document.getElementById('prob-DC').textContent = 'Pure NE';
+          document.getElementById('prob-CD').textContent = 'Pure NE';
+          document.getElementById('prob-CC').textContent = 'Not NE';
+          exp.innerHTML = `<strong class="text-mBlue">Two Pure Nash Equilibria:</strong> $(D, C)$ and $(C, D)$. Neither player can improve by switching alone—but one player gets $7$ while the other is stuck with only $2$.`;
+        } else if (mode === 'mixed') {
+          ['DD', 'DC', 'CD', 'CC'].forEach((id) => document.getElementById('cell-' + id).classList.add('matrix-cell-highlight-purple'));
+          document.getElementById('prob-DD').textContent = 'p = 1/9';
+          document.getElementById('prob-DC').textContent = 'p = 2/9';
+          document.getElementById('prob-CD').textContent = 'p = 2/9';
+          document.getElementById('prob-CC').textContent = 'p = 4/9';
+          exp.innerHTML = `<strong class="text-mPurple">Mixed Nash Equilibrium:</strong> Independently play $D$ with probability $\\frac{1}{3}$ and $C$ with $\\frac{2}{3}$. Both risk crashing $\\frac{1}{9}$ of the time, yielding only $4\\frac{2}{3} \\approx 4.67$ each.`;
+        } else {
+          document.getElementById('cell-DC').classList.add('matrix-cell-highlight-gold');
+          document.getElementById('cell-CD').classList.add('matrix-cell-highlight-gold');
+          document.getElementById('cell-CC').classList.add('matrix-cell-highlight-gold');
+          updateCEMatrixProbs();
+          exp.innerHTML = `<strong class="text-mGold">Correlated Equilibrium:</strong> A traffic light eliminates the $(D, D)$ crash entirely and privately recommends $(C, C)$, $(D, C)$, or $(C, D)$. With equal $\\frac{1}{3}$ probabilities, each player earns $5.00 > 4\\frac{2}{3}$!`;
+        }
+        renderMath(exp);
+      };
+
+      function updateCEMatrixProbs() {
+        if (ceState.viewMode !== 'correlated') return;
+        document.getElementById('prob-DD').textContent = 'p = 0.0%';
+        document.getElementById('prob-DC').textContent = 'p = ' + (ceState.pDC * 100).toFixed(1) + '%';
+        document.getElementById('prob-CD').textContent = 'p = ' + (ceState.pCD * 100).toFixed(1) + '%';
+        document.getElementById('prob-CC').textContent = 'p = ' + (ceState.pCC * 100).toFixed(1) + '%';
+      }
+
+      window.setCEWeights = function (wCC, wDC, wCD) {
+        document.getElementById('slider-wCC').value = wCC;
+        document.getElementById('slider-wDC').value = wDC;
+        document.getElementById('slider-wCD').value = wCD;
+        onCEWeightsChange();
+      };
+
+      window.onCEWeightsChange = function () {
+        const wCC = parseFloat(document.getElementById('slider-wCC').value);
+        const wDC = parseFloat(document.getElementById('slider-wDC').value);
+        const wCD = parseFloat(document.getElementById('slider-wCD').value);
+        const sum = Math.max(0.0001, wCC + wDC + wCD);
+
+        ceState.pCC = wCC / sum;
+        ceState.pDC = wDC / sum;
+        ceState.pCD = wCD / sum;
+
+        document.getElementById('val-pCC').textContent = (ceState.pCC * 100).toFixed(1) + '%';
+        document.getElementById('val-pDC').textContent = (ceState.pDC * 100).toFixed(1) + '%';
+        document.getElementById('val-pCD').textContent = (ceState.pCD * 100).toFixed(1) + '%';
+
+        document.getElementById('light-pCC').textContent = (ceState.pCC * 100).toFixed(0) + '%';
+        document.getElementById('light-pDC').textContent = (ceState.pDC * 100).toFixed(0) + '%';
+        document.getElementById('light-pCD').textContent = (ceState.pCD * 100).toFixed(0) + '%';
+
+        // Expected payoffs
+        const eu1 = 6 * ceState.pCC + 7 * ceState.pDC + 2 * ceState.pCD;
+        const eu2 = 6 * ceState.pCC + 2 * ceState.pDC + 7 * ceState.pCD;
+
+        document.getElementById('ce-eu1').textContent = eu1.toFixed(2);
+        document.getElementById('ce-eu2').textContent = eu2.toFixed(2);
+
+        // Check incentive compatibility (with pDD = 0):
+        // P1 obeys C iff 6*pCC + 2*pCD >= 7*pCC => pCC <= 2*pCD
+        // P2 obeys C iff 6*pCC + 2*pDC >= 7*pCC => pCC <= 2*pDC
+        // Both always obey D since 7 >= 6.
+        const p1ObeysC = ceState.pCC <= 2 * ceState.pCD + 1e-6;
+        const p2ObeysC = ceState.pCC <= 2 * ceState.pDC + 1e-6;
+        const valid = p1ObeysC && p2ObeysC;
+
+        const badge = document.getElementById('ceValidityBadge');
+        const icSum = document.getElementById('ce-ic-summary');
+        if (valid) {
+          badge.className = 'px-3 py-1 rounded-full text-xs font-monoNum font-semibold bg-mGreen/15 border border-mGreen/40 text-mGreen';
+          badge.textContent = 'VALID CORRELATED EQ.';
+          icSum.className = 'font-monoNum text-sm font-bold text-mGreen mt-1';
+          icSum.textContent = 'All Obey';
+        } else {
+          badge.className = 'px-3 py-1 rounded-full text-xs font-monoNum font-semibold bg-mRed/15 border border-mRed/40 text-mRed';
+          badge.textContent = 'INVALID — TEMPTED TO CHEAT';
+          icSum.className = 'font-monoNum text-sm font-bold text-mRed mt-1';
+          icSum.textContent = 'Deviates on C!';
+        }
+
+        updateCEMatrixProbs();
+        updateBayesChecker();
+        drawCEGeometry();
+      };
+
+      window.dealCard = function (mode) {
+        let outcome = 'CC';
+        if (mode === 'D') {
+          outcome = 'DC';
+          ceState.yourCard = 'D';
+        } else if (mode === 'C') {
+          // Sample CC vs CD proportionally
+          const r = Math.random() * (ceState.pCC + ceState.pCD);
+          outcome = r < ceState.pCC ? 'CC' : 'CD';
+          ceState.yourCard = 'C';
+        } else {
+          const r = Math.random();
+          if (r < ceState.pCC) {
+            outcome = 'CC';
+            ceState.yourCard = 'C';
+          } else if (r < ceState.pCC + ceState.pDC) {
+            outcome = 'DC';
+            ceState.yourCard = 'D';
+          } else {
+            outcome = 'CD';
+            ceState.yourCard = 'C';
+          }
+        }
+        ceState.dealtOutcome = outcome;
+
+        // Light up corresponding bulb briefly / persistently
+        ['CC', 'DC', 'CD'].forEach((k) => {
+          document.getElementById('bulb-' + k).classList.toggle('lit', k === outcome);
+        });
+
+        updateBayesChecker();
+      };
+
+      function updateBayesChecker() {
+        const card = ceState.yourCard;
+        document.getElementById('yourCardDisplay').textContent = card;
+        document.getElementById('yourCardDisplay').className =
+          'font-serifMath text-4xl font-bold mt-1 ' + (card === 'D' ? 'text-mRed' : 'text-mBlue');
+        document.getElementById('oppCardDisplay').textContent = '?';
+        document.getElementById('bayesConditionLabel').textContent = 'Given your card is ' + card;
+
+        let postOppC = 0, postOppD = 0;
+        let obeyVal = 0, devVal = 0;
+        let obeyAction = card, devAction = card === 'C' ? 'D' : 'C';
+        let obeyFormula = '', devFormula = '';
+
+        if (card === 'D') {
+          // Since pDD = 0, Opp MUST have C
+          postOppC = 1.0;
+          postOppD = 0.0;
+          obeyVal = 7.0;
+          devVal = 6.0;
+          obeyFormula = `1.00(7) + 0.00(0) = 7.00`;
+          devFormula = `1.00(6) + 0.00(2) = 6.00`;
+        } else {
+          const denom = Math.max(1e-9, ceState.pCC + ceState.pCD);
+          postOppC = ceState.pCC / denom;
+          postOppD = ceState.pCD / denom;
+          obeyVal = postOppC * 6 + postOppD * 2;
+          devVal = postOppC * 7 + postOppD * 0;
+          obeyFormula = `${postOppC.toFixed(2)}(6) + ${postOppD.toFixed(2)}(2) = ${obeyVal.toFixed(2)}`;
+          devFormula = `${postOppC.toFixed(2)}(7) + ${postOppD.toFixed(2)}(0) = ${devVal.toFixed(2)}`;
+        }
+
+        document.getElementById('postOppC-val').textContent = (postOppC * 100).toFixed(1) + '%';
+        document.getElementById('postOppD-val').textContent = (postOppD * 100).toFixed(1) + '%';
+        document.getElementById('postOppC-bar').style.width = (postOppC * 100).toFixed(1) + '%';
+        document.getElementById('postOppD-bar').style.width = (postOppD * 100).toFixed(1) + '%';
+
+        document.getElementById('label-obey').textContent = `Obey Card (Play ${obeyAction})`;
+        document.getElementById('label-deviate').textContent = `Deviate (Play ${devAction})`;
+        document.getElementById('val-obey').textContent = obeyVal.toFixed(2);
+        document.getElementById('val-deviate').textContent = devVal.toFixed(2);
+        document.getElementById('bar-obey').style.width = Math.min(100, (obeyVal / 7) * 100).toFixed(1) + '%';
+        document.getElementById('bar-deviate').style.width = Math.min(100, (devVal / 7) * 100).toFixed(1) + '%';
+        document.getElementById('formula-obey').textContent = obeyFormula;
+        document.getElementById('formula-deviate').textContent = devFormula;
+
+        const obeys = obeyVal >= devVal - 1e-6;
+        const verdict = document.getElementById('obeyVerdictBadge');
+        const boxObey = document.getElementById('box-obey');
+        const boxDev = document.getElementById('box-deviate');
+
+        if (obeys) {
+          verdict.className = 'px-3 py-1 rounded-full text-xs font-monoNum font-bold bg-mGreen/15 border border-mGreen/40 text-mGreen';
+          verdict.textContent = `BEST MOVE: OBEY ${obeyAction}`;
+          boxObey.className = 'rounded-xl bg-obsidian/80 border border-mGreen/60 p-3.5 space-y-2';
+          boxDev.className = 'rounded-xl bg-obsidian/80 border border-hairline p-3.5 space-y-2 opacity-75';
+        } else {
+          verdict.className = 'px-3 py-1 rounded-full text-xs font-monoNum font-bold bg-mRed/15 border border-mRed/40 text-mRed';
+          verdict.textContent = `TEMPTED TO DEVIATE TO ${devAction}!`;
+          boxObey.className = 'rounded-xl bg-obsidian/80 border border-hairline p-3.5 space-y-2 opacity-75';
+          boxDev.className = 'rounded-xl bg-obsidian/80 border border-mRed/60 p-3.5 space-y-2';
+        }
+
+        // Overall EV line
+        const pC = ceState.pCC + ceState.pCD;
+        const pD = ceState.pDC;
+        const eGivenC = pC > 1e-6 ? (6 * ceState.pCC + 2 * ceState.pCD) / pC : 0;
+        const totalEV = pC * eGivenC + pD * 7;
+        document.getElementById('overallEVFormula').textContent =
+          `(${pC.toFixed(2)})(${eGivenC.toFixed(2)}) + (${pD.toFixed(2)})(7.00) = ${totalEV.toFixed(2)}`;
+      }
+
+      function drawCEGeometry() {
+        const canvas = document.getElementById('ceGeometryCanvas');
+        const info = setupCanvas(canvas);
+        if (!info) return;
+        const { ctx, width: W, height: H } = info;
+
+        ctx.clearRect(0, 0, W, H);
+
+        const padL = 48, padR = 28, padT = 26, padB = 40;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const sx = (x) => padL + (x / 8) * plotW;
+        const sy = (y) => padT + (1 - y / 8) * plotH;
+
+        // Grid lines
+        ctx.strokeStyle = 'rgba(35, 44, 66, 0.6)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 8; i++) {
+          ctx.beginPath(); ctx.moveTo(sx(i), sy(0)); ctx.lineTo(sx(i), sy(8)); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(sx(0), sy(i)); ctx.lineTo(sx(8), sy(i)); ctx.stroke();
+          if (i % 2 === 0) {
+            ctx.fillStyle = '#64748B';
+            ctx.font = '11px "JetBrains Mono", monospace';
+            ctx.fillText(String(i), sx(i) - 4, sy(0) + 16);
+            ctx.fillText(String(i), sx(0) - 20, sy(i) + 4);
+          }
+        }
+
+        // Axes
+        ctx.strokeStyle = '#64748B';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(sx(0), sy(8)); ctx.lineTo(sx(0), sy(0)); ctx.lineTo(sx(8), sy(0));
+        ctx.stroke();
+
+        ctx.fillStyle = '#58C4DD';
+        ctx.font = '600 12px "Inter", sans-serif';
+        ctx.fillText('Your Payoff (u₁)', sx(5.6), H - 8);
+        ctx.save();
+        ctx.translate(15, sy(5.4));
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = '#FC6255';
+        ctx.fillText('Opp Payoff (u₂)', 0, 0);
+        ctx.restore();
+
+        // 1. Convex Hull of all 4 pure outcomes
+        const hull = [[0, 0], [7, 2], [6, 6], [2, 7]];
+        ctx.beginPath();
+        ctx.moveTo(sx(hull[0][0]), sy(hull[0][1]));
+        hull.slice(1).forEach((p) => ctx.lineTo(sx(p[0]), sy(p[1])));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(88, 196, 221, 0.08)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(88, 196, 221, 0.45)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // 2. Valid CE Polytope (with pDD = 0): triangle/quad bounded by (7,2), (2,7), and max symmetric CE (5.25, 5.25)
+        // Exact vertices when pDD = 0 and pCC <= 2*pDC, pCC <= 2*pCD:
+        // (pCC, pDC, pCD) vertices: (0,1,0)->(7,2), (0,0,1)->(2,7), (1/2,1/4,1/4)->(5.25, 5.25)
+        ctx.beginPath();
+        ctx.moveTo(sx(7), sy(2));
+        ctx.lineTo(sx(5.25), sy(5.25));
+        ctx.lineTo(sx(2), sy(7));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(244, 208, 63, 0.14)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(244, 208, 63, 0.65)';
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Pareto Frontier line (2,7)-(6,6)-(7,2)
+        ctx.beginPath();
+        ctx.moveTo(sx(2), sy(7));
+        ctx.lineTo(sx(6), sy(6));
+        ctx.lineTo(sx(7), sy(2));
+        ctx.strokeStyle = '#83C167';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        // Pure Outcomes
+        const pureLabels = [
+          { x: 0, y: 0, lbl: '(D,D) (0,0)', ox: 8, oy: -8, col: '#FC6255' },
+          { x: 7, y: 2, lbl: '(D,C) (7,2)', ox: -68, oy: -10, col: '#58C4DD' },
+          { x: 2, y: 7, lbl: '(C,D) (2,7)', ox: 10, oy: 4, col: '#FC6255' },
+          { x: 6, y: 6, lbl: '(C,C) (6,6)', ox: 8, oy: -8, col: '#83C167' }
+        ];
+        pureLabels.forEach((p) => {
+          ctx.beginPath();
+          ctx.arc(sx(p.x), sy(p.y), 5, 0, Math.PI * 2);
+          ctx.fillStyle = p.col;
+          ctx.fill();
+          ctx.fillStyle = '#CBD5E1';
+          ctx.font = '11px "JetBrains Mono", monospace';
+          ctx.fillText(p.lbl, sx(p.x) + p.ox, sy(p.y) + p.oy);
+        });
+
+        // Mixed Nash Dot (4.67, 4.67)
+        const mx = sx(4.6667), my = sy(4.6667);
+        ctx.beginPath();
+        ctx.arc(mx, my, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#9A72AC';
+        ctx.fill();
+        ctx.strokeStyle = '#0c0f17';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#d8b4fe';
+        ctx.font = '600 11px "Inter", sans-serif';
+        ctx.fillText('Mixed Nash (4.67, 4.67)', mx - 135, my + 20);
+
+        // Live Correlated Dot
+        const eu1 = 6 * ceState.pCC + 7 * ceState.pDC + 2 * ceState.pCD;
+        const eu2 = 6 * ceState.pCC + 2 * ceState.pDC + 7 * ceState.pCD;
+        const valid = (ceState.pCC <= 2 * ceState.pCD + 1e-6) && (ceState.pCC <= 2 * ceState.pDC + 1e-6);
+
+        const cx = sx(eu1), cy = sy(eu2);
+
+        // Vector from Mixed Nash to live dot
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.lineTo(cx, cy);
+        ctx.strokeStyle = valid ? 'rgba(244, 208, 63, 0.7)' : 'rgba(252, 98, 85, 0.7)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Outer halo
+        ctx.beginPath();
+        ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+        ctx.fillStyle = valid ? 'rgba(244, 208, 63, 0.25)' : 'rgba(252, 98, 85, 0.28)';
+        ctx.fill();
+
+        // Core dot
+        ctx.beginPath();
+        ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+        ctx.fillStyle = valid ? '#F4D03F' : '#FC6255';
+        ctx.fill();
+        ctx.strokeStyle = '#0c0f17';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Label
+        ctx.fillStyle = valid ? '#F4D03F' : '#FC6255';
+        ctx.font = '700 11.5px "JetBrains Mono", monospace';
+        const tag = valid ? `CE (${eu1.toFixed(2)}, ${eu2.toFixed(2)})` : `Invalid (${eu1.toFixed(2)}, ${eu2.toFixed(2)})`;
+        const lx = eu1 > 5.2 ? cx - 118 : cx + 12;
+        const ly = eu2 > 5.5 ? cy + 20 : cy - 12;
+        ctx.fillText(tag, lx, ly);
+      }
+
+      /* ---------------------------------------------------------------
+         CHAPTER 2: COCO VALUES (BOOST VS CLIMB & CHICKEN)
+      --------------------------------------------------------------- */
+      const cocoPresets = {
+        boost: {
+          name: 'Boost vs. Climb',
+          rows: ['Wait', 'Boost'],
+          cols: ['Climb Low', 'Use Boost'],
+          U: [[0, 0], [0, 0]],
+          Ubar: [[2, 0], [2, 4]],
+          neCells: [[0, 0], [1, 1]],
+          maxmaxCell: [1, 1],
+          maxmaxVal: 2,
+          minimaxCell: [0, 0],
+          minimaxValU: -1,
+          minimaxValUbar: 1,
+          cocoU: 1,
+          cocoUbar: 3,
+          rawTarget: [0, 4],
+          sidePayment: 1, // Ubar -> U
+          origNote: 'Two Pure Nash Equilibria: <span class="text-mBlue font-monoNum">(0, 2)</span> and <span class="text-mBlue font-monoNum">(0, 4)</span>. Player 1 gets 0 either way, so why bother boosting?',
+          coopNote: 'Maximum joint average is <strong class="text-mGreen">2</strong> at <span class="font-monoNum">(Boost, Use Boost)</span>, unlocking a total pie of <strong class="text-ink">4</strong>.',
+          compNote: 'Zero-sum saddle point at <span class="font-monoNum">(Wait, Climb Low)</span> gives <strong class="text-mBlue">-1</strong> to $U$ and <strong class="text-mRed">+1</strong> to $\\bar{U}$, capturing $\\bar{U}$\'s baseline guarantee of 2.',
+          finalInsight: 'To unlock the $(0, 4)$ pie, $\\bar{U}$ transfers a <strong class="text-mGold">side payment of 1</strong> to $U$. Instead of splitting the full 4, they share the <em>net gain</em> of $+2$ evenly: $(0, 2) + (1, 1) = (1, 3)$!'
+        },
+        chicken: {
+          name: 'General Tso Chicken',
+          rows: ['Dare (D)', 'Chicken (C)'],
+          cols: ['Dare (D)', 'Chicken (C)'],
+          U: [[0, 7], [2, 6]],
+          Ubar: [[0, 2], [7, 6]],
+          neCells: [[0, 1], [1, 0]],
+          maxmaxCell: [1, 1],
+          maxmaxVal: 6,
+          minimaxCell: [0, 0],
+          minimaxValU: 0,
+          minimaxValUbar: 0,
+          cocoU: 6,
+          cocoUbar: 6,
+          rawTarget: [6, 6],
+          sidePayment: 0,
+          origNote: 'Pure Nash Equilibria are <span class="text-mBlue font-monoNum">(7, 2)</span> and <span class="text-mBlue font-monoNum">(2, 7)</span>. Notice <span class="text-mGreen font-monoNum">(6, 6)</span> has higher total welfare (12 vs 9).',
+          coopNote: 'Maximum joint average is <strong class="text-mGreen">6</strong> at <span class="font-monoNum">(Chicken, Chicken)</span>, total pie = <strong class="text-ink">12</strong>.',
+          compNote: 'Because the game is symmetric, the zero-sum matrix $(U - \\bar{U})/2$ has saddle value <strong class="text-mPurple">0</strong> at <span class="font-monoNum">(D, D)</span>—equal bargaining leverage.',
+          finalInsight: '<strong class="text-mRed">Warning — Not a Nash Equilibrium!</strong> Coco assigns $(6, 6)$ with 0 side payment, yet both players are tempted to deviate to Dare for $7$. Binding contracts ("police officers") are required!'
+        }
+      };
+
+      let currentCocoPreset = 'boost';
+      let currentCocoStep = 4;
+      let cocoAnimProgress = 1;
+      let cocoTimer = null;
+
+      window.setCocoPreset = function (key) {
+        currentCocoPreset = key;
+        document.getElementById('cocoPreset-boost').className =
+          key === 'boost'
+            ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-mBlue text-obsidian'
+            : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slateMute hover:text-ink';
+        document.getElementById('cocoPreset-chicken').className =
+          key === 'chicken'
+            ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-mBlue text-obsidian'
+            : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slateMute hover:text-ink';
+
+        renderCocoMatrices();
+        setCocoStep(4);
+      };
+
+      window.setCocoStep = function (step) {
+        currentCocoStep = step;
+        for (let s = 1; s <= 4; s++) {
+          const btn = document.getElementById('cocoStepBtn-' + s);
+          if (s === step) {
+            btn.className = 'px-3 py-1.5 rounded-lg text-xs font-monoNum font-semibold border transition bg-mBlue/20 border-mBlue text-mBlue';
+          } else {
+            btn.className = 'px-3 py-1.5 rounded-lg text-xs font-monoNum border transition bg-panelLight border-hairline text-slateMute hover:text-ink';
+          }
+        }
+
+        document.getElementById('cocoCard-orig').style.opacity = step >= 1 ? '1' : '0.25';
+        document.getElementById('cocoCard-coop').style.opacity = step >= 2 ? '1' : '0.25';
+        document.getElementById('cocoCard-comp').style.opacity = step >= 3 ? '1' : '0.25';
+        document.getElementById('cocoCard-final').style.opacity = step >= 4 ? '1' : '0.25';
+
+        document.getElementById('cocoCard-orig').classList.toggle('border-mBlue', step === 1);
+        document.getElementById('cocoCard-coop').classList.toggle('border-mGreen', step === 2);
+        document.getElementById('cocoCard-comp').classList.toggle('border-mPurple', step === 3);
+        document.getElementById('cocoCard-final').classList.toggle('border-mGold', step === 4);
+
+        if (step === 4) {
+          cocoAnimProgress = 0;
+        }
+        drawCocoTransfer();
+      };
+
+      window.animateCocoSequence = function () {
+        if (cocoTimer) clearInterval(cocoTimer);
+        let s = 1;
+        setCocoStep(1);
+        cocoTimer = setInterval(() => {
+          s++;
+          setCocoStep(s);
+          if (s >= 4) {
+            clearInterval(cocoTimer);
+            cocoTimer = null;
+          }
+        }, 1250);
+      };
+
+      function buildMiniMatrix(containerId, rows, cols, cellFn) {
+        const el = document.getElementById(containerId);
+        let html = `<div></div>`;
+        cols.forEach((c) => {
+          html += `<div class="py-1.5 px-1 rounded bg-obsidian/70 border border-hairline text-[11px] font-semibold text-mRed truncate">${c}</div>`;
+        });
+        for (let r = 0; r < 2; r++) {
+          html += `<div class="py-3 px-1 rounded bg-obsidian/70 border border-hairline text-[11px] font-semibold text-mBlue flex items-center justify-center">${rows[r]}</div>`;
+          for (let c = 0; c < 2; c++) {
+            const cell = cellFn(r, c);
+            html += `<div class="matrix-cell py-2.5 px-1 rounded-lg bg-obsidian border border-hairline flex flex-col items-center justify-center ${cell.cls || ''}">
+              <div class="font-monoNum text-sm font-bold">${cell.text}</div>
+              ${cell.sub ? `<div class="text-[10px] mt-0.5 ${cell.subCls || 'text-slateMute'}">${cell.sub}</div>` : ''}
+            </div>`;
+          }
+        }
+        el.innerHTML = html;
+      }
+
+      function renderCocoMatrices() {
+        const p = cocoPresets[currentCocoPreset];
+
+        // 1. Original
+        buildMiniMatrix('cocoMatrixOrig', p.rows, p.cols, (r, c) => {
+          const isNE = p.neCells.some(([nr, nc]) => nr === r && nc === c);
+          return {
+            text: `<span class="text-mBlue">${p.U[r][c]}</span>, <span class="text-mRed">${p.Ubar[r][c]}</span>`,
+            sub: isNE ? 'Nash Eq.' : '',
+            subCls: 'text-mBlue',
+            cls: isNE ? 'matrix-cell-highlight-blue' : ''
+          };
+        });
+
+        // 2. Cooperative (U + Ubar)/2
+        buildMiniMatrix('cocoMatrixCoop', p.rows, p.cols, (r, c) => {
+          const val = (p.U[r][c] + p.Ubar[r][c]) / 2;
+          const isMax = p.maxmaxCell[0] === r && p.maxmaxCell[1] === c;
+          return {
+            text: `<span class="${isMax ? 'text-mGreen' : 'text-ink'}">${Number.isInteger(val) ? val : val.toFixed(1)}</span>`,
+            sub: isMax ? 'maxmax' : '',
+            subCls: 'text-mGreen font-semibold',
+            cls: isMax ? 'matrix-cell-highlight-green' : ''
+          };
+        });
+
+        // 3. Competitive (U - Ubar)/2
+        buildMiniMatrix('cocoMatrixComp', p.rows, p.cols, (r, c) => {
+          const val = (p.U[r][c] - p.Ubar[r][c]) / 2;
+          const isSaddle = p.minimaxCell[0] === r && p.minimaxCell[1] === c;
+          const sign = val > 0 ? '+' : '';
+          return {
+            text: `<span class="${isSaddle ? 'text-mPurple' : 'text-ink'}">${sign}${Number.isInteger(val) ? val : val.toFixed(1)}</span>`,
+            sub: isSaddle ? 'saddle pt' : '',
+            subCls: 'text-mPurple font-semibold',
+            cls: isSaddle ? 'matrix-cell-highlight-purple' : ''
+          };
+        });
+
+        document.getElementById('cocoOrigNote').innerHTML = p.origNote;
+        document.getElementById('cocoCoopNote').innerHTML = p.coopNote;
+        document.getElementById('cocoCompNote').innerHTML = p.compNote;
+
+        const signU = p.minimaxValU >= 0 ? `+ ${p.minimaxValU}` : `- ${Math.abs(p.minimaxValU)}`;
+        const signUbar = p.minimaxValUbar >= 0 ? `+ ${p.minimaxValUbar}` : `- ${Math.abs(p.minimaxValUbar)}`;
+        document.getElementById('cocoFinalEquation').innerHTML = `
+          <div><span class="text-mBlue">Coco(U)</span> = <span class="text-mGreen">${p.maxmaxVal}</span> <span class="text-mPurple">${signU}</span> = <strong class="text-mGold text-base">${p.cocoU}</strong></div>
+          <div><span class="text-mRed">Coco(Ū)</span> = <span class="text-mGreen">${p.maxmaxVal}</span> <span class="text-mPurple">${signUbar}</span> = <strong class="text-mGold text-base">${p.cocoUbar}</strong></div>
+          <div class="text-xs text-slateMute pt-1 border-t border-hairline">
+            Raw Outcome: (${p.rawTarget[0]}, ${p.rawTarget[1]}) &rarr; Side Payment: <span class="text-mGold font-semibold">${p.sidePayment > 0 ? `Ū pays ${p.sidePayment} to U` : 'None (0)'}</span>
+          </div>
+        `;
+        document.getElementById('cocoFinalInsight').innerHTML = p.finalInsight;
+
+        renderMath(document.getElementById('chapter-2'));
+      }
+
+      function drawCocoTransfer(dt = 0) {
+        const canvas = document.getElementById('cocoTransferCanvas');
+        const info = setupCanvas(canvas);
+        if (!info) return;
+        const { ctx, width: W, height: H } = info;
+
+        if (currentCocoStep === 4 && cocoAnimProgress < 1) {
+          cocoAnimProgress = Math.min(1, cocoAnimProgress + dt * 0.85);
+        }
+        const ease = 1 - Math.pow(1 - cocoAnimProgress, 3);
+
+        ctx.clearRect(0, 0, W, H);
+        const p = cocoPresets[currentCocoPreset];
+
+        const leftX = W * 0.24;
+        const rightX = W * 0.76;
+        const centerY = H * 0.54;
+
+        // Current animated payoffs
+        const curU = p.rawTarget[0] + (p.cocoU - p.rawTarget[0]) * ease;
+        const curUbar = p.rawTarget[1] + (p.cocoUbar - p.rawTarget[1]) * ease;
+
+        // Title
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          p.sidePayment > 0
+            ? 'SIDE PAYMENT FLOW: SHARING THE NET GAIN (+2)'
+            : 'SYMMETRIC COOPERATIVE OUTCOME — TEMPTATION TO CHEAT!',
+          W / 2,
+          24
+        );
+
+        // Draw Player U Circle
+        ctx.beginPath();
+        ctx.arc(leftX, centerY, 44, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(88, 196, 221, 0.14)';
+        ctx.fill();
+        ctx.strokeStyle = '#58C4DD';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#58C4DD';
+        ctx.font = '600 12px "Inter", sans-serif';
+        ctx.fillText('Player 1 (U)', leftX, centerY - 14);
+        ctx.fillStyle = '#ECEFF4';
+        ctx.font = '700 24px "JetBrains Mono", monospace';
+        ctx.fillText(curU.toFixed(1), leftX, centerY + 14);
+
+        // Draw Player Ubar Circle
+        ctx.beginPath();
+        ctx.arc(rightX, centerY, 44, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(252, 98, 85, 0.14)';
+        ctx.fill();
+        ctx.strokeStyle = '#FC6255';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#FC6255';
+        ctx.font = '600 12px "Inter", sans-serif';
+        ctx.fillText('Player 2 (Ū)', rightX, centerY - 14);
+        ctx.fillStyle = '#ECEFF4';
+        ctx.font = '700 24px "JetBrains Mono", monospace';
+        ctx.fillText(curUbar.toFixed(1), rightX, centerY + 14);
+
+        if (p.sidePayment > 0) {
+          // Curved arrow from Ubar to U
+          const startX = rightX - 50;
+          const endX = leftX + 50;
+          const ctrlY = centerY - 62;
+
+          ctx.beginPath();
+          ctx.moveTo(startX, centerY - 10);
+          ctx.quadraticCurveTo(W / 2, ctrlY, endX, centerY - 10);
+          ctx.strokeStyle = '#F4D03F';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          // Arrowhead at endX
+          ctx.beginPath();
+          ctx.moveTo(endX, centerY - 10);
+          ctx.lineTo(endX + 12, centerY - 20);
+          ctx.lineTo(endX + 10, centerY - 4);
+          ctx.closePath();
+          ctx.fillStyle = '#F4D03F';
+          ctx.fill();
+
+          // Moving gold coin along quadratic curve
+          const t = (performance.now() * 0.00075) % 1;
+          const bx = (1 - t) * (1 - t) * startX + 2 * (1 - t) * t * (W / 2) + t * t * endX;
+          const by = (1 - t) * (1 - t) * (centerY - 10) + 2 * (1 - t) * t * ctrlY + t * t * (centerY - 10);
+
+          ctx.beginPath();
+          ctx.arc(bx, by, 10, 0, Math.PI * 2);
+          ctx.fillStyle = '#F4D03F';
+          ctx.fill();
+          ctx.fillStyle = '#0c0f17';
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.fillText('+1', bx, by + 4);
+
+          ctx.fillStyle = '#F4D03F';
+          ctx.font = '600 12px "Inter", sans-serif';
+          ctx.fillText('Side Payment: 1 pt', W / 2, ctrlY + 6);
+
+          // Bottom summary bar
+          ctx.fillStyle = '#83C167';
+          ctx.font = '12px "JetBrains Mono", monospace';
+          ctx.fillText('Total Pie = 4  |  Both strictly beat baseline (0, 2)', W / 2, H - 16);
+        } else {
+          // Contract / Police Shield icon in center for Chicken
+          ctx.strokeStyle = '#F4D03F';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(leftX + 48, centerY);
+          ctx.lineTo(rightX - 48, centerY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#171e30';
+          ctx.strokeStyle = '#F4D03F';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(W / 2 - 74, centerY - 24, 148, 48, 10);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#F4D03F';
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.fillText('BINDING CONTRACT', W / 2, centerY - 4);
+          ctx.fillStyle = '#FC6255';
+          ctx.font = '10.5px "Inter", sans-serif';
+          ctx.fillText('Blocks Dare (6 → 7)', W / 2, centerY + 13);
+
+          ctx.fillStyle = '#94A3B8';
+          ctx.font = '12px "JetBrains Mono", monospace';
+          ctx.fillText('Not a Nash Eq. — Enforcement Required', W / 2, H - 16);
+        }
+
+        ctx.textAlign = 'left';
+      }
+
+      /* ---------------------------------------------------------------
+         CHAPTER 3: MECHANISM DESIGN — PEER TEACHING FRONTIER SIMULATOR
+      --------------------------------------------------------------- */
+      const teachState = {
+        mechanism: 'naive', // 'naive' | 'surprise'
+        mastery: 3.0,
+        targetMastery: 3.0,
+        k: 1.6,
+        teacherScore: 0,
+        qCount: 0,
+        autoRunning: false,
+        autoTimer: 0,
+        ripples: [] // { d, correct, reward, age }
+      };
+
+      function probCorrect(d, m) {
+        return 1 / (1 + Math.exp(teachState.k * (d - m)));
+      }
+
+      function expectedReward(d, m, mech) {
+        const p = probCorrect(d, m);
+        if (mech === 'naive') return p;
+        // Expected right if d < m (reward if wrong: 1 - p)
+        // Expected wrong if d >= m (reward if right: p)
+        return d < m ? (1 - p) : p;
+      }
+
+      window.setTeachMechanism = function (mech) {
+        teachState.mechanism = mech;
+        const bNaive = document.getElementById('teachMech-naive');
+        const bSurp = document.getElementById('teachMech-surprise');
+        const eNaive = document.getElementById('mechExplain-naive');
+        const eSurp = document.getElementById('mechExplain-surprise');
+        const legCol = document.getElementById('legendRewardColor');
+
+        if (mech === 'naive') {
+          bNaive.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-mRed text-obsidian';
+          bSurp.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slateMute hover:text-ink';
+          eNaive.className = 'rounded-xl p-5 bg-panelLight/80 border border-mRed/50 space-y-2 transition';
+          eSurp.className = 'rounded-xl p-5 bg-panelLight/80 border border-hairline space-y-2 transition opacity-75';
+          legCol.className = 'w-3 h-0.5 bg-mRed inline-block';
+        } else {
+          bNaive.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slateMute hover:text-ink';
+          bSurp.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-mGreen text-obsidian';
+          eNaive.className = 'rounded-xl p-5 bg-panelLight/80 border border-hairline space-y-2 transition opacity-75';
+          eSurp.className = 'rounded-xl p-5 bg-panelLight/80 border border-mGreen/50 space-y-2 transition';
+          legCol.className = 'w-3 h-0.5 bg-mGreen inline-block';
+        }
+        drawPeerTeaching();
+      };
+
+      window.toggleAutoTeacher = function () {
+        teachState.autoRunning = !teachState.autoRunning;
+        const btn = document.getElementById('autoTeacherBtn');
+        if (teachState.autoRunning) {
+          btn.innerHTML = '&#10074;&#10074; Pause Auto-Teacher';
+          btn.className = 'px-4 py-2 rounded-xl bg-mGold text-obsidian font-semibold text-xs sm:text-sm hover:brightness-110 transition glow-gold';
+        } else {
+          btn.innerHTML = '&#9654; Run Auto-Teacher';
+          btn.className = 'px-4 py-2 rounded-xl bg-mBlue text-obsidian font-semibold text-xs sm:text-sm hover:brightness-110 transition glow-blue';
+        }
+      };
+
+      window.resetLearner = function () {
+        teachState.mastery = 3.0;
+        teachState.targetMastery = 3.0;
+        teachState.teacherScore = 0;
+        teachState.qCount = 0;
+        teachState.ripples = [];
+        updateTeachMetrics('Learner reset to mastery 3.00. Click the plot or run Auto-Teacher!');
+        drawPeerTeaching();
+      };
+
+      function askQuestion(d) {
+        d = Math.max(0.15, Math.min(9.85, d));
+        const m = teachState.targetMastery;
+        const p = probCorrect(d, m);
+        const answeredRight = Math.random() < p;
+
+        let reward = 0;
+        if (teachState.mechanism === 'naive') {
+          reward = answeredRight ? 1 : 0;
+        } else {
+          const expectedRight = d < m;
+          // Reward +1 on surprise (expected right but wrong, OR expected wrong but right)
+          reward = (expectedRight && !answeredRight) || (!expectedRight && answeredRight) ? 1 : 0;
+        }
+
+        // Learning happens only near the frontier ("Zone of Proximal Development")
+        const dist = Math.abs(d - m);
+        const learnGain = Math.exp(-(dist * dist) / 1.1) * 0.24;
+        teachState.targetMastery = Math.min(9.2, teachState.targetMastery + learnGain);
+
+        teachState.teacherScore += reward;
+        teachState.qCount += 1;
+        teachState.ripples.push({ d, correct: answeredRight, reward, age: 0 });
+        if (teachState.ripples.length > 18) teachState.ripples.shift();
+
+        const learnTag = learnGain > 0.08
+          ? `<span class="text-mGold font-semibold">+${learnGain.toFixed(2)} mastery gain!</span>`
+          : `<span class="text-slateMute">No real learning (too ${d < m ? 'easy' : 'hard'})</span>`;
+
+        updateTeachMetrics(
+          `Asked <span class="font-monoNum text-mBlue">d = ${d.toFixed(2)}</span> &rarr; Student answered ` +
+          `<strong class="${answeredRight ? 'text-mGreen' : 'text-mRed'}">${answeredRight ? 'Correct' : 'Wrong'}</strong> ` +
+          `| Teacher <strong class="${reward ? 'text-mGreen' : 'text-slateMute'}">+${reward}</strong> | ${learnTag}`
+        );
+      }
+
+      function updateTeachMetrics(msg) {
+        document.getElementById('metric-mastery').textContent = teachState.targetMastery.toFixed(2);
+        document.getElementById('bar-mastery').style.width = (teachState.targetMastery * 10).toFixed(1) + '%';
+        document.getElementById('metric-tscore').textContent = String(teachState.teacherScore);
+        document.getElementById('metric-qcount').textContent = `${teachState.qCount} question${teachState.qCount === 1 ? '' : 's'} asked`;
+        if (msg) document.getElementById('metric-feedback').innerHTML = msg;
+      }
+
+      // Click handler on Peer Teaching canvas
+      const peerCanvasEl = document.getElementById('peerTeachingCanvas');
+      if (peerCanvasEl) {
+        peerCanvasEl.addEventListener('click', (e) => {
+          const rect = peerCanvasEl.getBoundingClientRect();
+          const padL = 52, padR = 26;
+          const plotW = rect.width - padL - padR;
+          const relX = e.clientX - rect.left - padL;
+          const d = (relX / plotW) * 10;
+          if (d >= 0 && d <= 10) {
+            askQuestion(d);
+          }
+        });
+      }
+
+      function drawPeerTeaching(dt = 0) {
+        const canvas = document.getElementById('peerTeachingCanvas');
+        const info = setupCanvas(canvas);
+        if (!info) return;
+        const { ctx, width: W, height: H } = info;
+
+        // Smoothly interpolate mastery curve
+        teachState.mastery += (teachState.targetMastery - teachState.mastery) * Math.min(1, dt * 6);
+
+        // Auto-teacher loop
+        if (teachState.autoRunning) {
+          teachState.autoTimer += dt;
+          if (teachState.autoTimer >= 0.45) {
+            teachState.autoTimer = 0;
+            if (teachState.mechanism === 'naive') {
+              // Greedy teacher picks super easy questions!
+              askQuestion(0.35 + Math.random() * 0.45);
+            } else {
+              // Greedy teacher targets exact frontier m!
+              askQuestion(teachState.targetMastery + (Math.random() - 0.5) * 0.5);
+            }
+          }
+        }
+
+        // Age ripples
+        teachState.ripples.forEach((r) => { r.age += dt; });
+
+        ctx.clearRect(0, 0, W, H);
+
+        const padL = 52, padR = 26, padT = 30, padB = 46;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const sx = (d) => padL + (d / 10) * plotW;
+        const sy = (p) => padT + (1 - p) * plotH;
+        const m = teachState.mastery;
+
+        // Shaded Left (Expected Right) vs Right (Expected Wrong) Regions
+        ctx.fillStyle = 'rgba(88, 196, 221, 0.05)';
+        ctx.fillRect(sx(0), sy(1), sx(m) - sx(0), plotH);
+        ctx.fillStyle = 'rgba(252, 98, 85, 0.04)';
+        ctx.fillRect(sx(m), sy(1), sx(10) - sx(m), plotH);
+
+        // Subtle labels for regions
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        if (m > 1.8) {
+          ctx.fillStyle = 'rgba(88, 196, 221, 0.65)';
+          ctx.fillText('EXPECTED RIGHT (Easy)', sx(0) + 10, padT + 18);
+        }
+        if (m < 8.2) {
+          ctx.fillStyle = 'rgba(252, 98, 85, 0.65)';
+          ctx.fillText('EXPECTED WRONG (Hard)', sx(m) + 10, padT + 18);
+        }
+
+        // Grid
+        ctx.strokeStyle = 'rgba(35, 44, 66, 0.55)';
+        ctx.lineWidth = 1;
+        for (let d = 0; d <= 10; d += 2) {
+          ctx.beginPath(); ctx.moveTo(sx(d), sy(0)); ctx.lineTo(sx(d), sy(1)); ctx.stroke();
+          ctx.fillStyle = '#64748B';
+          ctx.font = '11px "JetBrains Mono", monospace';
+          ctx.fillText(String(d), sx(d) - 4, sy(0) + 18);
+        }
+        for (let p = 0; p <= 1; p += 0.25) {
+          ctx.beginPath(); ctx.moveTo(sx(0), sy(p)); ctx.lineTo(sx(10), sy(p)); ctx.stroke();
+          ctx.fillStyle = '#64748B';
+          ctx.fillText(p.toFixed(2), sx(0) - 38, sy(p) + 4);
+        }
+
+        // Axes
+        ctx.strokeStyle = '#64748B';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(sx(0), sy(1)); ctx.lineTo(sx(0), sy(0)); ctx.lineTo(sx(10), sy(0));
+        ctx.stroke();
+
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '12px "Inter", sans-serif';
+        ctx.fillText('Question Difficulty (0 = Trivial  →  10 = Expert)', sx(3.0), H - 8);
+
+        // 1. Expected Reward Curve Shaded Fill + Line
+        const rewardColor = teachState.mechanism === 'naive' ? '#FC6255' : '#83C167';
+        const rewardFill = teachState.mechanism === 'naive' ? 'rgba(252, 98, 85, 0.16)' : 'rgba(131, 193, 103, 0.22)';
+
+        ctx.beginPath();
+        ctx.moveTo(sx(0), sy(0));
+        for (let i = 0; i <= 200; i++) {
+          const d = (i / 200) * 10;
+          const r = expectedReward(d, m, teachState.mechanism);
+          ctx.lineTo(sx(d), sy(r));
+        }
+        ctx.lineTo(sx(10), sy(0));
+        ctx.closePath();
+        ctx.fillStyle = rewardFill;
+        ctx.fill();
+
+        ctx.beginPath();
+        for (let i = 0; i <= 200; i++) {
+          const d = (i / 200) * 10;
+          const r = expectedReward(d, m, teachState.mechanism);
+          if (i === 0) ctx.moveTo(sx(d), sy(r));
+          else ctx.lineTo(sx(d), sy(r));
+        }
+        ctx.strokeStyle = rewardColor;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // 2. Learner Probability Sigmoid Curve P(Correct | d)
+        ctx.beginPath();
+        for (let i = 0; i <= 200; i++) {
+          const d = (i / 200) * 10;
+          const p = probCorrect(d, m);
+          if (i === 0) ctx.moveTo(sx(d), sy(p));
+          else ctx.lineTo(sx(d), sy(p));
+        }
+        ctx.strokeStyle = '#58C4DD';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // 3. Glowing Vertical Mastery Frontier Bar
+        ctx.save();
+        ctx.strokeStyle = '#F4D03F';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(sx(m), sy(0));
+        ctx.lineTo(sx(m), sy(1));
+        ctx.stroke();
+        ctx.restore();
+
+        // Sweet-spot dot at (m, 0.5)
+        ctx.beginPath();
+        ctx.arc(sx(m), sy(0.5), 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#F4D03F';
+        ctx.fill();
+        ctx.strokeStyle = '#0c0f17';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Peak Incentive Indicator Badge
+        const peakD = teachState.mechanism === 'naive' ? 0.3 : m;
+        const peakR = expectedReward(peakD, m, teachState.mechanism);
+        ctx.beginPath();
+        ctx.arc(sx(peakD), sy(peakR), 6, 0, Math.PI * 2);
+        ctx.fillStyle = rewardColor;
+        ctx.fill();
+        ctx.fillStyle = rewardColor;
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        const peakTxt = teachState.mechanism === 'naive' ? 'Teacher Optimal (Trivial!)' : 'Teacher Optimal (Sweet Spot!)';
+        ctx.fillText(peakTxt, Math.min(W - 185, sx(peakD) + 10), Math.max(padT + 36, sy(peakR) - 10));
+
+        // 4. Question Drop Ripples
+        teachState.ripples.forEach((rp) => {
+          const alpha = Math.max(0, 1 - rp.age / 2.2);
+          if (alpha <= 0) return;
+          const rx = sx(rp.d);
+          const ry = sy(probCorrect(rp.d, m));
+          const rad = 6 + rp.age * 20;
+
+          ctx.beginPath();
+          ctx.arc(rx, ry, rad, 0, Math.PI * 2);
+          ctx.strokeStyle = rp.reward
+            ? `rgba(131, 193, 103, ${alpha})`
+            : `rgba(148, 163, 184, ${alpha * 0.6})`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(rx, ry, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = rp.correct
+            ? `rgba(131, 193, 103, ${alpha})`
+            : `rgba(252, 98, 85, ${alpha})`;
+          ctx.fill();
+        });
+      }
+
+      /* ---------------------------------------------------------------
+         CHAPTER 4: KING SOLOMON'S DILEMMA (BACKWARD INDUCTION SVG TREE)
+      --------------------------------------------------------------- */
+      const solState = {
+        caseNum: 1, // 1: A Real, B Fake | 2: A Fake, B Real
+        vReal: 100,
+        vFake: 40,
+        fine: 10,
+        step: 1 // 0 = full tree unpruned, 3 = step 3 solved, 2 = steps 3&2, 1 = full backward induction
+      };
+      let solAnimTimer = null;
+
+      window.setSolomonCase = function (c) {
+        solState.caseNum = c;
+        document.getElementById('solCase-1').className =
+          c === 1
+            ? 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-mGreen text-obsidian'
+            : 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slateMute hover:text-ink';
+        document.getElementById('solCase-2').className =
+          c === 2
+            ? 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-mGreen text-obsidian'
+            : 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slateMute hover:text-ink';
+
+        updateSolomonView();
+      };
+
+      window.setSolomonStep = function (step) {
+        solState.step = step;
+        [0, 3, 2, 1].forEach((s) => {
+          const btn = document.getElementById('solStepBtn-' + s);
+          if (!btn) return;
+          if (s === step) {
+            btn.className = 'px-3 py-1.5 rounded-lg text-xs font-monoNum font-semibold border transition bg-mPurple/25 border-mPurple text-mPurple';
+          } else {
+            btn.className = 'px-3 py-1.5 rounded-lg text-xs font-monoNum border transition bg-panelLight border-hairline text-slateMute hover:text-ink';
+          }
+        });
+        updateSolomonView();
+      };
+
+      window.animateBackwardInduction = function () {
+        if (solAnimTimer) clearInterval(solAnimTimer);
+        const seq = [0, 3, 2, 1];
+        let idx = 0;
+        setSolomonStep(seq[0]);
+        solAnimTimer = setInterval(() => {
+          idx++;
+          setSolomonStep(seq[idx]);
+          if (idx >= seq.length - 1) {
+            clearInterval(solAnimTimer);
+            solAnimTimer = null;
+          }
+        }, 1250);
+      };
+
+      window.onSolomonParamsChange = function () {
+        let vr = parseInt(document.getElementById('solSlider-real').value, 10);
+        let vf = parseInt(document.getElementById('solSlider-fake').value, 10);
+        const f = parseInt(document.getElementById('solSlider-fine').value, 10);
+
+        // Enforce V_real > V_fake + 10
+        if (vf >= vr - 10) {
+          vf = vr - 10;
+          document.getElementById('solSlider-fake').value = vf;
+        }
+
+        solState.vReal = vr;
+        solState.vFake = vf;
+        solState.fine = f;
+
+        document.getElementById('solVal-real').textContent = vr;
+        document.getElementById('solVal-fake').textContent = vf;
+        document.getElementById('solVal-fine').textContent = f;
+
+        document.getElementById('solFineWarning').classList.toggle('hidden', f > 0);
+        updateSolomonView();
+      };
+
+      function styleEdge(id, state) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (state === 'equilibrium') {
+          el.setAttribute('stroke', '#83C167');
+          el.setAttribute('stroke-width', '4.5');
+          el.setAttribute('opacity', '1');
+          el.setAttribute('stroke-dasharray', '');
+          el.setAttribute('filter', 'url(#glowGreen)');
+        } else if (state === 'subgame') {
+          el.setAttribute('stroke', '#F4D03F');
+          el.setAttribute('stroke-width', '3.5');
+          el.setAttribute('opacity', '1');
+          el.setAttribute('stroke-dasharray', '');
+          el.setAttribute('filter', 'url(#glowGold)');
+        } else if (state === 'pruned') {
+          el.setAttribute('stroke', '#FC6255');
+          el.setAttribute('stroke-width', '2');
+          el.setAttribute('opacity', '0.28');
+          el.setAttribute('stroke-dasharray', '6 5');
+          el.removeAttribute('filter');
+        } else {
+          el.setAttribute('stroke', '#475569');
+          el.setAttribute('stroke-width', '3');
+          el.setAttribute('opacity', '0.9');
+          el.setAttribute('stroke-dasharray', '');
+          el.removeAttribute('filter');
+        }
+      }
+
+      function styleLeaf(id, highlightColor, dim) {
+        const g = document.getElementById(id);
+        if (!g) return;
+        const rect = g.querySelector('rect');
+        g.setAttribute('opacity', dim ? '0.32' : '1');
+        if (highlightColor) {
+          rect.setAttribute('stroke', highlightColor);
+          rect.setAttribute('stroke-width', '3');
+        } else {
+          rect.setAttribute('stroke', '#232c42');
+          rect.setAttribute('stroke-width', '2');
+        }
+      }
+
+      function updateSolomonView() {
+        const { caseNum, vReal, vFake, fine, step } = solState;
+        const vA = caseNum === 1 ? vReal : vFake;
+        const vB = caseNum === 1 ? vFake : vReal;
+
+        // Optimal price v > F announced by B in Step 3:
+        // Case 2 (B Real): choose v strictly between max(F, V_fake) and V_real so Fake A declines & Real B profits!
+        // Case 1 (B Fake): any v > F gives B either -F (if v < V_real) or V_fake - v < 0 (if v > V_real); display illustrative v in (V_fake, V_real).
+        const lowBound = Math.max(fine, vFake);
+        const vOpt = Math.round((lowBound + vReal) / 2);
+
+        // Node role tags
+        const tagA = document.getElementById('tag-node-A');
+        const tagB = document.getElementById('tag-node-B');
+        tagA.textContent = caseNum === 1 ? 'REAL' : 'FAKE';
+        tagA.setAttribute('fill', caseNum === 1 ? '#83C167' : '#FC6255');
+        tagB.textContent = caseNum === 1 ? 'FAKE' : 'REAL';
+        tagB.setAttribute('fill', caseNum === 1 ? '#FC6255' : '#83C167');
+
+        document.getElementById('tag-node-S3-v').textContent = `v = ${vOpt}`;
+        document.getElementById('solPriceTag').innerHTML = `Illustrative Price $v = ${vOpt}$ ($v &gt; F$)`;
+        document.getElementById('lbl-edge-pay').textContent = `A pays ${vOpt}`;
+        document.getElementById('lbl-edge-dec').textContent = `Let B pay ${vOpt}`;
+
+        // Compute terminal payoff tuples (A, B)
+        const payANo = `(0, ${vB})`;
+        const payBNo = `(${vA}, 0)`;
+        const payS3PayA = vA - vOpt - fine;
+        const payS3PayB = -fine;
+        const payS3DecA = -fine;
+        const payS3DecB = vB - vOpt;
+
+        document.getElementById('pay-A-No').textContent = payANo;
+        document.getElementById('pay-B-No').textContent = payBNo;
+        document.getElementById('pay-S3-Pay').textContent = `(${payS3PayA}, ${payS3PayB})`;
+        document.getElementById('pay-S3-Decline').textContent = `(${payS3DecA}, ${payS3DecB})`;
+
+        // Determine backward induction states
+        // step: 0 (none), 3 (step 3 solved), 2 (steps 3 & 2), 1 (all 3 solved)
+        const s3Active = step === 3 || step === 2 || step === 1;
+        const s2Active = step === 2 || step === 1;
+        const s1Active = step === 1;
+
+        // Reset defaults
+        ['edge-A-No', 'edge-A-Yes', 'edge-B-No', 'edge-B-Yes', 'edge-S3-Pay', 'edge-S3-Decline'].forEach((id) => styleEdge(id, 'neutral'));
+        ['leaf-A-No', 'leaf-B-No', 'leaf-S3-Pay', 'leaf-S3-Decline'].forEach((id) => styleLeaf(id, null, false));
+
+        if (caseNum === 1) {
+          // CASE 1: A is Real, B is Fake
+          // Step 3: A prefers paying v (vReal - v - F > -F) since v < vReal -> B gets -F
+          if (s3Active) {
+            styleEdge('edge-S3-Pay', s2Active ? 'pruned' : 'subgame');
+            styleEdge('edge-S3-Decline', 'pruned');
+            styleLeaf('leaf-S3-Pay', s2Active ? null : '#F4D03F', s2Active);
+            styleLeaf('leaf-S3-Decline', null, true);
+          }
+          // Step 2: Fake B compares No (0) vs Yes (-F < 0) -> chooses No!
+          if (s2Active) {
+            styleEdge('edge-B-No', s1Active ? 'equilibrium' : 'subgame');
+            styleEdge('edge-B-Yes', 'pruned');
+            styleLeaf('leaf-B-No', s1Active ? '#83C167' : '#F4D03F', false);
+          }
+          // Step 1: Real A compares Yes (vReal) vs No (0) -> chooses Yes!
+          if (s1Active) {
+            styleEdge('edge-A-Yes', 'equilibrium');
+            styleEdge('edge-A-No', 'pruned');
+            styleLeaf('leaf-A-No', null, true);
+          }
+
+          document.getElementById('solText-3').innerHTML =
+            `In Step 3, whatever $v &gt; ${fine}$ Fake $B$ picks, if $v &lt; ${vReal}$ then Real $A$ pays $v$ (leaving $B$ with <strong class="text-mRed">${-fine}</strong>). If $v &gt; ${vReal}$, $B$ overpays and gets ${vFake} - v &lt; 0$. Either way, Fake $B$ loses!`;
+          document.getElementById('solText-2').innerHTML =
+            `Knowing Step 3 yields <strong class="text-mRed">${-fine}</strong> (or worse), Fake $B$ compares saying <strong class="text-mGreen">"No" (0)</strong> vs "Yes" (${-fine}). ${fine > 0 ? 'Since $0 &gt; ' + (-fine) + '$, Fake $B$ backs down!' : 'With $F=0$, deterrence vanishes!'}`;
+          document.getElementById('solText-1').innerHTML =
+            `Anticipating that Fake $B$ will say "No" in Step 2, Real $A$ compares saying <strong class="text-mGreen">"Yes" (${vReal})</strong> vs "No" (0). Real $A$ says <strong>"Yes"</strong>!`;
+          document.getElementById('solPunchline').innerHTML =
+            `<strong class="text-mGreen">Subgame Perfect Outcome:</strong> Real $A$ says "Yes", Fake $B$ says "No" &rarr; <strong class="text-ink">Real Mom $A$ gets the baby for free (${vReal}, 0)</strong>. Step 3 is never reached!`;
+        } else {
+          // CASE 2: A is Fake, B is Real
+          // Step 3: Real B sets vOpt between V_fake and V_real. Fake A declines (-F > V_fake - vOpt - F). Real B gets V_real - vOpt > 0.
+          if (s3Active) {
+            styleEdge('edge-S3-Decline', s1Active ? 'pruned' : 'subgame');
+            styleEdge('edge-S3-Pay', 'pruned');
+            styleLeaf('leaf-S3-Decline', s1Active ? null : '#F4D03F', s1Active);
+            styleLeaf('leaf-S3-Pay', null, true);
+          }
+          // Step 2: Real B compares Yes (vReal - vOpt > 0) vs No (0) -> chooses Yes!
+          if (s2Active) {
+            styleEdge('edge-B-Yes', s1Active ? 'pruned' : 'subgame');
+            styleEdge('edge-B-No', 'pruned');
+            styleLeaf('leaf-B-No', null, true);
+          }
+          // Step 1: Fake A compares No (0) vs Yes (-F < 0) -> chooses No!
+          if (s1Active) {
+            styleEdge('edge-A-No', 'equilibrium');
+            styleEdge('edge-A-Yes', 'pruned');
+            styleLeaf('leaf-A-No', '#83C167', false);
+          }
+
+          document.getElementById('solText-3').innerHTML =
+            `In Step 3, Real $B$ announces $v = ${vOpt}$ (between $V_{\\text{fake}}=${vFake}$ and $V_{\\text{real}}=${vReal}$). Fake $A$ declines (<strong class="text-mRed">${-fine}</strong> &gt; ${payS3PayA}), so Real $B$ gets the baby with profit <strong class="text-mGreen">+${payS3DecB}</strong>!`;
+          document.getElementById('solText-2').innerHTML =
+            `Because Step 3 yields <strong class="text-mGreen">+${payS3DecB} &gt; 0</strong>, Real $B$ will strictly say <strong>"Yes"</strong> in Step 2 rather than give up the baby for $0$.`;
+          document.getElementById('solText-1').innerHTML =
+            `Anticipating that Real $B$ will challenge and force Fake $A$ to pay fine <strong class="text-mRed">${-fine}</strong>, Fake $A$ compares saying <strong class="text-mGreen">"No" (0)</strong> vs "Yes" (${-fine}). ${fine > 0 ? 'Fake $A$ backs down immediately!' : 'With $F=0$, Fake $A$ has no penalty for bluffing!'}`;
+          document.getElementById('solPunchline').innerHTML =
+            `<strong class="text-mGreen">Subgame Perfect Outcome:</strong> Fake $A$ says "No" immediately &rarr; <strong class="text-ink">Real Mom $B$ gets the baby for free (0, ${vReal})</strong>. Step 3 is never reached!`;
+        }
+
+        // Highlight active trace cards
+        [3, 2, 1].forEach((n) => {
+          const card = document.getElementById('solTrace-' + n);
+          const highlighted = (step === n);
+          const visible = (step === 0) || (step <= n);
+          card.style.opacity = visible ? '1' : '0.35';
+          card.classList.toggle('border-mGold', highlighted);
+        });
+
+        renderMath(document.getElementById('chapter-4'));
+      }
+
+      /* ---------------------------------------------------------------
+         MASTER 60FPS ANIMATION LOOP & INITIALIZATION
+      --------------------------------------------------------------- */
+      let lastTime = performance.now();
+
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (currentChapter === 0) {
+          drawOverviewCanvas(dt);
+        } else if (currentChapter === 2) {
+          drawCocoTransfer(dt);
+        } else if (currentChapter === 3) {
+          drawPeerTeaching(dt);
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      window.addEventListener('resize', () => {
+        if (currentChapter === 1) drawCEGeometry();
+        if (currentChapter === 2) drawCocoTransfer(0);
+        if (currentChapter === 3) drawPeerTeaching(0);
+      });
+
+      window.addEventListener('load', () => {
+        // Initialize all modules cleanly
+        switchChapter(0);
+        setChickenView('correlated');
+        setCEWeights(3.33, 3.33, 3.33);
+        dealCard('C');
+        setCocoPreset('boost');
+        setTeachMechanism('naive');
+        setSolomonStep(1);
+        onSolomonParamsChange();
+
+        // Render KaTeX once CDN script finishes loading
+        renderMath(document.body);
+        setTimeout(() => renderMath(document.body), 400);
+
+        // Start animation loop
+        lastTime = performance.now();
+        requestAnimationFrame(tick);
+      });
+    })();
+  </script>
+</body>
+</html>

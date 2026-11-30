@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reward Shaping in MDPs — 3B1B-Style Visual Explainer</title>
+
+  <!-- Tailwind CSS for responsive layout & utility styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- KaTeX for crisp Manim-grade mathematical typesetting (with graceful fallback) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+
+  <!-- Google Fonts: Inter (UI) + Newsreader / STIX-like Serif (Narrative & Math) + JetBrains Mono (Numbers) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            manimBg: '#0b0d14',
+            manimPanel: '#11141d',
+            manimCard: '#151925',
+            manimBorder: '#23293a',
+            manimCyan: '#58C4DD',
+            manimGold: '#F4D03F',
+            manimTeal: '#45D09E',
+            manimCoral: '#FC6255',
+            manimPurple: '#9A72AC',
+            manimText: '#ECEFF4',
+            manimMuted: '#9AA5B8',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'Cambria Math', 'serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       3Blue1Brown / Manim Aesthetic System
+       ========================================================================== */
+    :root {
+      --bg-deep: #0b0d14;
+      --bg-panel: #11141d;
+      --cyan: #58C4DD;
+      --gold: #F4D03F;
+      --teal: #45D09E;
+      --coral: #FC6255;
+      --purple: #9A72AC;
+      --text-main: #ECEFF4;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle dark ambient vignette */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(88, 196, 221, 0.06), transparent 40%),
+        radial-gradient(circle at 82% 88%, rgba(154, 114, 172, 0.06), transparent 42%);
+      z-index: 0;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Custom Manim-styled range sliders */
+    input[type="range"].manim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #1f2638;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--slider-accent, #58C4DD);
+      border: 2px solid #0b0d14;
+      box-shadow: 0 0 12px var(--slider-glow, rgba(88, 196, 221, 0.55));
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.16);
+    }
+    input[type="range"].manim-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--slider-accent, #58C4DD);
+      border: 2px solid #0b0d14;
+      box-shadow: 0 0 12px var(--slider-glow, rgba(88, 196, 221, 0.55));
+      cursor: pointer;
+    }
+
+    /* Glassy dark cards with crisp Manim hairlines */
+    .manim-card {
+      background: linear-gradient(180deg, rgba(21, 25, 37, 0.92) 0%, rgba(15, 18, 28, 0.96) 100%);
+      border: 1px solid #23293a;
+      border-radius: 16px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Canvas framing */
+    .canvas-stage {
+      background-color: #0d1018;
+      border: 1px solid #22293b;
+      border-radius: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .canvas-stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Narrative quote block in Grant Sanderson style */
+    .insight-note {
+      border-left: 3px solid #58C4DD;
+      background: linear-gradient(90deg, rgba(88, 196, 221, 0.08), rgba(88, 196, 221, 0.01));
+    }
+
+    .insight-note.gold {
+      border-left-color: #F4D03F;
+      background: linear-gradient(90deg, rgba(244, 208, 63, 0.09), rgba(244, 208, 63, 0.01));
+    }
+
+    .insight-note.coral {
+      border-left-color: #FC6255;
+      background: linear-gradient(90deg, rgba(252, 98, 85, 0.11), rgba(252, 98, 85, 0.01));
+    }
+
+    .insight-note.teal {
+      border-left-color: #45D09E;
+      background: linear-gradient(90deg, rgba(69, 208, 158, 0.09), rgba(69, 208, 158, 0.01));
+    }
+
+    /* Chapter fade-in animation */
+    .chapter-panel {
+      display: none;
+      animation: fadeSlideIn 0.35s ease-out;
+    }
+    .chapter-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Subtle pulse for alerts */
+    @keyframes pulseGlowCoral {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(252, 98, 85, 0.45); }
+      50% { box-shadow: 0 0 18px 2px rgba(252, 98, 85, 0.45); }
+    }
+    .pulse-coral {
+      animation: pulseGlowCoral 1.8s infinite;
+    }
+
+    /* KaTeX dark mode fine-tuning */
+    .katex {
+      font-size: 1.08em;
+      color: #ECEFF4;
+    }
+    .katex-display {
+      margin: 0.45em 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 4px 0;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0d14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #252c3f;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #36415c;
+    }
+
+    /* Toggle switch */
+    .toggle-track {
+      transition: background-color 0.25s ease;
+    }
+    .toggle-thumb {
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+  </style>
+</head>
+<body class="font-sans text-manimText selection:bg-manimCyan/30 selection:text-white">
+
+  <div class="app-shell min-h-screen flex flex-col lg:flex-row">
+
+    <!-- ======================================================================
+         LEFT SIDEBAR NAVIGATION (Desktop)
+         ====================================================================== -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-72 xl:w-80 shrink-0 bg-manimPanel/95 border-r border-manimBorder sticky top-0 h-screen p-6 justify-between">
+      <div>
+        <!-- Brand / Course Header -->
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-manimCyan/25 to-manimPurple/25 border border-manimCyan/40 flex items-center justify-center shrink-0">
+            <!-- Mini stylized 3B1B-esque iris/vector icon -->
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" stroke="#58C4DD" stroke-width="1.6" />
+              <circle cx="12" cy="12" r="5" stroke="#F4D03F" stroke-width="1.5" stroke-dasharray="3 2" />
+              <circle cx="12" cy="12" r="2.2" fill="#45D09E" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-[11px] uppercase tracking-[0.18em] text-manimCyan font-semibold">OMSCS CS7642 • Week 12</div>
+            <h1 class="font-serif text-lg font-semibold leading-tight text-white">Reward Shaping</h1>
+          </div>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="mb-6">
+          <div class="flex items-center justify-between text-xs text-manimMuted mb-1.5">
+            <span>Course Progress</span>
+            <span id="sidebar-progress-label" class="font-mono text-manimCyan">1 / 4</span>
+          </div>
+          <div class="w-full h-1.5 bg-[#1b2030] rounded-full overflow-hidden">
+            <div id="sidebar-progress-bar" class="h-full bg-gradient-to-r from-manimCyan via-manimTeal to-manimGold rounded-full transition-all duration-500" style="width: 25%"></div>
+          </div>
+        </div>
+
+        <!-- Chapter List -->
+        <nav class="space-y-2" aria-label="Chapters">
+          <button data-chapter="1" class="nav-btn w-full text-left p-3.5 rounded-xl border transition-all duration-200 flex items-start gap-3">
+            <span class="chapter-num w-6 h-6 rounded-lg text-xs font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">01</span>
+            <div>
+              <div class="text-sm font-semibold leading-snug">Scaling &amp; Shifting</div>
+              <div class="text-xs text-manimMuted mt-0.5">Linear policy-preserving transforms</div>
+            </div>
+          </button>
+
+          <button data-chapter="2" class="nav-btn w-full text-left p-3.5 rounded-xl border transition-all duration-200 flex items-start gap-3">
+            <span class="chapter-num w-6 h-6 rounded-lg text-xs font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">02</span>
+            <div>
+              <div class="text-sm font-semibold leading-snug">The Soccer Farming Trap</div>
+              <div class="text-xs text-manimMuted mt-0.5">Sparse vs. Naive vs. Potential hints</div>
+            </div>
+          </button>
+
+          <button data-chapter="3" class="nav-btn w-full text-left p-3.5 rounded-xl border transition-all duration-200 flex items-start gap-3">
+            <span class="chapter-num w-6 h-6 rounded-lg text-xs font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">03</span>
+            <div>
+              <div class="text-sm font-semibold leading-snug">The Telescoping Sum</div>
+              <div class="text-xs text-manimMuted mt-0.5">Why &gamma;&Psi;(s&prime;) cancels cleanly</div>
+            </div>
+          </button>
+
+          <button data-chapter="4" class="nav-btn w-full text-left p-3.5 rounded-xl border transition-all duration-200 flex items-start gap-3">
+            <span class="chapter-num w-6 h-6 rounded-lg text-xs font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">04</span>
+            <div>
+              <div class="text-sm font-semibold leading-snug">Wiewiora Equivalence</div>
+              <div class="text-xs text-manimMuted mt-0.5">Potentials = Q-table initialization</div>
+            </div>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Footer Legend -->
+      <div class="pt-5 border-t border-manimBorder/80">
+        <div class="text-[11px] uppercase tracking-wider text-manimMuted mb-2.5 font-semibold">Color-Coded Math Legend</div>
+        <div class="grid grid-cols-2 gap-y-2 gap-x-2 text-xs">
+          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-manimCyan"></span><span>Reward / Q</span></div>
+          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-manimGold"></span><span>Optimal &pi;*</span></div>
+          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-manimTeal"></span><span>Potential &Psi;</span></div>
+          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-manimPurple"></span><span>Discount &gamma;</span></div>
+          <div class="flex items-center gap-2 col-span-2"><span class="w-2.5 h-2.5 rounded-full bg-manimCoral"></span><span>Policy Flip / Loop Trap</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ======================================================================
+         MOBILE / TABLET TOP BAR
+         ====================================================================== -->
+    <header class="lg:hidden sticky top-0 z-30 bg-manimPanel/95 backdrop-blur-md border-b border-manimBorder px-4 py-3">
+      <div class="flex items-center justify-between gap-3 mb-2.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-manimCyan/15 border border-manimCyan/40 flex items-center justify-center shrink-0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="9.5" stroke="#58C4DD" stroke-width="1.8" />
+              <circle cx="12" cy="12" r="4.5" stroke="#F4D03F" stroke-width="1.5" />
+              <circle cx="12" cy="12" r="2" fill="#45D09E" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-[10px] uppercase tracking-[0.16em] text-manimCyan font-semibold">OMSCS RL • Week 12</div>
+            <div class="font-serif text-base font-semibold leading-none text-white">Reward Shaping</div>
+          </div>
+        </div>
+        <span id="mobile-progress-label" class="font-mono text-xs text-manimCyan bg-manimCyan/10 border border-manimCyan/30 px-2.5 py-1 rounded-full">Ch 1 / 4</span>
+      </div>
+
+      <!-- Mobile Chapter Pills -->
+      <div class="grid grid-cols-4 gap-1.5">
+        <button data-chapter="1" class="nav-btn-mobile py-2 px-1.5 rounded-lg text-xs font-medium text-center border transition-all">1. Scale</button>
+        <button data-chapter="2" class="nav-btn-mobile py-2 px-1.5 rounded-lg text-xs font-medium text-center border transition-all">2. Soccer</button>
+        <button data-chapter="3" class="nav-btn-mobile py-2 px-1.5 rounded-lg text-xs font-medium text-center border transition-all">3. Proof</button>
+        <button data-chapter="4" class="nav-btn-mobile py-2 px-1.5 rounded-lg text-xs font-medium text-center border transition-all">4. Q-Init</button>
+      </div>
+      <div class="w-full h-1 bg-[#1b2030] rounded-full overflow-hidden mt-2.5">
+        <div id="mobile-progress-bar" class="h-full bg-gradient-to-r from-manimCyan via-manimTeal to-manimGold transition-all duration-500" style="width: 25%"></div>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         MAIN CONTENT STAGE
+         ====================================================================== -->
+    <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-10 py-6 lg:py-9 max-w-[1340px] mx-auto w-full">
+
+      <!-- ====================================================================
+           CHAPTER 1: POLICY-PRESERVING TRANSFORMATIONS (SCALING & SHIFTING)
+           ==================================================================== -->
+      <section id="chapter-1" class="chapter-panel active space-y-6">
+        <!-- Chapter Header -->
+        <div class="space-y-3">
+          <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-manimCyan bg-manimCyan/10 border border-manimCyan/25 px-3 py-1 rounded-full">
+            <span>Chapter 01</span>
+            <span class="opacity-40">•</span>
+            <span>Linear Reward Transformations</span>
+          </div>
+          <h2 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+            Refactoring the Reward Function
+          </h2>
+          <p class="font-serif text-lg sm:text-xl text-manimMuted leading-relaxed max-w-4xl">
+            Think of an MDP's reward function <span class="math-inline" data-tex="\color{#58C4DD}{R(s,a)}">R(s,a)</span> as a
+            <span class="text-white italic">programming language</span> for telling an agent what to care about.
+            Just like refactoring code for speed or readability without changing its output, we want to reshape rewards so the agent learns faster—while guaranteeing the optimal policy
+            <span class="math-inline" data-tex="\color{#F4D03F}{\pi^*(s) = \arg\max_a Q^*(s,a)}">π*(s) = argmax Q*(s,a)</span> never changes.
+          </p>
+        </div>
+
+        <!-- Master Equation Banner -->
+        <div class="manim-card p-4 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div class="text-center md:text-left">
+            <div class="text-xs uppercase tracking-wider text-manimMuted mb-1">Transformed Reward &amp; Resulting Q-Values</div>
+            <div class="math-display text-base sm:text-lg" data-tex="\color{#58C4DD}{R'(s,a)} = \color{#F4D03F}{c}\,\color{#58C4DD}{R(s,a)} + \color{#45D09E}{b} \quad\Longrightarrow\quad \color{#58C4DD}{Q'(s,a)} = \color{#F4D03F}{c}\,\color{#58C4DD}{Q(s,a)} + \frac{\color{#45D09E}{b}}{1 - \color{#9A72AC}{\gamma}}">
+              R'(s,a) = c R(s,a) + b  ⇒  Q'(s,a) = c Q(s,a) + b / (1 - γ)
+            </div>
+          </div>
+          <div id="ch1-status-badge" class="shrink-0 px-4 py-2 rounded-xl border text-sm font-medium flex items-center gap-2 transition-all bg-manimTeal/10 border-manimTeal/40 text-manimTeal">
+            <span class="w-2.5 h-2.5 rounded-full bg-manimTeal"></span>
+            <span id="ch1-status-text">Optimal Policy &pi;* Preserved (a₂)</span>
+          </div>
+        </div>
+
+        <!-- Warning Banner when c <= 0 -->
+        <div id="ch1-flip-warning" class="hidden manim-card p-4 border-manimCoral/70 bg-manimCoral/10 pulse-coral">
+          <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-manimCoral/20 text-manimCoral flex items-center justify-center shrink-0 font-bold text-lg">!</div>
+            <div>
+              <h4 id="ch1-warning-title" class="font-semibold text-manimCoral text-base">Policy Flipped! Negative Scaling Reverses Rankings</h4>
+              <p id="ch1-warning-body" class="text-sm text-manimText/90 mt-0.5 leading-relaxed">
+                Multiplying rewards by a negative constant <span class="font-mono text-manimCoral">c &lt; 0</span> turns the best action into the worst action and the worst action into the new winner! Positive scaling (<span class="font-mono text-manimGold">c &gt; 0</span>) is strictly required.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Visual Grid: Q-Bar Chart + Geometric Series Stacker -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+          <!-- Left Canvas: Q-Values for 4 Actions -->
+          <div class="xl:col-span-7 manim-card p-4 sm:p-5 flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-semibold text-white tracking-wide">Action-Value Landscape in State <span class="font-serif italic text-manimCyan">s</span></h3>
+                <p class="text-xs text-manimMuted">Notice how the winning bar (<span class="text-manimGold font-medium">Gold</span>) behaves as you scale or shift.</p>
+              </div>
+              <div class="text-right font-mono text-xs text-manimMuted">
+                <div>Base winner: <span class="text-manimGold">a₂</span></div>
+                <div>Current winner: <span id="ch1-winner-readout" class="text-manimGold font-semibold">a₂</span></div>
+              </div>
+            </div>
+            <div class="canvas-stage w-full h-[320px] sm:h-[360px]">
+              <canvas id="ch1-qbars-canvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Right Canvas: Geometric Series Stacker -->
+          <div class="xl:col-span-5 manim-card p-4 sm:p-5 flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-semibold text-white tracking-wide">Why <span class="font-mono text-manimTeal">b / (1 &minus; &gamma;)</span>?</h3>
+                <p class="text-xs text-manimMuted">Every future step gets <span class="font-mono text-manimTeal">+b</span>, discounted by <span class="font-mono text-manimPurple">&gamma;ᵗ</span>.</p>
+              </div>
+              <div class="font-mono text-xs px-2.5 py-1 rounded-lg bg-[#0d1018] border border-manimBorder text-manimTeal">
+                Limit = <span id="ch1-series-limit">0.00</span>
+              </div>
+            </div>
+            <div class="canvas-stage w-full h-[320px] sm:h-[360px]">
+              <canvas id="ch1-series-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sliders & Interactive Controls -->
+        <div class="manim-card p-5 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-manimBorder/80">
+            <div class="text-sm font-semibold text-white">Interactive Parameters</div>
+            <div class="flex flex-wrap gap-2">
+              <button id="ch1-preset-flip" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-manimCoral/15 hover:bg-manimCoral/25 text-manimCoral border border-manimCoral/40 transition">
+                Try c = &minus;1.0 (Break &pi;*)
+              </button>
+              <button id="ch1-preset-shift" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-manimTeal/15 hover:bg-manimTeal/25 text-manimTeal border border-manimTeal/40 transition">
+                Try b = +2.0, &gamma; = 0.8
+              </button>
+              <button id="ch1-reset-btn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1b2233] hover:bg-[#252f46] text-manimText border border-manimBorder transition">
+                Reset Defaults
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Scalar c -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-sm">
+                <label for="slider-c" class="font-medium text-manimText">Scalar Multiplier <span class="font-serif italic text-manimGold text-base">c</span></label>
+                <span id="val-c" class="font-mono text-manimGold font-semibold bg-manimGold/10 px-2 py-0.5 rounded">1.00</span>
+              </div>
+              <input id="slider-c" type="range" min="-2.0" max="3.0" step="0.05" value="1.0" class="manim-slider" style="--slider-accent: #F4D03F; --slider-glow: rgba(244, 208, 63, 0.55);" />
+              <div class="flex justify-between text-[11px] font-mono text-manimMuted">
+                <span>&minus;2.0</span>
+                <span class="text-manimCoral">0 (Danger)</span>
+                <span>+3.0</span>
+              </div>
+            </div>
+
+            <!-- Additive Shift b -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-sm">
+                <label for="slider-b" class="font-medium text-manimText">Additive Shift <span class="font-serif italic text-manimTeal text-base">b</span></label>
+                <span id="val-b" class="font-mono text-manimTeal font-semibold bg-manimTeal/10 px-2 py-0.5 rounded">0.00</span>
+              </div>
+              <input id="slider-b" type="range" min="-5.0" max="5.0" step="0.1" value="0.0" class="manim-slider" style="--slider-accent: #45D09E; --slider-glow: rgba(69, 208, 158, 0.55);" />
+              <div class="flex justify-between text-[11px] font-mono text-manimMuted">
+                <span>&minus;5.0</span>
+                <span>0.0</span>
+                <span>+5.0</span>
+              </div>
+            </div>
+
+            <!-- Discount Gamma -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-sm">
+                <label for="slider-gamma" class="font-medium text-manimText">Discount Factor <span class="font-serif italic text-manimPurple text-base">&gamma;</span></label>
+                <span id="val-gamma" class="font-mono text-manimPurple font-semibold bg-manimPurple/10 px-2 py-0.5 rounded">0.70</span>
+              </div>
+              <input id="slider-gamma" type="range" min="0.0" max="0.90" step="0.05" value="0.70" class="manim-slider" style="--slider-accent: #9A72AC; --slider-glow: rgba(154, 114, 172, 0.55);" />
+              <div class="flex justify-between text-[11px] font-mono text-manimMuted">
+                <span>0.00</span>
+                <span>0.50</span>
+                <span>0.90</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grant Sanderson-style Insight Caption -->
+        <div class="insight-note rounded-r-xl p-4 sm:p-5">
+          <p class="font-serif text-base sm:text-lg text-manimText/95 leading-relaxed">
+            <span class="text-manimCyan font-semibold not-italic font-sans text-xs uppercase tracking-wider mr-2">Intuition</span>
+            Notice what happens when you add a constant <span class="font-serif italic text-manimTeal">b</span> to every step's reward. Because an infinite-horizon agent collects <span class="font-serif italic text-manimTeal">b</span> at every future timestep, the Q-values don't just shift by <span class="font-serif italic text-manimTeal">b</span>—they shift by the infinite geometric series
+            <span class="math-inline" data-tex="\color{#45D09E}{b} + \color{#9A72AC}{\gamma}\color{#45D09E}{b} + \color{#9A72AC}{\gamma}^2\color{#45D09E}{b} + \dots = \frac{\color{#45D09E}{b}}{1-\color{#9A72AC}{\gamma}}">b + γb + γ²b + ... = b/(1-γ)</span>.
+            Crucially, <em>every</em> action rides up or down on the exact same elevator, so the tallest bar stays the tallest bar.
+          </p>
+        </div>
+
+        <!-- Chapter Footer Nav -->
+        <div class="flex justify-end pt-2">
+          <button data-goto="2" class="goto-btn px-5 py-3 rounded-xl bg-manimCyan/15 hover:bg-manimCyan/25 border border-manimCyan/45 text-manimCyan font-medium text-sm flex items-center gap-2 transition">
+            <span>Next: Chapter 2 — The Soccer Farming Trap</span>
+            <span>&rarr;</span>
+          </button>
+        </div>
+      </section>
+
+
+      <!-- ====================================================================
+           CHAPTER 2: THE SOCCER FIELD & THE "FARMING" TRAP
+           ==================================================================== -->
+      <section id="chapter-2" class="chapter-panel space-y-6">
+        <!-- Chapter Header -->
+        <div class="space-y-3">
+          <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-manimGold bg-manimGold/10 border border-manimGold/25 px-3 py-1 rounded-full">
+            <span>Chapter 02</span>
+            <span class="opacity-40">•</span>
+            <span>Reward Shaping &amp; Suboptimal Loops</span>
+          </div>
+          <h2 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+            The Soccer Pitch &amp; The "Farming" Trap
+          </h2>
+          <p class="font-serif text-lg sm:text-xl text-manimMuted leading-relaxed max-w-4xl">
+            Scaling and shifting preserve <span class="math-inline" data-tex="\color{#F4D03F}{\pi^*}">π*</span>, but they don't give an agent <em>hints</em> in a sparse world.
+            Imagine a soccer robot that only gets <span class="font-mono text-manimGold">+100</span> for scoring in the blue goal.
+            Try switching between the three reward schemes below to see how naive hints accidentally create a catastrophic loophole—and how potential functions close it.
+          </p>
+        </div>
+
+        <!-- Mode Selector Tabs -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <button data-soccer-mode="sparse" class="soccer-mode-btn text-left p-4 rounded-xl border transition-all">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-semibold text-sm text-white">1. Sparse Reward</span>
+              <span class="font-mono text-xs px-2 py-0.5 rounded bg-manimMuted/15 text-manimMuted">+100 Goal only</span>
+            </div>
+            <p class="text-xs text-manimMuted leading-relaxed">No intermediate hints. The agent wanders blindly; reward stays flat at 0.</p>
+          </button>
+
+          <button data-soccer-mode="naive" class="soccer-mode-btn text-left p-4 rounded-xl border transition-all">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-semibold text-sm text-white">2. Naive Shaping</span>
+              <span class="font-mono text-xs px-2 py-0.5 rounded bg-manimCoral/15 text-manimCoral">+10 Near/Touch</span>
+            </div>
+            <p class="text-xs text-manimMuted leading-relaxed">Agent exploits the hint: taps &amp; orbits the ball forever to farm +10 repeatedly!</p>
+          </button>
+
+          <button data-soccer-mode="potential" class="soccer-mode-btn text-left p-4 rounded-xl border transition-all">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-semibold text-sm text-white">3. Potential-Based</span>
+              <span class="font-mono text-xs px-2 py-0.5 rounded bg-manimTeal/15 text-manimTeal">&gamma;&Psi;(s&prime;) &minus; &Psi;(s)</span>
+            </div>
+            <p class="text-xs text-manimMuted leading-relaxed">Change-in-state bonus! Moving away forfeits the bonus, so it scores cleanly.</p>
+          </button>
+        </div>
+
+        <!-- Soccer Simulation Stage + Telemetry -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+          <!-- Pitch Canvas -->
+          <div class="xl:col-span-8 manim-card p-4 sm:p-5 flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <span class="text-sm font-semibold text-white">Interactive Soccer Pitch</span>
+                <span id="soccer-loop-badge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-semibold bg-manimCoral/20 border border-manimCoral text-manimCoral pulse-coral">
+                  Positive Loop Detected!
+                </span>
+                <span id="soccer-goal-badge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-semibold bg-manimGold/20 border border-manimGold text-manimGold">
+                  GOAL SCORED! +100
+                </span>
+              </div>
+
+              <!-- Playback Controls -->
+              <div class="flex items-center gap-2">
+                <button id="soccer-play-btn" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-manimCyan/20 hover:bg-manimCyan/30 text-manimCyan border border-manimCyan/45 transition">
+                  Pause
+                </button>
+                <button id="soccer-speed-btn" class="px-3 py-1.5 rounded-lg text-xs font-mono bg-[#1a2030] hover:bg-[#232b40] text-manimText border border-manimBorder transition">
+                  1.0x
+                </button>
+                <button id="soccer-reset-btn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1a2030] hover:bg-[#232b40] text-manimText border border-manimBorder transition">
+                  Reset
+                </button>
+              </div>
+            </div>
+
+            <div class="canvas-stage w-full h-[300px] sm:h-[360px]">
+              <canvas id="ch2-soccer-canvas"></canvas>
+            </div>
+
+            <!-- Live Step Math Strip (especially vivid in Potential mode) -->
+            <div id="soccer-step-math" class="rounded-xl bg-[#0d1018] border border-manimBorder px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+              <div class="flex items-center gap-2">
+                <span class="text-manimMuted">Last Step:</span>
+                <span id="soccer-math-formula" class="text-manimCyan">Waiting for move...</span>
+              </div>
+              <div class="flex items-center gap-4">
+                <span>Base r: <strong id="soccer-base-r" class="text-white">0.00</strong></span>
+                <span>Shaping: <strong id="soccer-shape-r" class="text-manimTeal">0.00</strong></span>
+                <span>Cumulative: <strong id="soccer-cum-r" class="text-manimGold">0.00</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Panel: Cumulative Reward Chart + Change-in-State Explainer -->
+          <div class="xl:col-span-4 flex flex-col gap-5">
+            <!-- Cumulative Reward Chart -->
+            <div class="manim-card p-4 sm:p-5 flex-1 flex flex-col">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-semibold text-white">Cumulative Reward Over Time</h3>
+                <span id="soccer-step-count" class="font-mono text-xs text-manimMuted">t = 0</span>
+              </div>
+              <div class="canvas-stage w-full h-[185px] flex-1">
+                <canvas id="ch2-chart-canvas"></canvas>
+              </div>
+            </div>
+
+            <!-- Lecture Numerical Intuition Card -->
+            <div class="manim-card p-4 sm:p-5 space-y-3">
+              <div class="text-xs uppercase tracking-wider text-manimTeal font-semibold">Lecture Example: Change-in-State Bonus</div>
+              <p class="text-xs text-manimMuted leading-relaxed">
+                Suppose we set potential <span class="font-mono text-manimTeal">&Psi;(s) = 1 / distance</span> to the ball:
+              </p>
+              <div class="space-y-2 text-xs font-mono">
+                <div class="p-2.5 rounded-lg bg-manimTeal/10 border border-manimTeal/30 flex items-center justify-between">
+                  <span class="text-manimText">10px &rarr; 5px (closer)</span>
+                  <span class="text-manimTeal font-semibold">1/5 &minus; 1/10 = +0.10</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-manimCoral/10 border border-manimCoral/30 flex items-center justify-between">
+                  <span class="text-manimText">5px &rarr; 10px (back off)</span>
+                  <span class="text-manimCoral font-semibold">1/10 &minus; 1/5 = &minus;0.10</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-[#0d1018] border border-manimBorder flex items-center justify-between">
+                  <span class="text-manimMuted">Full loop net gain (with &gamma;&lt;1):</span>
+                  <span class="text-manimGold font-semibold">&le; 0.00 (No farming!)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Narrative Insight Box (dynamically updates per mode) -->
+        <div id="soccer-insight-box" class="insight-note gold rounded-r-xl p-4 sm:p-5">
+          <p id="soccer-insight-text" class="font-serif text-base sm:text-lg text-manimText/95 leading-relaxed">
+            Here's the catch with naive reward shaping: if you reward the agent for <em>being</em> near the ball instead of <em>making progress</em>, a clever optimizer realizes it can collect +10 infinitely many times just by dancing back and forth next to the ball—beating the +100 goal without ever scoring!
+          </p>
+        </div>
+
+        <!-- Chapter Footer Nav -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <button data-goto="1" class="goto-btn px-4 py-2.5 rounded-xl bg-[#161c2b] hover:bg-[#1e2639] border border-manimBorder text-manimMuted hover:text-white text-sm transition">
+            &larr; Chapter 1: Scaling &amp; Shifting
+          </button>
+          <button data-goto="3" class="goto-btn px-5 py-3 rounded-xl bg-manimCyan/15 hover:bg-manimCyan/25 border border-manimCyan/45 text-manimCyan font-medium text-sm flex items-center gap-2 transition">
+            <span>Next: Chapter 3 — The Telescoping Sum Proof</span>
+            <span>&rarr;</span>
+          </button>
+        </div>
+      </section>
+
+
+      <!-- ====================================================================
+           CHAPTER 3: THE TELESCOPING SUM (ALGEBRAIC PROOF)
+           ==================================================================== -->
+      <section id="chapter-3" class="chapter-panel space-y-6">
+        <!-- Chapter Header -->
+        <div class="space-y-3">
+          <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-manimTeal bg-manimTeal/10 border border-manimTeal/25 px-3 py-1 rounded-full">
+            <span>Chapter 03</span>
+            <span class="opacity-40">•</span>
+            <span>Ng, Harada &amp; Russell (1999)</span>
+          </div>
+          <h2 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+            The Telescoping Sum: Why &pi;* Never Changes
+          </h2>
+          <p class="font-serif text-lg sm:text-xl text-manimMuted leading-relaxed max-w-4xl">
+            Why does subtracting <span class="math-inline" data-tex="\color{#45D09E}{\Psi(s)}">Ψ(s)</span> and adding <span class="math-inline" data-tex="\color{#9A72AC}{\gamma}\color{#45D09E}{\Psi(s')}">γΨ(s')</span> guarantee the optimal policy stays untouched—and why is that tiny factor of <span class="math-inline" data-tex="\color{#9A72AC}{\gamma}">γ</span> so essential? Watch the infinite sum collapse before your eyes.
+          </p>
+        </div>
+
+        <!-- Core Equation + Omit-Gamma Toggle Bar -->
+        <div class="manim-card p-4 sm:p-5 flex flex-col lg:flex-row items-center justify-between gap-4">
+          <div class="text-center lg:text-left">
+            <div class="text-xs uppercase tracking-wider text-manimMuted mb-1">Shaped Reward Formula</div>
+            <div id="ch3-eq-valid" class="math-display text-base sm:text-lg" data-tex="\color{#58C4DD}{R'(s,a,s')} = \color{#58C4DD}{R(s,a)} - \color{#45D09E}{\Psi(s)} + \color{#9A72AC}{\gamma}\,\color{#45D09E}{\Psi(s')}">
+              R'(s,a,s') = R(s,a) - Ψ(s) + γ Ψ(s')
+            </div>
+            <div id="ch3-eq-broken" class="hidden math-display text-base sm:text-lg" data-tex="\color{#FC6255}{R_{\text{broken}}'(s,a,s')} = \color{#58C4DD}{R(s,a)} - \color{#45D09E}{\Psi(s)} + \color{#FC6255}{\Psi(s')} \quad (\text{missing }\color{#9A72AC}{\gamma}\text{!})">
+              R'_broken(s,a,s') = R(s,a) - Ψ(s) + Ψ(s')  (missing γ!)
+            </div>
+          </div>
+
+          <!-- Interactive Toggle: Omit Gamma -->
+          <div class="flex items-center gap-3 bg-[#0d1018] border border-manimBorder rounded-xl px-4 py-3 shrink-0">
+            <div class="text-right">
+              <div class="text-xs font-semibold text-white">What if we omit &gamma; on &Psi;(s&prime;)?</div>
+              <div id="ch3-gamma-sub" class="text-[11px] text-manimTeal font-mono">Valid: R &minus; &Psi;(s) + &gamma;&Psi;(s&prime;)</div>
+            </div>
+            <button id="ch3-omit-gamma-toggle" role="switch" aria-checked="false" class="toggle-track relative inline-flex h-7 w-13 w-[52px] items-center rounded-full bg-[#242c40] p-1 cursor-pointer border border-manimBorder focus:outline-none">
+              <span class="toggle-thumb inline-block h-5 w-5 rounded-full bg-manimTeal shadow-md transform translate-x-0"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Animated Proof Canvas Stage -->
+        <div class="manim-card p-4 sm:p-5 space-y-4">
+          <!-- Controls Row -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button id="ch3-play-btn" class="px-4 py-2 rounded-lg text-xs font-semibold bg-manimCyan/20 hover:bg-manimCyan/30 text-manimCyan border border-manimCyan/45 transition flex items-center gap-1.5">
+                <span id="ch3-play-label">Play Animation</span>
+              </button>
+              <button id="ch3-prev-btn" class="px-3 py-2 rounded-lg text-xs font-medium bg-[#1a2030] hover:bg-[#232b40] text-manimText border border-manimBorder transition">
+                &larr; Step Back
+              </button>
+              <button id="ch3-next-btn" class="px-3 py-2 rounded-lg text-xs font-medium bg-[#1a2030] hover:bg-[#232b40] text-manimText border border-manimBorder transition">
+                Step Forward &rarr;
+              </button>
+              <button id="ch3-reset-btn" class="px-3 py-2 rounded-lg text-xs font-medium bg-[#1a2030] hover:bg-[#232b40] text-manimMuted hover:text-white border border-manimBorder transition">
+                Reset
+              </button>
+            </div>
+
+            <!-- Step Dots -->
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono text-manimMuted mr-1">Proof Stage:</span>
+              <div id="ch3-step-dots" class="flex items-center gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- High-DPI Animated Algebraic Proof Canvas -->
+          <div class="canvas-stage w-full h-[380px] sm:h-[430px]">
+            <canvas id="ch3-proof-canvas"></canvas>
+          </div>
+
+          <!-- Synchronized Step Caption -->
+          <div id="ch3-step-caption" class="insight-note teal rounded-r-xl p-4 transition-all">
+            <div id="ch3-caption-title" class="text-xs uppercase tracking-wider font-semibold text-manimTeal mb-1">Stage 1 of 6 — Trajectory &amp; Shaping Term</div>
+            <p id="ch3-caption-body" class="font-serif text-base sm:text-lg text-manimText/95 leading-relaxed">
+              Follow an agent along any infinite trajectory s₀ → s₁ → s₂ → s₃ → … . At every single transition, we add the shaping bonus F(sₜ, sₜ₊₁) = −Ψ(sₜ) + γΨ(sₜ₊₁).
+            </p>
+          </div>
+        </div>
+
+        <!-- Bottom Action-Invariance Verification Card -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="manim-card p-5 space-y-2.5">
+            <div class="text-xs uppercase tracking-wider text-manimGold font-semibold">The Punchline: Why &pi;* Is Unchanged</div>
+            <div class="math-display text-base" data-tex="\color{#58C4DD}{Q'(s,a)} = \color{#58C4DD}{Q(s,a)} - \color{#45D09E}{\Psi(s)}">
+              Q'(s,a) = Q(s,a) - Ψ(s)
+            </div>
+            <p class="font-serif text-sm sm:text-base text-manimMuted leading-relaxed">
+              Look closely at the surviving term <span class="font-mono text-manimTeal">&minus;&Psi;(s)</span>. Notice what is <em>missing</em> from its parentheses: there is no <span class="font-serif italic text-white">a</span>! Because <span class="font-mono text-manimTeal">&minus;&Psi;(s)</span> depends <strong>only</strong> on the starting state <span class="font-serif italic text-white">s</span>, every action in state <span class="font-serif italic text-white">s</span> shifts by the exact same amount—so <span class="math-inline" data-tex="\arg\max_a Q'(s,a) = \arg\max_a Q(s,a)">argmax Q'(s,a) = argmax Q(s,a)</span>.
+            </p>
+          </div>
+
+          <div class="manim-card p-5 space-y-2.5 border-manimCoral/30">
+            <div class="text-xs uppercase tracking-wider text-manimCoral font-semibold">Why Omitting &gamma; Breaks Everything</div>
+            <div class="math-display text-base" data-tex="\text{Leftover} = \sum_{t=1}^{\infty} \color{#9A72AC}{\gamma}^{t-1}(1 - \color{#9A72AC}{\gamma})\,\color{#FC6255}{\Psi(s_t)}">
+              Leftover = Σ γ^(t-1) (1 - γ) Ψ(s_t)
+            </div>
+            <p class="font-serif text-sm sm:text-base text-manimMuted leading-relaxed">
+              Without <span class="font-mono text-manimPurple">&gamma;</span> on <span class="font-mono text-manimTeal">&Psi;(s&prime;)</span>, receiving <span class="font-mono text-manimTeal">+&Psi;(s₁)</span> <em>today</em> is worth more than paying <span class="font-mono text-manimCoral">&minus;&gamma;&Psi;(s₁)</span> <em>tomorrow</em>! That positive gap <span class="font-mono text-manimCoral">(1&minus;&gamma;)&Psi;(s₁)</span> lets a discounted agent borrow against the future and farm positive cycles all over again.
+            </p>
+          </div>
+        </div>
+
+        <!-- Chapter Footer Nav -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <button data-goto="2" class="goto-btn px-4 py-2.5 rounded-xl bg-[#161c2b] hover:bg-[#1e2639] border border-manimBorder text-manimMuted hover:text-white text-sm transition">
+            &larr; Chapter 2: Soccer Farming Trap
+          </button>
+          <button data-goto="4" class="goto-btn px-5 py-3 rounded-xl bg-manimCyan/15 hover:bg-manimCyan/25 border border-manimCyan/45 text-manimCyan font-medium text-sm flex items-center gap-2 transition">
+            <span>Next: Chapter 4 — Wiewiora Equivalence</span>
+            <span>&rarr;</span>
+          </button>
+        </div>
+      </section>
+
+
+      <!-- ====================================================================
+           CHAPTER 4: THE WIEWIORA EQUIVALENCE (POTENTIALS = Q-INITIALIZATION)
+           ==================================================================== -->
+      <section id="chapter-4" class="chapter-panel space-y-6">
+        <!-- Chapter Header -->
+        <div class="space-y-3">
+          <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-manimPurple bg-manimPurple/10 border border-manimPurple/25 px-3 py-1 rounded-full">
+            <span>Chapter 04</span>
+            <span class="opacity-40">•</span>
+            <span>Wiewiora (2003) Theorem</span>
+          </div>
+          <h2 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+            The Big Twist: Potentials = Q-Table Initialization
+          </h2>
+          <p class="font-serif text-lg sm:text-xl text-manimMuted leading-relaxed max-w-4xl">
+            Here is one of the most elegant surprises in Reinforcement Learning. Eric Wiewiora proved that running Q-learning with potential-based shaping (starting at <span class="math-inline" data-tex="Q_0(s,a)=0">Q₀=0</span>) makes the <strong>exact same action choices at every single step</strong> as standard <em>unshaped</em> Q-learning initialized at <span class="math-inline" data-tex="\color{#F4D03F}{Q_0(s,a) = \Psi(s)}">Q₀(s,a) = Ψ(s)</span>.
+          </p>
+        </div>
+
+        <!-- Theorem Identity Strip -->
+        <div class="manim-card p-4 sm:p-5 flex flex-col lg:flex-row items-center justify-between gap-4">
+          <div class="text-center lg:text-left">
+            <div class="text-xs uppercase tracking-wider text-manimMuted mb-1">Exact Step-by-Step Algebraic Invariant</div>
+            <div class="math-display text-base sm:text-lg" data-tex="\color{#58C4DD}{Q_{\text{shaped}}(s,a)} + \color{#45D09E}{\Psi(s)} \;\equiv\; \color{#F4D03F}{Q_{\text{init}}(s,a)} \quad \forall\,(s,a), \;\forall\, t \ge 0">
+              Q_shaped(s,a) + Ψ(s) ≡ Q_init(s,a)  ∀ (s,a), ∀ t ≥ 0
+            </div>
+          </div>
+
+          <div id="wiewiora-match-badge" class="shrink-0 px-4 py-2.5 rounded-xl bg-manimTeal/15 border border-manimTeal/50 text-manimTeal flex items-center gap-2.5">
+            <span class="w-5 h-5 rounded-full bg-manimTeal text-manimBg flex items-center justify-center text-xs font-bold">&#10003;</span>
+            <div>
+              <div class="text-sm font-semibold leading-none">Identical Action Chosen &#10003;</div>
+              <div id="wiewiora-step-verify" class="text-[11px] font-mono opacity-90 mt-1">0 / 0 steps matched (max error: 0.00e+0)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Potential Function Presets -->
+        <div class="manim-card p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs uppercase tracking-wider text-manimMuted font-semibold">Choose Potential Function &Psi;(s)</div>
+            <div class="text-xs font-mono text-manimMuted">4&times;4 Gridworld • Goal = +10 • Step = &minus;0.1 • &alpha; = 0.25 • &gamma; = 0.90 • &epsilon; = 0.20</div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <button data-preset="distance" class="preset-btn text-left p-3 rounded-xl border transition-all">
+              <div class="text-xs font-semibold text-white">1. Distance Heuristic &Psi;(s)</div>
+              <div class="text-[11px] text-manimMuted mt-0.5">Higher potential closer to goal</div>
+            </button>
+            <button data-preset="perfect" class="preset-btn text-left p-3 rounded-xl border transition-all">
+              <div class="text-xs font-semibold text-white">2. Perfect &Psi;(s) = max Q*(s,a)</div>
+              <div class="text-[11px] text-manimMuted mt-0.5">Optimal Q&prime; = 0, suboptimal &lt; 0</div>
+            </button>
+            <button data-preset="optimistic" class="preset-btn text-left p-3 rounded-xl border transition-all">
+              <div class="text-xs font-semibold text-white">3. Optimistic Initialization</div>
+              <div class="text-[11px] text-manimMuted mt-0.5">Uniform +12 drives exploration</div>
+            </button>

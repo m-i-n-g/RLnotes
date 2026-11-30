@@ -1,0 +1,3254 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coordinating, Communicating, and Coaching — RL Week 12</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            manim: {
+              bg: '#0b0e14',
+              panel: '#121722',
+              panelLight: '#181f2e',
+              border: '#232d42',
+              blue: '#58C4DD',
+              gold: '#F4D03F',
+              red: '#FC6255',
+              green: '#83C167',
+              purple: '#9A72AC',
+              teal: '#5CD0B3',
+              text: '#ECEFF4',
+              muted: '#8B95A5'
+            }
+          },
+          fontFamily: {
+            serif: ['"EB Garamond"', 'Georgia', 'serif'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: EB Garamond (3B1B editorial), Inter (UI), JetBrains Mono (math readouts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for crisp LaTeX rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0b0e14;
+      --panel-dark: #121722;
+      --manim-blue: #58C4DD;
+      --manim-gold: #F4D03F;
+      --manim-red: #FC6255;
+      --manim-green: #83C167;
+      --manim-purple: #9A72AC;
+      --manim-teal: #5CD0B3;
+      --manim-text: #ECEFF4;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--manim-text);
+      font-family: 'Inter', system-ui, sans-serif;
+      background-image:
+        linear-gradient(to right, rgba(88, 196, 221, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(88, 196, 221, 0.035) 1px, transparent 1px);
+      background-size: 40px 40px;
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* Editorial 3B1B prose styling */
+    .prose-3b1b {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 1.24rem;
+      line-height: 1.72;
+      color: #dce2ec;
+    }
+    .prose-3b1b strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .prose-3b1b em {
+      color: #f0f4fa;
+    }
+
+    /* Manim glowing stage panels */
+    .manim-stage {
+      background: radial-gradient(circle at 50% 0%, rgba(24, 32, 48, 0.95), rgba(11, 14, 20, 0.98));
+      border: 1px solid rgba(88, 196, 221, 0.18);
+      box-shadow: 0 18px 50px -15px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .manim-card {
+      background: rgba(18, 23, 34, 0.88);
+      border: 1px solid rgba(139, 149, 165, 0.16);
+      backdrop-filter: blur(10px);
+    }
+
+    /* Custom 3B1B Range Sliders */
+    input[type="range"].manim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #1f293d;
+      outline: none;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #58C4DD;
+      border: 2px solid #0b0e14;
+      box-shadow: 0 0 12px rgba(88, 196, 221, 0.65);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"].manim-slider.slider-gold::-webkit-slider-thumb {
+      background: #F4D03F;
+      box-shadow: 0 0 12px rgba(244, 208, 63, 0.65);
+    }
+    input[type="range"].manim-slider.slider-green::-webkit-slider-thumb {
+      background: #83C167;
+      box-shadow: 0 0 12px rgba(131, 193, 103, 0.65);
+    }
+    input[type="range"].manim-slider.slider-purple::-webkit-slider-thumb {
+      background: #9A72AC;
+      box-shadow: 0 0 12px rgba(154, 114, 172, 0.65);
+    }
+    input[type="range"].manim-slider.slider-red::-webkit-slider-thumb {
+      background: #FC6255;
+      box-shadow: 0 0 12px rgba(252, 98, 85, 0.65);
+    }
+
+    /* Segmented buttons and pill transitions */
+    .btn-manim {
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn-manim:active {
+      transform: scale(0.97);
+    }
+
+    /* KaTeX dark mode fine tuning */
+    .katex {
+      font-size: 1.06em;
+    }
+    .katex-display {
+      margin: 0.75rem 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.25rem 0;
+    }
+
+    /* Active nav link glow */
+    .nav-pill.active {
+      background: rgba(88, 196, 221, 0.15);
+      color: #58C4DD;
+      border-color: rgba(88, 196, 221, 0.45);
+    }
+
+    /* Subtle pulse for active pipeline steps */
+    @keyframes stepPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(88, 196, 221, 0.45); }
+      50% { box-shadow: 0 0 18px 2px rgba(88, 196, 221, 0.35); }
+    }
+    .step-active {
+      animation: stepPulse 1.8s infinite;
+    }
+
+    /* Hide scrollbar for horizontal nav on small screens */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="antialiased selection:bg-manim-blue/30 selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- STICKY TOP CHAPTER NAVIGATOR & READING PROGRESS BAR                   -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-50 bg-manim-bg/85 backdrop-blur-md border-b border-manim-border/80">
+    <!-- Reading progress hairline -->
+    <div class="w-full h-[3px] bg-manim-panel overflow-hidden">
+      <div id="scroll-progress" class="h-full w-0 bg-gradient-to-r from-manim-blue via-manim-teal to-manim-gold transition-all duration-75"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <a href="#hero" class="flex items-center gap-2.5 shrink-0 group">
+        <span class="w-7 h-7 rounded-lg bg-manim-blue/15 border border-manim-blue/40 flex items-center justify-center font-mono text-xs font-semibold text-manim-blue group-hover:bg-manim-blue/25 transition">
+          π
+        </span>
+        <span class="font-mono text-xs sm:text-sm tracking-wider text-manim-text font-medium">
+          RL <span class="text-manim-muted">·</span> <span class="text-manim-blue">WEEK 12</span>
+        </span>
+      </a>
+
+      <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1" aria-label="Chapters">
+        <a href="#hero" data-section="hero" class="nav-pill px-3 py-1.5 rounded-full text-xs font-medium text-manim-muted border border-transparent hover:text-white whitespace-nowrap transition">Intro</a>
+        <a href="#ch1" data-section="ch1" class="nav-pill px-3 py-1.5 rounded-full text-xs font-medium text-manim-muted border border-transparent hover:text-white whitespace-nowrap transition">1. DEC-POMDPs</a>
+        <a href="#ch2" data-section="ch2" class="nav-pill px-3 py-1.5 rounded-full text-xs font-medium text-manim-muted border border-transparent hover:text-white whitespace-nowrap transition">2. Inverse RL</a>
+        <a href="#ch3" data-section="ch3" class="nav-pill px-3 py-1.5 rounded-full text-xs font-medium text-manim-muted border border-transparent hover:text-white whitespace-nowrap transition">3. Policy Shaping</a>
+        <a href="#ch4" data-section="ch4" class="nav-pill px-3 py-1.5 rounded-full text-xs font-medium text-manim-muted border border-transparent hover:text-white whitespace-nowrap transition">4. TTD-MDPs</a>
+        <a href="#synthesis" data-section="synthesis" class="nav-pill px-3 py-1.5 rounded-full text-xs font-medium text-manim-muted border border-transparent hover:text-white whitespace-nowrap transition">Synthesis</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pb-28">
+
+    <!-- =================================================================== -->
+    <!-- HERO / INTRO SECTION                                                -->
+    <!-- =================================================================== -->
+    <section id="hero" class="relative pt-12 pb-16 sm:pt-16 sm:pb-24 border-b border-manim-border/60">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <!-- Editorial Intro Text -->
+        <div class="lg:col-span-6 space-y-6">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-manim-panel border border-manim-blue/30 text-xs font-mono text-manim-blue">
+            <span class="w-2 h-2 rounded-full bg-manim-blue animate-pulse"></span>
+            INTERACTIVE VISUAL ESSAY · MULTI-AGENT &amp; HUMAN-IN-THE-LOOP RL
+          </div>
+
+          <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.08] text-white">
+            <span class="text-manim-blue">Coordinating</span>,
+            <span class="text-manim-teal">Communicating</span>, and
+            <span class="text-manim-gold">Coaching</span>
+          </h1>
+
+          <p class="font-serif italic text-xl sm:text-2xl text-manim-muted">
+            Multi-Agent &amp; Human-in-the-Loop Reinforcement Learning
+          </p>
+
+          <p class="prose-3b1b">
+            Up until now, reinforcement learning has been a solitary affair: one agent, one reward signal, one mind optimizing in isolation. This week, we widen the lens to worlds populated by <strong>teams of agents</strong> and <strong>human teachers</strong>.
+          </p>
+
+          <!-- Unifying Question Manim Callout Box -->
+          <div class="relative rounded-2xl bg-manim-panel/90 border border-manim-gold/40 p-5 sm:p-6 shadow-xl">
+            <div class="absolute left-0 top-4 bottom-4 w-1 rounded-r bg-manim-gold"></div>
+            <div class="pl-3">
+              <div class="text-xs font-mono uppercase tracking-widest text-manim-gold mb-2">
+                The Unifying Question
+              </div>
+              <p class="font-serif italic text-xl sm:text-2xl text-white leading-snug">
+                “How do agents work together, or learn from humans, when they don't share the same brain or full view of the world?”
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-3 pt-2">
+            <a href="#ch1" class="btn-manim px-5 py-3 rounded-xl bg-manim-blue text-manim-bg font-semibold text-sm hover:brightness-110 shadow-lg shadow-manim-blue/20">
+              Begin Chapter 1 →
+            </a>
+            <a href="#synthesis" class="btn-manim px-5 py-3 rounded-xl bg-manim-panel border border-manim-border text-manim-text font-medium text-sm hover:border-manim-blue/50">
+              Jump to Summary Matrix
+            </a>
+          </div>
+        </div>
+
+        <!-- Animated Hero Manim Canvas -->
+        <div class="lg:col-span-6">
+          <div class="manim-stage rounded-2xl p-3 sm:p-4 relative overflow-hidden">
+            <div class="flex items-center justify-between px-2 pb-2 text-xs font-mono text-manim-muted">
+              <span>THREE PILLARS OF INTERACTIVE RL</span>
+              <span class="text-manim-teal">● LIVE ANIMATION</span>
+            </div>
+            <div class="relative w-full h-[320px] sm:h-[380px]">
+              <canvas id="hero-canvas" class="w-full h-full block rounded-xl"></canvas>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+              <div class="rounded-lg bg-manim-panel/80 border border-manim-blue/25 px-2 py-2">
+                <div class="text-xs font-mono text-manim-blue font-semibold">COORDINATING</div>
+                <div class="text-[11px] text-manim-muted mt-0.5">Joint actions $\vec{a}$</div>
+              </div>
+              <div class="rounded-lg bg-manim-panel/80 border border-manim-teal/25 px-2 py-2">
+                <div class="text-xs font-mono text-manim-teal font-semibold">COMMUNICATING</div>
+                <div class="text-[11px] text-manim-muted mt-0.5">Bridging local $Z_i$</div>
+              </div>
+              <div class="rounded-lg bg-manim-panel/80 border border-manim-gold/25 px-2 py-2">
+                <div class="text-xs font-mono text-manim-gold font-semibold">COACHING</div>
+                <div class="text-[11px] text-manim-muted mt-0.5">Demos, Policy, Story</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 1: COORDINATING & COMMUNICATING (DEC-POMDPs)                -->
+    <!-- =================================================================== -->
+    <section id="ch1" class="pt-20 pb-20 border-b border-manim-border/60 space-y-12">
+      <!-- Chapter Header -->
+      <div class="max-w-3xl space-y-4">
+        <div class="flex items-center gap-3 text-xs font-mono uppercase tracking-widest text-manim-blue">
+          <span class="px-2.5 py-1 rounded bg-manim-blue/15 border border-manim-blue/35">Chapter 01</span>
+          <span>Decentralized Multi-Agent Control</span>
+        </div>
+        <h2 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white">
+          Coordinating &amp; Communicating: <span class="text-manim-blue">DEC-POMDPs</span>
+        </h2>
+        <p class="prose-3b1b">
+          Start with what you already know: a standard <strong>MDP</strong> has a single agent who sees the entire state $S$ clearly. Now dim the lights. In a <strong>POMDP</strong>, the agent only receives partial observations $Z$, so it sometimes takes actions purely to <em>gather information</em> that pays off later.
+        </p>
+        <p class="prose-3b1b">
+          Now add a teammate—without wiring their brains together. In a <strong>DEC-POMDP</strong> (Decentralized Partially Observable Markov Decision Process), a finite team of agents $I$ shares a single team reward $R$, yet each agent sees only its own local observation $Z_i$ and picks its own action $A_i$. The world responds to the <strong>joint action vector</strong> $\vec{a}$ through $T(s, \vec{a})$.
+        </p>
+      </div>
+
+      <!-- Part 1A + 1B: Progression Visualizer & NEXP Complexity Callout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- Interactive Progression Diagram -->
+        <div class="lg:col-span-7 manim-stage rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-sm font-mono uppercase tracking-wider text-manim-blue">From Single-Agent to Decentralized Teams</h3>
+                <p class="text-xs text-manim-muted mt-0.5">Step through the mathematical evolution of observability &amp; agency</p>
+              </div>
+              <div class="inline-flex flex-wrap rounded-xl bg-manim-bg p-1 border border-manim-border" role="tablist">
+                <button data-prog="mdp" class="prog-btn btn-manim px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-manim-blue text-manim-bg">MDP</button>
+                <button data-prog="pomdp" class="prog-btn btn-manim px-3 py-1.5 rounded-lg text-xs font-mono font-medium text-manim-muted hover:text-white">POMDP</button>
+                <button data-prog="decpomdp" class="prog-btn btn-manim px-3 py-1.5 rounded-lg text-xs font-mono font-medium text-manim-muted hover:text-white">DEC-POMDP</button>
+                <button data-prog="posg" class="prog-btn btn-manim px-3 py-1.5 rounded-lg text-xs font-mono font-medium text-manim-muted hover:text-white">POSG</button>
+              </div>
+            </div>
+
+            <div class="relative w-full h-[270px] sm:h-[300px]">
+              <canvas id="prog-canvas" class="w-full h-full block rounded-xl"></canvas>
+            </div>
+          </div>
+
+          <!-- Dynamic Formula & Explanation Footer -->
+          <div class="mt-4 rounded-xl bg-manim-panel/90 border border-manim-border p-4 space-y-2">
+            <div id="prog-math" class="text-center text-sm sm:text-base overflow-x-auto"></div>
+            <p id="prog-desc" class="text-sm text-manim-muted leading-relaxed text-center"></p>
+          </div>
+        </div>
+
+        <!-- Complexity Blowup Card (NEXP-Complete) -->
+        <div class="lg:col-span-5 manim-stage rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h3 class="text-sm font-mono uppercase tracking-wider text-manim-red">Why It's Intractable: NEXP-Complete</h3>
+              <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-manim-red/15 text-manim-red border border-manim-red/35">Double-Exp Blowup</span>
+            </div>
+            <p class="text-xs text-manim-muted leading-relaxed mb-3">
+              Because agents cannot see each other's observations, each agent needs a full <em>policy tree</em> mapping every possible observation history to an action. Searching over joint policy trees explodes between single- and double-exponential time in the horizon $T$.
+            </p>
+            <div class="relative w-full h-[210px]">
+              <canvas id="nexp-canvas" class="w-full h-full block rounded-xl"></canvas>
+            </div>
+          </div>
+
+          <div class="mt-4 space-y-3 rounded-xl bg-manim-panel/90 border border-manim-border p-4">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-manim-muted">Horizon Length <span class="text-white">T</span></span>
+              <span id="nexp-t-val" class="text-manim-gold font-semibold">T = 3 steps</span>
+            </div>
+            <input id="nexp-slider" type="range" min="1" max="5" step="1" value="3" class="manim-slider slider-red w-full" />
+            <div class="grid grid-cols-3 gap-2 text-center font-mono text-[11px] pt-1">
+              <div class="rounded-lg bg-manim-bg/80 p-2 border border-manim-green/25">
+                <div class="text-manim-green">MDP ($T^2$)</div>
+                <div id="nexp-poly" class="text-white font-semibold mt-0.5">9</div>
+              </div>
+              <div class="rounded-lg bg-manim-bg/80 p-2 border border-manim-gold/25">
+                <div class="text-manim-gold">EXP ($2^T$)</div>
+                <div id="nexp-exp" class="text-white font-semibold mt-0.5">8</div>
+              </div>
+              <div class="rounded-lg bg-manim-bg/80 p-2 border border-manim-red/35">
+                <div class="text-manim-red">NEXP ($2^{2^T}$)</div>
+                <div id="nexp-dexp" class="text-white font-semibold mt-0.5">256</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Part 1C: Interactive Simulation — "Meeting in a Room" -->
+      <div class="manim-stage rounded-2xl p-5 sm:p-7 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-manim-border/70 pb-5">
+          <div class="max-w-2xl space-y-2">
+            <div class="text-xs font-mono uppercase tracking-widest text-manim-teal">Interactive Simulation · Value of Communication</div>
+            <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-white">The “Meeting in a Room” Problem</h3>
+            <p class="prose-3b1b text-lg">
+              Pause and imagine two teammates (<span class="text-manim-blue font-semibold">Agent 1</span> and <span class="text-manim-gold font-semibold">Agent 2</span>) dropped into a 4-room blueprint. Each can only see inside its own room ($Z_i$). Their goal: end up in the same room as quickly as possible. Adjust the <strong>communication cost</strong> and compare three strategies to see when shouting <em>“I'm in Room X!”</em> is worth the price.
+            </p>
+          </div>
+          <!-- Live Telemetry Pills -->
+          <div class="flex flex-wrap gap-3 shrink-0">
+            <div class="rounded-xl bg-manim-panel border border-manim-border px-4 py-2.5 text-center min-w-[92px]">
+              <div class="text-[10px] font-mono uppercase text-manim-muted">Step</div>
+              <div id="room-step" class="font-mono text-xl font-semibold text-white">0</div>
+            </div>
+            <div class="rounded-xl bg-manim-panel border border-manim-border px-4 py-2.5 text-center min-w-[116px]">
+              <div class="text-[10px] font-mono uppercase text-manim-muted">Team Reward R</div>
+              <div id="room-reward" class="font-mono text-xl font-semibold text-manim-green">0.0</div>
+            </div>
+            <div class="rounded-xl bg-manim-panel border border-manim-border px-4 py-2.5 text-center min-w-[124px]">
+              <div class="text-[10px] font-mono uppercase text-manim-muted">Status</div>
+              <div id="room-status" class="font-mono text-xs font-semibold text-manim-blue mt-1.5">SEARCHING</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Floorplan Canvas -->
+          <div class="lg:col-span-7 space-y-3">
+            <div class="relative w-full h-[340px] sm:h-[380px] rounded-xl overflow-hidden border border-manim-border/80 bg-[#090c12]">
+              <canvas id="room-canvas" class="w-full h-full block"></canvas>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-manim-muted px-1">
+              <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-manim-blue"></span> Agent 1 (Local View $Z_1$)</span>
+              <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-manim-gold"></span> Agent 2 (Local View $Z_2$)</span>
+              <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full border border-manim-teal"></span> Sound Wave Broadcast</span>
+            </div>
+          </div>
+
+          <!-- Controls & Trade-off Analyzer -->
+          <div class="lg:col-span-5 space-y-5">
+            <!-- Strategy Selector -->
+            <div class="space-y-2">
+              <label class="text-xs font-mono uppercase tracking-wider text-manim-muted">Select Coordination Strategy</label>
+              <div class="grid grid-cols-1 gap-2">
+                <button data-strat="random" class="room-strat-btn btn-manim text-left px-4 py-3 rounded-xl border border-manim-border bg-manim-panel hover:border-manim-blue/50">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-sm text-white">1. Random Walk (Uncoordinated)</span>
+                    <span class="text-[11px] font-mono text-manim-red">No plan</span>
+                  </div>
+                  <p class="text-xs text-manim-muted mt-1">Both wander blindly between adjacent rooms until stumbling into each other.</p>
+                </button>
+
+                <button data-strat="convention" class="room-strat-btn btn-manim text-left px-4 py-3 rounded-xl border border-manim-border bg-manim-panel hover:border-manim-blue/50">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-sm text-white">2. Prior Convention (Head to Room 3)</span>
+                    <span class="text-[11px] font-mono text-manim-gold">Zero comm cost</span>
+                  </div>
+                  <p class="text-xs text-manim-muted mt-1">Pre-agreed silent rule: both walk straight to designated Room 3 (bottom-right).</p>
+                </button>
+
+                <button data-strat="communicate" class="room-strat-btn btn-manim text-left px-4 py-3 rounded-xl border border-manim-teal bg-manim-teal/10">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-sm text-white">3. Communicate (“I'm in Room X!”)</span>
+                    <span class="text-[11px] font-mono text-manim-teal">Active broadcast</span>
+                  </div>
+                  <p class="text-xs text-manim-muted mt-1">Agent 1 stays put &amp; broadcasts its room; Agent 2 routes directly there.</p>
+                </button>
+              </div>
+            </div>
+
+            <!-- Communication Cost Slider -->
+            <div class="rounded-xl bg-manim-panel/90 border border-manim-border p-4 space-y-2.5">
+              <div class="flex items-center justify-between text-xs font-mono">
+                <span class="text-manim-muted">Communication Cost ($c_{\text{comm}}$)</span>
+                <span id="comm-cost-val" class="text-manim-teal font-semibold">-2.5</span>
+              </div>
+              <input id="comm-cost-slider" type="range" min="0" max="10" step="0.5" value="2.5" class="manim-slider w-full" />
+              <div class="flex justify-between text-[10px] font-mono text-manim-muted">
+                <span>Free (0.0)</span>
+                <span>Step cost = -1.0 · Meet = +15.0</span>
+                <span>Expensive (10.0)</span>
+              </div>
+              <div id="comm-verdict" class="text-xs text-manim-text pt-1.5 border-t border-manim-border/70 leading-relaxed"></div>
+            </div>
+
+            <!-- Playback Controls -->
+            <div class="flex flex-wrap gap-2.5">
+              <button id="room-play-btn" class="btn-manim flex-1 px-4 py-3 rounded-xl bg-manim-blue text-manim-bg font-semibold text-sm hover:brightness-110">
+                ▶ Play
+              </button>
+              <button id="room-step-btn" class="btn-manim px-4 py-3 rounded-xl bg-manim-panel border border-manim-border text-white font-medium text-sm hover:border-manim-blue/60">
+                Step
+              </button>
+              <button id="room-reset-btn" class="btn-manim px-4 py-3 rounded-xl bg-manim-panel border border-manim-border text-manim-muted font-medium text-sm hover:text-white hover:border-manim-gold/60">
+                ↻ New Start
+              </button>
+            </div>
+
+            <!-- Live Event Log -->
+            <div id="room-log" class="rounded-xl bg-[#090c12] border border-manim-border/80 px-3.5 py-2.5 font-mono text-xs text-manim-teal min-h-[44px] flex items-center">
+              Ready. Press Play or Step to watch the agents coordinate.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 2: COACHING VIA DEMONSTRATIONS (INVERSE RL & MLIRL)         -->
+    <!-- =================================================================== -->
+    <section id="ch2" class="pt-20 pb-20 border-b border-manim-border/60 space-y-12">
+      <!-- Chapter Header -->
+      <div class="max-w-3xl space-y-4">
+        <div class="flex items-center gap-3 text-xs font-mono uppercase tracking-widest text-manim-green">
+          <span class="px-2.5 py-1 rounded bg-manim-green/15 border border-manim-green/35">Chapter 02</span>
+          <span>Coaching via Demonstrations</span>
+        </div>
+        <h2 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white">
+          Flipping the Arrow: <span class="text-manim-green">Inverse RL &amp; MLIRL</span>
+        </h2>
+        <p class="prose-3b1b">
+          Suppose a human teacher wants to coach an agent—say, to navigate across a room and pick up an apple—without painstakingly hand-coding numerical rewards for every single square. Instead of writing down a reward function, the human simply <em>demonstrates</em> the task.
+        </p>
+      </div>
+
+      <!-- Concept Flip Graphic -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="manim-card rounded-2xl p-5 border-l-4 border-l-manim-blue">
+          <div class="text-xs font-mono uppercase tracking-wider text-manim-blue mb-3">Standard Reinforcement Learning</div>
+          <div class="flex items-center justify-center gap-3 sm:gap-5 py-3">
+            <div class="px-4 py-2.5 rounded-xl bg-manim-green/15 border border-manim-green/40 text-center">
+              <div class="font-mono text-xs text-manim-green">GIVEN</div>
+              <div class="font-serif text-lg text-white font-semibold">Reward $R$</div>
+            </div>
+            <div class="flex flex-col items-center">
+              <span class="text-[11px] font-mono text-manim-muted mb-0.5">drives</span>
+              <span class="text-2xl text-manim-blue leading-none">━━━▶</span>
+            </div>
+            <div class="px-4 py-2.5 rounded-xl bg-manim-blue/15 border border-manim-blue/40 text-center">
+              <div class="font-mono text-xs text-manim-blue">COMPUTE</div>
+              <div class="font-serif text-lg text-white font-semibold">Behavior $\pi$</div>
+            </div>
+          </div>
+          <p class="text-xs text-manim-muted text-center mt-2">Rewards dictate optimal behavior.</p>
+        </div>
+
+        <div class="manim-card rounded-2xl p-5 border-l-4 border-l-manim-gold">
+          <div class="text-xs font-mono uppercase tracking-wider text-manim-gold mb-3">Inverse Reinforcement Learning (IRL)</div>
+          <div class="flex items-center justify-center gap-3 sm:gap-5 py-3">
+            <div class="px-4 py-2.5 rounded-xl bg-manim-gold/15 border border-manim-gold/40 text-center">
+              <div class="font-mono text-xs text-manim-gold">OBSERVED</div>
+              <div class="font-serif text-lg text-white font-semibold">Expert Demos $D$</div>
+            </div>
+            <div class="flex flex-col items-center">
+              <span class="text-[11px] font-mono text-manim-muted mb-0.5">reverse-engineers</span>
+              <span class="text-2xl text-manim-gold leading-none">━━━▶</span>
+            </div>
+            <div class="px-4 py-2.5 rounded-xl bg-manim-green/15 border border-manim-green/40 text-center">
+              <div class="font-mono text-xs text-manim-green">INFER HIDDEN</div>
+              <div class="font-serif text-lg text-white font-semibold">Reward $R$</div>
+            </div>
+          </div>
+          <p class="text-xs text-manim-muted text-center mt-2">Behavior reveals the hidden reward function the expert must be optimizing.</p>
+        </div>
+      </div>
+
+      <!-- Interactive MLIRL 5x5 Gridworld Stage -->
+      <div class="manim-stage rounded-2xl p-5 sm:p-7 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-manim-border/70 pb-5">
+          <div class="max-w-2xl space-y-1.5">
+            <div class="text-xs font-mono uppercase tracking-widest text-manim-green">Interactive Lab · Maximum Likelihood IRL (MLIRL)</div>
+            <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-white">Reverse-Engineering Rewards from a Gridworld Replay</h3>
+            <p class="prose-3b1b text-lg">
+              Watch the glowing expert trajectories $D$ navigate from top-left to the <span class="text-manim-green font-semibold">green goal</span> while carefully dodging the <span class="text-manim-blue font-semibold">blue hazard tiles</span> and crossing the <span class="text-manim-red font-semibold">orange/red tiles</span>. Step through the 4-stage MLIRL loop to see the agent infer the hidden rewards mathematically.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="mlirl-run-btn" class="btn-manim px-4 py-2.5 rounded-xl bg-manim-green text-manim-bg font-semibold text-sm hover:brightness-110">
+              ▶ Run MLIRL Loop
+            </button>
+            <button id="mlirl-step-btn" class="btn-manim px-4 py-2.5 rounded-xl bg-manim-panel border border-manim-blue/50 text-manim-blue font-medium text-sm hover:bg-manim-blue/10">
+              Step (1→2→3→4)
+            </button>
+            <button id="mlirl-reset-btn" class="btn-manim px-3.5 py-2.5 rounded-xl bg-manim-panel border border-manim-border text-manim-muted font-medium text-sm hover:text-white">
+              ↻ Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- 4-Step Pipeline Indicator -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div id="mlirl-pill-1" class="rounded-xl bg-manim-panel border border-manim-border p-3 transition">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-mono text-manim-green font-semibold">STEP 1</span>
+              <span class="text-[11px] font-mono text-manim-muted">Reward $R$</span>
+            </div>
+            <div class="text-xs text-manim-text font-medium">Guess a reward map $R(s)$</div>
+          </div>
+          <div id="mlirl-pill-2" class="rounded-xl bg-manim-panel border border-manim-border p-3 transition">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-mono text-manim-blue font-semibold">STEP 2</span>
+              <span class="text-[11px] font-mono text-manim-muted">Policy $\pi_R$</span>
+            </div>
+            <div class="text-xs text-manim-text font-medium">Compute soft policy $\pi$ for $R$</div>
+          </div>
+          <div id="mlirl-pill-3" class="rounded-xl bg-manim-panel border border-manim-border p-3 transition">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-mono text-manim-gold font-semibold">STEP 3</span>
+              <span class="text-[11px] font-mono text-manim-muted">$Pr(D \mid \pi)$</span>
+            </div>
+            <div class="text-xs text-manim-text font-medium">Measure likelihood of demos $D$</div>
+          </div>
+          <div id="mlirl-pill-4" class="rounded-xl bg-manim-panel border border-manim-border p-3 transition">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-mono text-manim-purple font-semibold">STEP 4</span>
+              <span class="text-[11px] font-mono text-manim-muted">$\nabla_R \mathcal{L}$</span>
+            </div>
+            <div class="text-xs text-manim-text font-medium">Gradient ascent step on $R$</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- 5x5 Gridworld Canvas -->
+          <div class="lg:col-span-7 space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <div class="inline-flex rounded-xl bg-manim-bg p-1 border border-manim-border">
+                <button id="mlirl-view-inferred" class="btn-manim px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-manim-green/20 text-manim-green border border-manim-green/40">
+                  Inferred Rewards R̂
+                </button>
+                <button id="mlirl-view-true" class="btn-manim px-3 py-1.5 rounded-lg text-xs font-mono font-medium text-manim-muted hover:text-white">
+                  Peek: True Hidden R*
+                </button>
+              </div>
+              <span id="mlirl-iter-badge" class="font-mono text-xs text-manim-gold">Iteration 0 · Phase: Ready</span>
+            </div>
+
+            <div class="relative w-full h-[360px] sm:h-[400px] rounded-xl overflow-hidden border border-manim-border/80 bg-[#090c12]">
+              <canvas id="mlirl-grid-canvas" class="w-full h-full block"></canvas>
+            </div>
+
+            <!-- Legend -->
+            <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-mono text-manim-muted px-1">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-manim-green/80 inline-block"></span> Green Goal (+10)</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-manim-blue/80 inline-block"></span> Blue Hazard (-8, dodged)</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-manim-red/70 inline-block"></span> Orange/Red Cost (-1.5)</span>
+              <span class="flex items-center gap-1.5"><span class="w-4 h-0.5 bg-manim-gold inline-block"></span> Expert Path $D$</span>
+            </div>
+          </div>
+
+          <!-- Likelihood Plot & Math Inspection -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="rounded-xl bg-manim-panel/90 border border-manim-border p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono uppercase tracking-wider text-manim-gold">Demo Likelihood $Pr(D \mid \pi)$</span>
+                <span id="mlirl-prob-val" class="font-mono text-lg font-semibold text-manim-gold">0.00%</span>
+              </div>
+
+              <!-- Progress bar -->
+              <div class="w-full h-2.5 rounded-full bg-manim-bg overflow-hidden border border-manim-border">
+                <div id="mlirl-prob-bar" class="h-full w-1 bg-gradient-to-r from-manim-blue via-manim-teal to-manim-gold transition-all duration-300"></div>
+              </div>
+
+              <div class="relative w-full h-[185px]">
+                <canvas id="mlirl-plot-canvas" class="w-full h-full block rounded-lg"></canvas>
+              </div>
+            </div>
+
+            <!-- Color-coded Gradient Equation -->
+            <div class="rounded-xl bg-manim-panel/90 border border-manim-border p-4 space-y-2">
+              <div class="text-xs font-mono uppercase tracking-wider text-manim-purple">MLIRL Update Intuition</div>
+              <div class="text-center py-1">
+                $$\textcolor{#83C167}{R} \leftarrow \textcolor{#83C167}{R} + \alpha \, \nabla_{\textcolor{#83C167}{R}} \log \Pr(\textcolor{#F4D03F}{D} \mid \textcolor{#58C4DD}{\pi_R})$$
+              </div>
+              <p id="mlirl-narration" class="text-xs text-manim-muted leading-relaxed">
+                Initially, our reward guess is flat ($0.0$ everywhere), so the policy $\pi$ wanders randomly and the expert paths $D$ look very unlikely. Click <strong>Run MLIRL Loop</strong> or <strong>Step</strong> to watch rewards rise on the green goal and drop sharply on the dodged blue hazards!
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 3: COACHING VIA FEEDBACK (POLICY SHAPING)                   -->
+    <!-- =================================================================== -->
+    <section id="ch3" class="pt-20 pb-20 border-b border-manim-border/60 space-y-12">
+      <!-- Chapter Header -->
+      <div class="max-w-3xl space-y-4">
+        <div class="flex items-center gap-3 text-xs font-mono uppercase tracking-widest text-manim-gold">
+          <span class="px-2.5 py-1 rounded bg-manim-gold/15 border border-manim-gold/35">Chapter 03</span>
+          <span>Coaching via Real-Time Human Feedback</span>
+        </div>
+        <h2 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white">
+          Clicking Green &amp; Red: <span class="text-manim-gold">Policy Shaping</span>
+        </h2>
+        <p class="prose-3b1b">
+          Demonstrating an entire task can be tedious—or impossible if the human isn't dexterous enough. Instead, picture watching an agent play Pac-Man while holding two buttons: a <span class="text-manim-green font-semibold">Green button</span> when it makes a great move, and a <span class="text-manim-red font-semibold">Red button</span> when it blunders.
+        </p>
+      </div>
+
+      <!-- Why Reward Shaping Fails Callout -->
+      <div class="manim-card rounded-2xl p-5 sm:p-6 border border-manim-red/35 bg-gradient-to-r from-manim-red/10 via-manim-panel to-manim-panel">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+          <div class="md:col-span-7 space-y-2">
+            <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-manim-red">
+              <span>⚠</span> Why Naive Reward Shaping Fails Here
+            </div>
+            <p class="prose-3b1b text-lg">
+              At first glance, Green = $+1$ and Red = $-1$ looks like adding extra rewards. <em>Pause and see the trap:</em> humans don't think in additive discounted returns! Adding unbalanced $+1$ rewards creates positive-reward loops (the agent circles endlessly to farm your praise instead of finishing the game—violating potential-based shaping $\Phi(s')-\Phi(s)$).
+            </p>
+          </div>
+          <div class="md:col-span-5 rounded-xl bg-manim-bg/85 border border-manim-teal/30 p-4 space-y-1.5">
+            <div class="text-xs font-mono uppercase text-manim-teal">The Policy Shaping Insight</div>
+            <p class="text-sm text-manim-text leading-relaxed">
+              Human clicks aren't world rewards—they are noisy opinions directly about the <strong>policy</strong>: <em>“Is action $a$ optimal right here?”</em> Bayes' Rule converts those clicks cleanly into probabilities.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Policy Shaping & Bayes' Rule Lab -->
+      <div class="manim-stage rounded-2xl p-5 sm:p-7 space-y-7">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left: Stylized Pac-Man Junction + Coaching Buttons -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-mono uppercase tracking-wider text-manim-gold">Live Pac-Man Junction</h3>
+                <p class="text-xs text-manim-muted">Coach the agent with Green (+ Yes) and Red (- No) clicks</p>
+              </div>
+              <button id="ps-reset-btn" class="btn-manim px-3 py-1.5 rounded-lg bg-manim-panel border border-manim-border text-xs font-mono text-manim-muted hover:text-white">
+                ↻ Reset Clicks
+              </button>
+            </div>
+
+            <div class="relative w-full h-[270px] rounded-xl overflow-hidden border border-manim-border/80 bg-[#090c12]">
+              <canvas id="ps-arena-canvas" class="w-full h-full block"></canvas>
+            </div>
+
+            <!-- Action Feedback Buttons Grid -->
+            <div class="grid grid-cols-2 gap-2.5" id="ps-buttons-grid">
+              <!-- Populated & wired by JS -->
+            </div>
+          </div>
+
+          <!-- Right: Bayes Formula + Live S-Curve + Sliders -->
+          <div class="lg:col-span-7 space-y-5">
+            <!-- Dynamic Color-Coded Bayes' Rule Card -->
+            <div class="rounded-xl bg-manim-panel/95 border border-manim-blue/30 p-4 sm:p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-mono uppercase tracking-wider text-manim-blue">Bayesian Policy From Feedback</span>
+                <span id="ps-selected-label" class="text-xs font-mono text-manim-gold">Inspecting Action: RIGHT</span>
+              </div>
+
+              <div class="text-center overflow-x-auto py-1">
+                $$P(\textcolor{#F4D03F}{a} \mid \textcolor{#83C167}{\Delta_a}) = \frac{\textcolor{#58C4DD}{C}^{\textcolor{#83C167}{\Delta_a}}}{\textcolor{#58C4DD}{C}^{\textcolor{#83C167}{\Delta_a}} + (1 - \textcolor{#58C4DD}{C})^{\textcolor{#83C167}{\Delta_a}}}$$
+              </div>
+
+              <!-- Live numerical substitution -->
+              <div id="ps-live-math" class="rounded-lg bg-manim-bg/90 border border-manim-border px-3 py-2 text-center font-mono text-xs sm:text-sm text-manim-text overflow-x-auto"></div>
+            </div>
+
+            <!-- Interactive Sliders & S-Curve Canvas -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+              <div class="sm:col-span-7 relative w-full h-[215px] rounded-xl overflow-hidden border border-manim-border/80 bg-[#090c12]">
+                <canvas id="ps-curve-canvas" class="w-full h-full block"></canvas>
+              </div>
+
+              <div class="sm:col-span-5 space-y-4 rounded-xl bg-manim-panel/90 border border-manim-border p-4">
+                <!-- Human Accuracy C Slider -->
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between text-xs font-mono">
+                    <span class="text-manim-blue">Human Accuracy $C$</span>
+                    <span id="ps-c-val" class="text-white font-semibold">0.80</span>
+                  </div>
+                  <input id="ps-c-slider" type="range" min="0.50" max="0.98" step="0.01" value="0.80" class="manim-slider w-full" />
+                  <p class="text-[11px] text-manim-muted leading-snug">
+                    At $C=0.50$ the human is random; as $C \to 1$ each click sharpens certainty.
+                  </p>
+                </div>
+
+                <!-- Agent Experience / Confidence Slider -->
+                <div class="space-y-1.5 pt-2 border-t border-manim-border/70">
+                  <div class="flex items-center justify-between text-xs font-mono">
+                    <span class="text-manim-purple">Agent Experience</span>
+                    <span id="ps-exp-val" class="text-white font-semibold">35%</span>
+                  </div>
+                  <input id="ps-exp-slider" type="range" min="0" max="100" step="1" value="35" class="manim-slider slider-purple w-full" />
+                  <p class="text-[11px] text-manim-muted leading-snug">
+                    Watch the agent naturally outgrow the human as its world experience grows!
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Row: Multiplication vs Averaging Visualizer -->
+        <div class="rounded-xl bg-manim-panel/85 border border-manim-border p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h4 class="text-sm font-mono uppercase tracking-wider text-white">Combining Human $\pi_H$ + Agent $\pi_A$</h4>
+              <p class="text-xs text-manim-muted mt-0.5">
+                Multiply probabilities rather than naively averaging: $a_{\text{opt}} = \arg\max_a P(a \mid \text{human}) \cdot P(a \mid \text{agent})$
+              </p>
+            </div>
+            <div class="inline-flex rounded-xl bg-manim-bg p-1 border border-manim-border">
+              <button id="ps-mode-mult" class="btn-manim px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-manim-gold text-manim-bg">
+                Bayesian Multiply (×)
+              </button>
+              <button id="ps-mode-avg" class="btn-manim px-3 py-1.5 rounded-lg text-xs font-mono font-medium text-manim-muted hover:text-white">
+                Compare: Naive Average
+              </button>
+            </div>
+          </div>
+
+          <div class="relative w-full h-[210px] sm:h-[225px]">
+            <canvas id="ps-bars-canvas" class="w-full h-full block rounded-lg"></canvas>
+          </div>
+
+          <div id="ps-combine-insight" class="text-xs sm:text-sm text-manim-text bg-manim-bg/75 border border-manim-border/70 rounded-lg px-4 py-2.5 leading-relaxed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 4: COACHING EXPERIENCES (DRAMA MANAGEMENT & TTD-MDPs)       -->
+    <!-- =================================================================== -->
+    <section id="ch4" class="pt-20 pb-20 border-b border-manim-border/60 space-y-12">
+      <!-- Chapter Header -->
+      <div class="max-w-3xl space-y-4">
+        <div class="flex items-center gap-3 text-xs font-mono uppercase tracking-widest text-manim-purple">
+          <span class="px-2.5 py-1 rounded bg-manim-purple/15 border border-manim-purple/35">Chapter 04</span>
+          <span>Coaching Interactive Experiences</span>
+        </div>
+        <h2 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white">
+          Drama Management &amp; <span class="text-manim-purple">TTD-MDPs</span>
+        </h2>
+
+        <!-- 3 Coaching Channels Pill Bar -->
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <span class="text-xs font-mono text-manim-muted mr-1">Human Coaching Channels:</span>
+          <span class="px-3 py-1 rounded-full bg-manim-green/15 border border-manim-green/35 text-xs font-mono text-manim-green">1. Demonstrations (IRL)</span>
+          <span class="px-3 py-1 rounded-full bg-manim-blue/15 border border-manim-blue/35 text-xs font-mono text-manim-blue">2. Rewards (RL)</span>
+          <span class="px-3 py-1 rounded-full bg-manim-gold/15 border border-manim-gold/35 text-xs font-mono text-manim-gold">3. Policies (Shaping)</span>
+          <span class="px-3 py-1 rounded-full bg-manim-purple/20 border border-manim-purple/50 text-xs font-mono text-manim-purple font-semibold">+4. Trajectories (TTD-MDP)</span>
+        </div>
+
+        <p class="prose-3b1b">
+          Now consider a wonderful twist: <strong>Drama Management</strong>. Here, an <strong>Author</strong> coaches an AI <strong>Drama Manager</strong> to subtly guide a <strong>Player</strong> through an interactive mystery story—a <em>trajectory</em> of plot points like <em>Murder → Find Weapon → Twist → Accusation</em>.
+        </p>
+        <p class="prose-3b1b">
+          Why does a standard MDP fail here? Because maximizing reward makes the author happy by railroading the player down the <strong>single highest-scoring story</strong> every single time! The fix is a <strong>Targeted Trajectory Distribution MDP (TTD-MDP)</strong>: instead of maximizing a scalar score, the Drama Manager matches a <em>target probability distribution</em> $P(\tau)$ over entire stories—minimizing <strong>KL divergence</strong> while preserving surprise, variety, and replayability.
+        </p>
+      </div>
+
+      <!-- Interactive Story Trajectory Tree Stage -->
+      <div class="manim-stage rounded-2xl p-5 sm:p-7 space-y-6">
+        <!-- Top Toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-manim-border/70 pb-5">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="inline-flex rounded-xl bg-manim-bg p-1 border border-manim-border">
+              <button id="ttd-mode-mdp" class="btn-manim px-4 py-2 rounded-lg text-xs font-mono font-medium text-manim-muted hover:text-white">
+                Standard MDP
+              </button>
+              <button id="ttd-mode-ttd" class="btn-manim px-4 py-2 rounded-lg text-xs font-mono font-medium bg-manim-purple text-white">
+                TTD-MDP (Target Dist)
+              </button>
+            </div>
+
+            <button id="ttd-prune-btn" class="btn-manim px-3.5 py-2 rounded-xl bg-manim-panel border border-manim-border text-xs font-mono text-manim-muted hover:text-white flex items-center gap-2">
+              <span id="ttd-prune-dot" class="w-2 h-2 rounded-full bg-manim-muted"></span>
+              Branch Pruning: <span id="ttd-prune-label">OFF</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="rounded-xl bg-manim-panel border border-manim-border px-3.5 py-1.5 flex items-center gap-2.5">
+              <span class="text-[11px] font-mono text-manim-muted">KL Divergence</span>
+              <span id="ttd-kl-val" class="font-mono text-base font-semibold text-manim-teal">0.004</span>
+            </div>
+            <button id="ttd-sim-btn" class="btn-manim px-4 py-2.5 rounded-xl bg-manim-gold text-manim-bg font-semibold text-xs sm:text-sm hover:brightness-110 shadow-lg shadow-manim-gold/15">
+              ✦ Simulate 20 Playthroughs
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Story Trajectory Tree Canvas -->
+          <div class="lg:col-span-8 space-y-3">
+            <div class="relative w-full h-[380px] sm:h-[430px] rounded-xl overflow-hidden border border-manim-border/80 bg-[#090c12]">
+              <canvas id="ttd-tree-canvas" class="w-full h-full block"></canvas>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-manim-muted px-1">
+              <span>States: Partial Trajectories $t$ · Actions: Story Nudges $a$</span>
+              <span>Model: Player Response $P(t' \mid a, t)$</span>
+            </div>
+          </div>
+
+          <!-- Author Target Distribution Sliders & Empirical Playthrough Histogram -->
+          <div class="lg:col-span-4 space-y-4">
+            <div class="rounded-xl bg-manim-panel/90 border border-manim-border p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="text-xs font-mono uppercase tracking-wider text-manim-purple">Author's Target $P(\tau)$</h4>
+                <div class="flex gap-1.5">
+                  <button data-preset="author" class="ttd-preset-btn px-2 py-0.5 rounded bg-manim-bg border border-manim-border text-[10px] font-mono text-manim-muted hover:text-white">Ideal</button>
+                  <button data-preset="uniform" class="ttd-preset-btn px-2 py-0.5 rounded bg-manim-bg border border-manim-border text-[10px] font-mono text-manim-muted hover:text-white">Equal</button>
+                  <button data-preset="twist" class="ttd-preset-btn px-2 py-0.5 rounded bg-manim-bg border border-manim-border text-[10px] font-mono text-manim-muted hover:text-white">Twist</button>
+                </div>
+              </div>
+
+              <div id="ttd-sliders-container" class="space-y-3">
+                <!-- Populated by JS -->
+              </div>
+
+              <div class="pt-2 border-t border-manim-border/70 text-center">
+                $$D_{\text{KL}}(\textcolor{#9A72AC}{P_{\text{target}}} \,\|\, \textcolor{#58C4DD}{Q_{\text{policy}}}) = \sum_{\tau} \textcolor{#9A72AC}{P(\tau)} \log \frac{\textcolor{#9A72AC}{P(\tau)}}{\textcolor{#58C4DD}{Q(\tau)}}$$
+              </div>
+            </div>
+
+            <!-- Live Playthrough Empirical Histogram -->
+            <div class="rounded-xl bg-manim-panel/90 border border-manim-border p-4 space-y-2.5">
+              <div class="flex items-center justify-between text-xs font-mono">
+                <span class="text-manim-gold">Empirical Playthroughs</span>
+                <span id="ttd-sim-count" class="text-manim-muted">0 runs</span>
+              </div>
+              <div id="ttd-empirical-bars" class="space-y-2 text-xs font-mono"></div>
+              <p id="ttd-mode-callout" class="text-xs text-manim-muted leading-relaxed pt-2 border-t border-manim-border/70"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SYNTHESIS / CLOSING COMPARISON MATRIX                               -->
+    <!-- =================================================================== -->
+    <section id="synthesis" class="pt-20 space-y-8">
+      <div class="max-w-3xl space-y-3">
+        <div class="text-xs font-mono uppercase tracking-widest text-manim-teal">Synthesis · The Big Picture</div>
+        <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-white">
+          Four Lenses on Multi-Agent &amp; Human-in-the-Loop RL
+        </h2>
+        <p class="prose-3b1b">
+          Stepping back, every method we explored answers a different facet of the same core problem: how minds with different views, roles, or goals align their behavior mathematically.
+        </p>
+      </div>
+
+      <div class="manim-stage rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[760px]">
+            <thead>
+              <tr class="border-b border-manim-border bg-manim-panel/90 text-xs font-mono uppercase tracking-wider text-manim-muted">
+                <th class="py-4 px-5">Framework</th>
+                <th class="py-4 px-5">Who Is Involved</th>
+                <th class="py-4 px-5">What Is Shared / Observed</th>
+                <th class="py-4 px-5">Core Math Object</th>
+                <th class="py-4 px-5">Key Insight</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-manim-border/60 text-sm">
+              <tr class="hover:bg-manim-blue/5 transition">
+                <td class="py-4 px-5 font-semibold text-manim-blue whitespace-nowrap">
+                  DEC-POMDP
+                  <div class="text-[11px] font-mono text-manim-muted font-normal mt-0.5">Coordinating &amp; Comm.</div>
+                </td>
+                <td class="py-4 px-5 text-manim-text">Team of agents $I$</td>
+                <td class="py-4 px-5 text-manim-muted">Shared reward $R$; private local observations $Z_i$</td>
+                <td class="py-4 px-5 text-white">$T(s, \vec{a})$, joint policy trees (NEXP-complete)</td>
+                <td class="py-4 px-5 text-manim-text">Balance communication cost against the cost of uncoordinated action.</td>
+              </tr>
+
+              <tr class="hover:bg-manim-green/5 transition">
+                <td class="py-4 px-5 font-semibold text-manim-green whitespace-nowrap">
+                  MLIRL
+                  <div class="text-[11px] font-mono text-manim-muted font-normal mt-0.5">Coaching via Demos</div>
+                </td>
+                <td class="py-4 px-5 text-manim-text">Expert demonstrator + Learner</td>
+                <td class="py-4 px-5 text-manim-muted">Observed trajectories $D$; reward $R$ is hidden</td>
+                <td class="py-4 px-5 text-white">$\max_R \Pr(D \mid \pi_R)$ via gradient ascent</td>
+                <td class="py-4 px-5 text-manim-text">Flip standard RL: infer the hidden reward function from expert behavior.</td>
+              </tr>
+
+              <tr class="hover:bg-manim-gold/5 transition">
+                <td class="py-4 px-5 font-semibold text-manim-gold whitespace-nowrap">
+                  Policy Shaping
+                  <div class="text-[11px] font-mono text-manim-muted font-normal mt-0.5">Coaching via Feedback</div>
+                </td>
+                <td class="py-4 px-5 text-manim-text">Human critic + Learning agent</td>
+                <td class="py-4 px-5 text-manim-muted">Real-time yes/no clicks ($\Delta_a$) + agent experience</td>
+                <td class="py-4 px-5 text-white">$P(a \mid \Delta_a) = \frac{C^{\Delta_a}}{C^{\Delta_a}+(1-C)^{\Delta_a}}$</td>
+                <td class="py-4 px-5 text-manim-text">Multiply $\pi_H \cdot \pi_A$ directly—avoiding reward-hacking traps and letting the agent outgrow the human.</td>
+              </tr>
+
+              <tr class="hover:bg-manim-purple/5 transition">
+                <td class="py-4 px-5 font-semibold text-manim-purple whitespace-nowrap">
+                  TTD-MDP
+                  <div class="text-[11px] font-mono text-manim-muted font-normal mt-0.5">Coaching Experiences</div>
+                </td>
+                <td class="py-4 px-5 text-manim-text">Author + Drama Manager + Player</td>
+                <td class="py-4 px-5 text-manim-muted">Partial story trajectory $t$, player model $P(t'\mid a,t)$</td>
+                <td class="py-4 px-5 text-white">$\min D_{\text{KL}}(P_{\text{target}}(\tau) \,\|\, Q(\tau))$</td>
+                <td class="py-4 px-5 text-manim-text">Match a target distribution over trajectories—preserving variety &amp; replayability instead of railroading.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <footer class="text-center pt-8 text-xs font-mono text-manim-muted">
+        Inspired by the visual pedagogy of 3Blue1Brown · Reinforcement Learning Week 12 Interactive Explainer
+      </footer>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- INTERACTIVE SIMULATIONS & MANIM RENDERING ENGINE                      -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ------------------------------------------------------------------- */
+      /* SHARED UTILITIES: Palette, High-DPI Canvas, Math Rendering          */
+      /* ------------------------------------------------------------------- */
+      const C = {
+        bg: '#090c12',
+        panel: '#121722',
+        grid: 'rgba(88, 196, 221, 0.06)',
+        blue: '#58C4DD',
+        gold: '#F4D03F',
+        red: '#FC6255',
+        green: '#83C167',
+        purple: '#9A72AC',
+        teal: '#5CD0B3',
+        text: '#ECEFF4',
+        muted: '#8B95A5'
+      };
+
+      const canvasesToResize = [];
+
+      function setupHiDPI(canvas, onResize) {
+        const state = { canvas, ctx: canvas.getContext('2d'), w: 300, h: 200, dpr: 1 };
+        function resize() {
+          const rect = canvas.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.round(rect.width * dpr);
+          canvas.height = Math.round(rect.height * dpr);
+          state.w = rect.width;
+          state.h = rect.height;
+          state.dpr = dpr;
+          state.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          if (onResize) onResize(state);
+        }
+        resize();
+        canvasesToResize.push(resize);
+        return state;
+      }
+
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          canvasesToResize.forEach(fn => fn());
+        }, 80);
+      });
+
+      function renderKaTeXElement(el, tex, displayMode = false) {
+        if (!el) return;
+        if (typeof katex !== 'undefined') {
+          try {
+            katex.render(tex, el, { displayMode, throwOnError: false });
+          } catch (e) {
+            el.textContent = tex;
+          }
+        } else {
+          el.textContent = tex;
+        }
+      }
+
+      function renderAllPageMath() {
+        if (typeof renderMathInElement === 'function') {
+          try {
+            renderMathInElement(document.body, {
+              delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '$', right: '$', display: false }
+              ],
+              throwOnError: false
+            });
+          } catch (e) { /* safe fallback */ }
+        }
+      }
+
+      function drawArrow(ctx, x1, y1, x2, y2, color, width = 2, headLen = 9, dashed = false) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const angle = Math.atan2(dy, dx);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        if (dashed) ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawSubtleGrid(ctx, w, h, step = 28) {
+        ctx.save();
+        ctx.strokeStyle = C.grid;
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= w; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= h; y += step) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function roundRectPath(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      /* ------------------------------------------------------------------- */
+      /* SCROLL PROGRESS & ACTIVE CHAPTER HIGHLIGHTING                       */
+      /* ------------------------------------------------------------------- */
+      const progressBar = document.getElementById('scroll-progress');
+      const navLinks = document.querySelectorAll('.nav-pill');
+      const sectionIds = ['hero', 'ch1', 'ch2', 'ch3', 'ch4', 'synthesis'];
+
+      function updateScrollUI() {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        if (progressBar) progressBar.style.width = pct + '%';
+
+        let current = 'hero';
+        for (const id of sectionIds) {
+          const el = document.getElementById(id);
+          if (el && el.getBoundingClientRect().top <= 160) {
+            current = id;
+          }
+        }
+        navLinks.forEach(a => {
+          a.classList.toggle('active', a.dataset.section === current);
+        });
+      }
+      window.addEventListener('scroll', updateScrollUI, { passive: true });
+      updateScrollUI();
+
+      /* ------------------------------------------------------------------- */
+      /* HERO CANVAS: THREE INTERCONNECTED PILLARS                           */
+      /* ------------------------------------------------------------------- */
+      const heroCanvasEl = document.getElementById('hero-canvas');
+      const heroState = setupHiDPI(heroCanvasEl);
+
+      function drawHero(t) {
+        const { ctx, w, h } = heroState;
+        ctx.clearRect(0, 0, w, h);
+        drawSubtleGrid(ctx, w, h, 30);
+
+        const nodes = [
+          { x: w * 0.24, y: h * 0.34, color: C.blue, label: 'COORDINATE', sub: 'T(s, a⃗)' },
+          { x: w * 0.76, y: h * 0.34, color: C.teal, label: 'COMMUNICATE', sub: 'Z₁ ↔ Z₂' },
+          { x: w * 0.50, y: h * 0.74, color: C.gold, label: 'COACH', sub: 'Human → π' }
+        ];
+
+        // Connecting glowing arcs + travelling light pulses
+        const edges = [[0, 1], [1, 2], [2, 0]];
+        edges.forEach(([i, j], idx) => {
+          const a = nodes[i], b = nodes[j];
+          const mx = (a.x + b.x) / 2 + (idx === 0 ? 0 : idx === 1 ? 18 : -18);
+          const my = (a.y + b.y) / 2 + (idx === 0 ? -24 : 14);
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(236, 239, 244, 0.14)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.quadraticCurveTo(mx, my, b.x, b.y);
+          ctx.stroke();
+
+          // Travelling pulse along bezier
+          const u = ((t * 0.28 + idx * 0.33) % 1);
+          const px = (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * mx + u * u * b.x;
+          const py = (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * my + u * u * b.y;
+          ctx.shadowBlur = 14;
+          ctx.shadowColor = a.color;
+          ctx.fillStyle = a.color;
+          ctx.beginPath();
+          ctx.arc(px, py, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // Node 0: Coordinating (two syncing vectors)
+        {
+          const n = nodes[0];
+          const r = Math.min(w, h) * 0.14;
+          ctx.save();
+          ctx.fillStyle = 'rgba(18, 23, 34, 0.9)';
+          ctx.strokeStyle = C.blue;
+          ctx.lineWidth = 2;
+          ctx.shadowBlur = 18;
+          ctx.shadowColor = 'rgba(88, 196, 221, 0.35)';
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          const ang1 = t * 1.1;
+          const ang2 = ang1 + Math.sin(t * 0.8) * 0.55;
+          drawArrow(ctx, n.x, n.y, n.x + Math.cos(ang1) * (r * 0.68), n.y + Math.sin(ang1) * (r * 0.68), C.blue, 2.2, 6);
+          drawArrow(ctx, n.x, n.y, n.x + Math.cos(ang2) * (r * 0.68), n.y + Math.sin(ang2) * (r * 0.68), C.gold, 2.2, 6);
+          ctx.restore();
+        }
+
+        // Node 1: Communicating (concentric signal ripples)
+        {
+          const n = nodes[1];
+          const r = Math.min(w, h) * 0.14;
+          ctx.save();
+          ctx.fillStyle = 'rgba(18, 23, 34, 0.9)';
+          ctx.strokeStyle = C.teal;
+          ctx.lineWidth = 2;
+          ctx.shadowBlur = 18;
+          ctx.shadowColor = 'rgba(92, 208, 179, 0.35)';
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          for (let k = 0; k < 3; k++) {
+            const p = ((t * 0.55 + k / 3) % 1);
+            ctx.strokeStyle = `rgba(92, 208, 179, ${(1 - p) * 0.85})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, p * r * 0.82, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.fillStyle = C.teal;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Node 2: Coaching (golden trajectory curve steered by teacher)
+        {
+          const n = nodes[2];
+          const r = Math.min(w, h) * 0.14;
+          ctx.save();
+          ctx.fillStyle = 'rgba(18, 23, 34, 0.9)';
+          ctx.strokeStyle = C.gold;
+          ctx.lineWidth = 2;
+          ctx.shadowBlur = 18;
+          ctx.shadowColor = 'rgba(244, 208, 63, 0.35)';
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          // Sigmoid-like policy curve inside
+          ctx.strokeStyle = C.gold;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          for (let i = -20; i <= 20; i++) {
+            const u = i / 20;
+            const px = n.x + u * r * 0.65;
+            const steep = 2.5 + 2.0 * Math.sin(t * 1.2);
+            const py = n.y - Math.tanh(u * steep) * r * 0.45;
+            if (i === -20) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Labels below nodes
+        nodes.forEach(n => {
+          const r = Math.min(w, h) * 0.14;
+          ctx.save();
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = n.color;
+          ctx.textAlign = 'center';
+          ctx.fillText(n.label, n.x, n.y + r + 18);
+          ctx.font = '400 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = C.muted;
+          ctx.fillText(n.sub, n.x, n.y + r + 32);
+          ctx.restore();
+        });
+      }
+
+      /* ------------------------------------------------------------------- */
+      /* CHAPTER 1A: MDP -> POMDP -> DEC-POMDP -> POSG DIAGRAM               */
+      /* ------------------------------------------------------------------- */
+      const progCanvasEl = document.getElementById('prog-canvas');
+      const progState = setupHiDPI(progCanvasEl);
+      let progMode = 'mdp';
+
+      const progMeta = {
+        mdp: {
+          tex: String.raw`\langle \textcolor{#ECEFF4}{S},\; \textcolor{#58C4DD}{A},\; T(s, a),\; \textcolor{#83C167}{R} \rangle`,
+          desc: 'One agent observes the full state S directly, chooses action a, and collects reward R.'
+        },
+        pomdp: {
+          tex: String.raw`\langle \textcolor{#ECEFF4}{S},\; \textcolor{#58C4DD}{A},\; T(s, a),\; \textcolor{#83C167}{R},\; \textcolor{#5CD0B3}{Z},\; O(z \mid s', a) \rangle`,
+          desc: 'The true state S is veiled. One agent receives partial observations Z and may take actions purely to gather information.'
+        },
+        decpomdp: {
+          tex: String.raw`\langle \textcolor{#F4D03F}{I},\; \textcolor{#ECEFF4}{S},\; \{\textcolor{#58C4DD}{A_i}\},\; T(s, \textcolor{#58C4DD}{\vec{a}}),\; \textcolor{#83C167}{R},\; \{\textcolor{#5CD0B3}{Z_i}\},\; O \rangle`,
+          desc: 'A decentralized team I shares ONE common reward R, but each agent sees only its private local observation Zᵢ and acts independently in joint vector a⃗.'
+        },
+        posg: {
+          tex: String.raw`\langle \textcolor{#F4D03F}{I},\; \textcolor{#ECEFF4}{S},\; \{\textcolor{#58C4DD}{A_i}\},\; T(s, \textcolor{#58C4DD}{\vec{a}}),\; \{\textcolor{#FC6255}{R_i}\},\; \{\textcolor{#5CD0B3}{Z_i}\},\; O \rangle`,
+          desc: 'Partially Observable Stochastic Game (POSG): like a DEC-POMDP, except each agent maximizes its OWN separate reward Rᵢ (allowing competition or mixed motives).'
+        }
+      };
+
+      function updateProgMeta() {
+        const meta = progMeta[progMode];
+        renderKaTeXElement(document.getElementById('prog-math'), meta.tex, false);
+        document.getElementById('prog-desc').textContent = meta.desc;
+      }
+
+      document.querySelectorAll('.prog-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          progMode = btn.dataset.prog;
+          document.querySelectorAll('.prog-btn').forEach(b => {
+            const active = b.dataset.prog === progMode;
+            b.className = 'prog-btn btn-manim px-3 py-1.5 rounded-lg text-xs font-mono font-medium ' +
+              (active ? 'bg-manim-blue text-manim-bg' : 'text-manim-muted hover:text-white');
+          });
+          updateProgMeta();
+        });
+      });
+
+      function drawProgCanvas(t) {
+        const { ctx, w, h } = progState;
+        ctx.clearRect(0, 0, w, h);
+        drawSubtleGrid(ctx, w, h, 26);
+
+        const envX = w * 0.5;
+        const envY = h * 0.77;
+        const envW = Math.min(w * 0.54, 290);
+        const envH = 54;
+
+        // Environment Box
+        ctx.save();
+        roundRectPath(ctx, envX - envW / 2, envY - envH / 2, envW, envH, 12);
+        ctx.fillStyle = 'rgba(24, 31, 46, 0.95)';
+        ctx.strokeStyle = progMode === 'mdp' ? C.text : C.teal;
+        ctx.lineWidth = 1.8;
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '600 12px "JetBrains Mono", monospace';
+        ctx.fillStyle = C.text;
+        ctx.textAlign = 'center';
+        const envLabel = (progMode === 'mdp' || progMode === 'pomdp') ? 'WORLD STATE S · T(s, a)' : 'WORLD STATE S · T(s, a⃗)';
+        ctx.fillText(envLabel, envX, envY + 4);
+        ctx.restore();
+
+        // Veil / Fog of War for POMDP, DEC-POMDP, POSG
+        if (progMode !== 'mdp') {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(92, 208, 179, 0.45)';
+          ctx.setLineDash([6, 5]);
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(w * 0.12, h * 0.54);
+          ctx.lineTo(w * 0.88, h * 0.54);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.font = '500 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = C.teal;
+          ctx.textAlign = 'right';
+          ctx.fillText('PARTIAL OBSERVABILITY VEIL', w * 0.88, h * 0.515);
+          ctx.restore();
+        }
+
+        const single = (progMode === 'mdp' || progMode === 'pomdp');
+        const agents = single
+          ? [{ x: w * 0.5, y: h * 0.24, color: C.blue, label: 'AGENT', obs: progMode === 'mdp' ? 'Full State S' : 'Local Obs Z', act: 'a' }]
+          : [
+              { x: w * 0.27, y: h * 0.25, color: C.blue, label: 'AGENT 1', obs: 'Obs Z₁', act: 'a₁' },
+              { x: w * 0.73, y: h * 0.25, color: C.gold, label: 'AGENT 2', obs: 'Obs Z₂', act: 'a₂' }
+            ];
+
+        // No shared brain divider for decentralized modes
+        if (!single) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(252, 98, 85, 0.45)';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(w * 0.5, h * 0.08);
+          ctx.lineTo(w * 0.5, h * 0.44);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.font = '500 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = C.red;
+          ctx.textAlign = 'center';
+          ctx.fillText('Separate Brains', w * 0.5, h * 0.13);
+          ctx.restore();
+        }
+
+        // Draw agents & arrows
+        agents.forEach((ag, idx) => {
+          // Upward observation arrow (left side)
+          const obsStartX = single ? envX - 42 : (idx === 0 ? envX - 65 : envX + 65);
+          const obsEndX = ag.x - (single ? 42 : (idx === 0 ? 22 : -22));
+          drawArrow(ctx, obsStartX, envY - envH / 2 - 4, obsEndX, ag.y + 30, progMode === 'mdp' ? C.text : C.teal, 1.8, 7, progMode !== 'mdp');
+
+          // Downward action arrow
+          const actStartX = ag.x + (single ? 42 : (idx === 0 ? 24 : -24));
+          const actEndX = single ? envX + 42 : (idx === 0 ? envX - 24 : envX + 24);
+          drawArrow(ctx, actStartX, ag.y + 30, actEndX, envY - envH / 2 - 4, ag.color, 2.0, 8, false);
+
+          // Animated dot along action arrow
+          const p = (t * 0.7 + idx * 0.35) % 1;
+          ctx.save();
+          ctx.fillStyle = ag.color;
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = ag.color;
+          ctx.beginPath();
+          ctx.arc(actStartX + (actEndX - actStartX) * p, (ag.y + 30) + ((envY - envH / 2 - 4) - (ag.y + 30)) * p, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Observation & action labels
+          ctx.save();
+          ctx.font = '500 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = progMode === 'mdp' ? C.text : C.teal;
+          ctx.textAlign = 'center';
+          ctx.fillText(ag.obs, (obsStartX + obsEndX) / 2 + (idx === 1 ? 26 : -26), h * 0.48);
+          ctx.fillStyle = ag.color;
+          ctx.fillText(ag.act, (actStartX + actEndX) / 2 + (idx === 1 ? -14 : 14), h * 0.48);
+          ctx.restore();
+
+          // Agent capsule
+          ctx.save();
+          const bw = 112, bh = 48;
+          roundRectPath(ctx, ag.x - bw / 2, ag.y - bh / 2, bw, bh, 12);
+          ctx.fillStyle = 'rgba(18, 23, 34, 0.95)';
+          ctx.strokeStyle = ag.color;
+          ctx.lineWidth = 2;
+          ctx.shadowBlur = 14;
+          ctx.shadowColor = ag.color + '44';
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          ctx.font = '600 12px "JetBrains Mono", monospace';
+          ctx.fillStyle = ag.color;
+          ctx.textAlign = 'center';
+          ctx.fillText(ag.label, ag.x, ag.y + 4);
+          ctx.restore();
+        });
+
+        // Reward Badge(s)
+        ctx.save();
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        if (progMode === 'posg') {
+          // Separate Rewards R1, R2
+          [
+            { x: w * 0.14, label: 'R₁ (Own)', col: C.blue },
+            { x: w * 0.86, label: 'R₂ (Own)', col: C.red }
+          ].forEach(rb => {
+            roundRectPath(ctx, rb.x - 36, h * 0.77 - 15, 72, 30, 8);
+            ctx.fillStyle = 'rgba(252, 98, 85, 0.14)';
+            ctx.strokeStyle = rb.col;
+            ctx.lineWidth = 1.4;
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = rb.col;
+            ctx.fillText(rb.label, rb.x, h * 0.77 + 4);
+          });
+        } else {
+          // Shared single team reward R
+          const rx = w * 0.5, ry = h * 0.94;
+          ctx.fillStyle = C.green;
+          const rText = progMode === 'decpomdp' ? '★ SHARED TEAM REWARD R (Common Interest)' : '★ REWARD SIGNAL R';
+          ctx.fillText(rText, rx, ry);
+        }
+        ctx.restore();
+      }
+
+      /* ------------------------------------------------------------------- */
+      /* CHAPTER 1B: NEXP-COMPLETE COMPLEXITY BLOWUP CURVE                   */
+      /* ------------------------------------------------------------------- */
+      const nexpCanvasEl = document.getElementById('nexp-canvas');
+      const nexpSlider = document.getElementById('nexp-slider');
+      let nexpT = 3;
+      const nexpState = setupHiDPI(nexpCanvasEl, () => drawNexpPlot());
+
+      function drawNexpPlot() {
+        const { ctx, w, h } = nexpState;
+        ctx.clearRect(0, 0, w, h);
+        drawSubtleGrid(ctx, w, h, 24);
+
+        const padL = 36, padR = 16, padT = 18, padB = 26;
+        const pw = w - padL - padR;
+        const ph = h - padT - padB;
+
+        // Axes
+        ctx.save();
+        ctx.strokeStyle = 'rgba(236,239,244,0.3)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + ph);
+        ctx.lineTo(padL + pw, padT + ph);
+        ctx.stroke();
+
+        // Log-scale height mapping for visual clarity across orders of magnitude (log10 up to 10)
+        const maxLog = 10;
+        const toX = t => padL + ((t - 1) / 4) * pw;
+        const toY = val => {
+          const lg = Math.log10(Math.max(1, val));
+          return padT + ph - Math.min(1, lg / maxLog) * ph;
+        };
+
+        const curves = [
+          { fn: t => t * t, color: C.green, label: 'MDP' },
+          { fn: t => Math.pow(2, t), color: C.gold, label: 'EXP' },
+          { fn: t => Math.pow(2, Math.pow(2, t)), color: C.red, label: 'NEXP' }
+        ];
+
+        curves.forEach(c => {
+          ctx.strokeStyle = c.color;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          for (let i = 0; i <= 80; i++) {
+            const t = 1 + (i / 80) * 4;
+            const x = toX(t);
+            const y = toY(c.fn(t));
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          // Highlight dot at current T
+          const cx = toX(nexpT);
+          const cy = toY(c.fn(nexpT));
+          ctx.fillStyle = c.color;
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = c.color;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        });
+
+        // Vertical guide at T
+        const tx = toX(nexpT);
+        ctx.strokeStyle = 'rgba(244, 208, 63, 0.35)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(tx, padT);
+        ctx.lineTo(tx, padT + ph);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // X ticks
+        ctx.font = '500 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = C.muted;
+        ctx.textAlign = 'center';
+        for (let t = 1; t <= 5; t++) {
+          ctx.fillText('T=' + t, toX(t), padT + ph + 16);
+        }
+        ctx.save();
+        ctx.translate(12, padT + ph / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText('log₁₀(ops)', 0, 0);
+        ctx.restore();
+        ctx.restore();
+
+        // Update readouts
+        document.getElementById('nexp-t-val').textContent = `T = ${nexpT} steps`;
+        document.getElementById('nexp-poly').textContent = (nexpT * nexpT).toLocaleString();
+        document.getElementById('nexp-exp').textContent = Math.pow(2, nexpT).toLocaleString();
+        const dexp = Math.pow(2, Math.pow(2, nexpT));
+        document.getElementById('nexp-dexp').textContent = dexp >= 1e6 ? dexp.toExponential(1) : dexp.toLocaleString();
+      }
+
+      nexpSlider.addEventListener('input', () => {
+        nexpT = parseInt(nexpSlider.value, 10);
+        drawNexpPlot();
+      });
+
+      /* ------------------------------------------------------------------- */
+      /* CHAPTER 1C: MEETING IN A ROOM SIMULATION                            */
+      /* ------------------------------------------------------------------- */
+      const roomCanvasEl = document.getElementById('room-canvas');
+      const roomState = setupHiDPI(roomCanvasEl);
+
+      // 4 rooms in 2x2 grid: 0 (NW), 1 (NE), 2 (SW), 3 (SE)
+      const roomAdj = {
+        0: [1, 2],
+        1: [0, 3],
+        2: [0, 3],
+        3: [1, 2]
+      };
+      const roomCoords = [
+        { gx: 0, gy: 0, name: 'Room 0' },
+        { gx: 1, gy: 0, name: 'Room 1' },
+        { gx: 0, gy: 1, name: 'Room 2' },
+        { gx: 1, gy: 1, name: 'Room 3' }
+      ];
+
+      const roomSim = {
+        strategy: 'communicate',
+        commCost: 2.5,
+        stepCost: 1.0,
+        meetReward: 15.0,
+        a1: 0,
+        a2: 3,
+        // Smooth visual positions (in room coordinate space 0..1)
+        a1Pos: { x: 0.25, y: 0.25 },
+        a2Pos: { x: 0.75, y: 0.75 },
+        step: 0,
+        reward: 0,
+        done: false,
+        playing: false,
+        knownA1Room: null,
+        shoutWaves: [], // { x, y, r, alpha, room }
+        timer: 0
+      };
+
+      function roomCenterNorm(rIdx, offsetSign = 0) {
+        const c = roomCoords[rIdx];
+        return {
+          x: (c.gx === 0 ? 0.25 : 0.75) + offsetSign * 0.055,
+          y: (c.gy === 0 ? 0.25 : 0.75)
+        };
+      }
+
+      function shortestNextRoom(from, target) {
+        if (from === target) return from;
+        const adj = roomAdj[from];
+        if (adj.includes(target)) return target;
+        return adj[0]; // diagonally opposite -> either neighbor is 1 step closer
+      }
+
+      function resetRoomSim(forceOpposite = false) {
+        roomSim.playing = false;
+        document.getElementById('room-play-btn').textContent = '▶ Play';
+        if (forceOpposite) {
+          roomSim.a1 = 0;
+          roomSim.a2 = 3;
+        } else {
+          roomSim.a1 = Math.floor(Math.random() * 4);
+          let r2 = Math.floor(Math.random() * 4);
+          while (r2 === roomSim.a1) r2 = Math.floor(Math.random() * 4);
+          roomSim.a2 = r2;
+        }
+        roomSim.a1Pos = roomCenterNorm(roomSim.a1, -0.5);
+        roomSim.a2Pos = roomCenterNorm(roomSim.a2, 0.5);
+        roomSim.step = 0;
+        roomSim.reward = 0;
+        roomSim.done = false;
+        roomSim.knownA1Room = null;
+        roomSim.shoutWaves = [];
+        updateRoomReadouts('Agents dropped into separate rooms. Local views Z₁, Z₂ active.');
+      }
+
+      function updateCommVerdict() {
+        const el = document.getElementById('comm-verdict');
+        const c = roomSim.commCost;
+        if (c <= 3.0) {
+          el.innerHTML = `<span class="text-manim-teal font-semibold">Worth shouting:</span> At cost -${c.toFixed(1)}, broadcasting saves multiple random wandering steps (-1.0/step), beating uncoordinated search cleanly.`;
+        } else if (c <= 6.5) {
+          el.innerHTML = `<span class="text-manim-gold font-semibold">Borderline trade-off:</span> Shouting (-${c.toFixed(1)}) is costly; a free <em>Prior Convention</em> (both walk to Room 3) now outperforms communicating!`;
+        } else {
+          el.innerHTML = `<span class="text-manim-red font-semibold">Too expensive to talk:</span> At cost -${c.toFixed(1)}, silence is golden—relying on prior conventions or even wandering beats paying the broadcast penalty.`;
+        }
+      }
+
+      function updateRoomReadouts(msg) {
+        document.getElementById('room-step').textContent = roomSim.step;
+        const rEl = document.getElementById('room-reward');
+        rEl.textContent = (roomSim.reward >= 0 ? '+' : '') + roomSim.reward.toFixed(1);
+        rEl.className = 'font-mono text-xl font-semibold ' + (roomSim.reward >= 0 ? 'text-manim-green' : 'text-manim-red');
+        const sEl = document.getElementById('room-status');
+        if (roomSim.done) {
+          sEl.textContent = 'MEETING FOUND!';
+          sEl.className = 'font-mono text-xs font-semibold text-manim-green mt-1.5';
+        } else {
+          sEl.textContent = 'SEARCHING';
+          sEl.className = 'font-mono text-xs font-semibold text-manim-blue mt-1.5';
+        }
+        if (msg) document.getElementById('room-log').textContent = msg;
+      }
+
+      function stepRoomSim() {
+        if (roomSim.done) return;
+        roomSim.step++;
+        let logMsg = '';
+
+        if (roomSim.strategy === 'random') {
+          const adj1 = roomAdj[roomSim.a1];
+          const adj2 = roomAdj[roomSim.a2];
+          roomSim.a1 = adj1[Math.floor(Math.random() * adj1.length)];
+          roomSim.a2 = adj2[Math.floor(Math.random() * adj2.length)];
+          roomSim.reward -= roomSim.stepCost;
+          logMsg = `Step ${roomSim.step}: Uncoordinated moves → A1 in Room ${roomSim.a1}, A2 in Room ${roomSim.a2}.`;
+        } else if (roomSim.strategy === 'convention') {
+          roomSim.a1 = shortestNextRoom(roomSim.a1, 3);
+          roomSim.a2 = shortestNextRoom(roomSim.a2, 3);
+          roomSim.reward -= roomSim.stepCost;
+          logMsg = `Step ${roomSim.step}: Silent convention toward Room 3 → A1 in R${roomSim.a1}, A2 in R${roomSim.a2}.`;
+        } else if (roomSim.strategy === 'communicate') {
+          if (roomSim.knownA1Room === null) {
+            // Agent 1 spends action to shout! Agent 2 waits/listens
+            roomSim.knownA1Room = roomSim.a1;
+            roomSim.reward -= (roomSim.stepCost + roomSim.commCost);
+            const c = roomCenterNorm(roomSim.a1, 0);
+            roomSim.shoutWaves.push({ nx: c.x, ny: c.y, r: 0.02, alpha: 1.0, room: roomSim.a1 });
+            logMsg = `Step ${roomSim.step}: Agent 1 shouts "I'm in Room ${roomSim.a1}!" (Comm cost -${roomSim.commCost.toFixed(1)}).`;
+          } else {
+            // Agent 1 stays put; Agent 2 moves straight to Agent 1
+            roomSim.a2 = shortestNextRoom(roomSim.a2, roomSim.knownA1Room);
+            roomSim.reward -= roomSim.stepCost;
+            logMsg = `Step ${roomSim.step}: A1 stays in Room ${roomSim.a1}; A2 navigates → Room ${roomSim.a2}.`;
+          }
+        }
+
+        if (roomSim.a1 === roomSim.a2) {
+          roomSim.done = true;
+          roomSim.playing = false;
+          document.getElementById('room-play-btn').textContent = '▶ Play';
+          roomSim.reward += roomSim.meetReward;
+          logMsg = `★ Met in Room ${roomSim.a1} on step ${roomSim.step}! +${roomSim.meetReward} meeting bonus → Total R = ${roomSim.reward.toFixed(1)}.`;
+        }
+        updateRoomReadouts(logMsg);
+      }
+
+      document.querySelectorAll('.room-strat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          roomSim.strategy = btn.dataset.strat;
+          document.querySelectorAll('.room-strat-btn').forEach(b => {
+            const active = b.dataset.strat === roomSim.strategy;
+            b.className = 'room-strat-btn btn-manim text-left px-4 py-3 rounded-xl border ' +
+              (active ? 'border-manim-teal bg-manim-teal/10' : 'border-manim-border bg-manim-panel hover:border-manim-blue/50');
+          });
+          resetRoomSim(true);
+        });
+      });
+
+      const commSlider = document.getElementById('comm-cost-slider');
+      commSlider.addEventListener('input', () => {
+        roomSim.commCost = parseFloat(commSlider.value);
+        document.getElementById('comm-cost-val').textContent = '-' + roomSim.commCost.toFixed(1);
+        updateCommVerdict();
+      });
+
+      document.getElementById('room-play-btn').addEventListener('click', () => {
+        if (roomSim.done) resetRoomSim(false);
+        roomSim.playing = !roomSim.playing;
+        roomSim.timer = 0;
+        document.getElementById('room-play-btn').textContent = roomSim.playing ? '❚❚ Pause' : '▶ Play';
+      });
+      document.getElementById('room-step-btn').addEventListener('click', () => {
+        roomSim.playing = false;
+        document.getElementById('room-play-btn').textContent = '▶ Play';
+        stepRoomSim();
+      });
+      document.getElementById('room-reset-btn').addEventListener('click', () => resetRoomSim(false));
+
+      function drawRoomCanvas(dt, t) {
+        const { ctx, w, h } = roomState;
+        ctx.clearRect(0, 0, w, h);
+        drawSubtleGrid(ctx, w, h, 24);
+
+        if (roomSim.playing && !roomSim.done) {
+          roomSim.timer += dt;
+          if (roomSim.timer >= 0.9) {
+            roomSim.timer = 0;
+            stepRoomSim();
+          }
+        }
+
+        // Floorplan bounding box
+        const pad = 28;
+        const fw = Math.min(w - pad * 2, (h - pad * 2) * 1.35);
+        const fh = Math.min(h - pad * 2, fw / 1.35);
+        const fx = (w - fw) / 2;
+        const fy = (h - fh) / 2;
+        const rw = fw / 2;
+        const rh = fh / 2;
+
+        // Draw 4 rooms with Fog-of-War & Local Observation Glow
+        roomCoords.forEach((rc, idx) => {
+          const rx = fx + rc.gx * rw;
+          const ry = fy + rc.gy * rh;
+          const hasA1 = roomSim.a1 === idx;
+          const hasA2 = roomSim.a2 === idx;
+          const isMeet = hasA1 && hasA2;
+
+          ctx.save();
+          if (isMeet) {
+            ctx.fillStyle = 'rgba(131, 193, 103, 0.22)';
+          } else if (hasA1) {
+            ctx.fillStyle = 'rgba(88, 196, 221, 0.14)';
+          } else if (hasA2) {
+            ctx.fillStyle = 'rgba(244, 208, 63, 0.14)';
+          } else {
+            // Fog of war
+            ctx.fillStyle = 'rgba(9, 12, 18, 0.88)';
+          }
+          ctx.fillRect(rx, ry, rw, rh);
+
+          // Designated Room 3 subtle marker for prior convention
+          if (idx === 3 && roomSim.strategy === 'convention') {
+            ctx.strokeStyle = 'rgba(244, 208, 63, 0.45)';
+            ctx.setLineDash([5, 5]);
+            ctx.strokeRect(rx + 8, ry + 8, rw - 16, rh - 16);
+            ctx.setLineDash([]);
+            ctx.font = '500 10px "JetBrains Mono", monospace';
+            ctx.fillStyle = C.gold;
+            ctx.textAlign = 'right';
+            ctx.fillText('★ MEET POINT', rx + rw - 12, ry + rh - 12);
+          }
+
+          // Room number label
+          ctx.font = '600 12px "JetBrains Mono", monospace';
+          ctx.fillStyle = (hasA1 || hasA2) ? C.text : 'rgba(139, 149, 165, 0.45)';
+          ctx.textAlign = 'left';
+          ctx.fillText(rc.name, rx + 12, ry + 22);
+
+          if (!hasA1 && !hasA2) {
+            ctx.font = '400 10px "JetBrains Mono", monospace';
+            ctx.fillStyle = 'rgba(139, 149, 165, 0.35)';
+            ctx.textAlign = 'center';
+            ctx.fillText('UNOBSERVED', rx + rw / 2, ry + rh / 2 + 4);
+          }
+          ctx.restore();
+        });
+
+        // Architectural Walls with Doorway Gaps
+        ctx.save();
+        ctx.strokeStyle = '#58C4DD';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        // Outer walls
+        ctx.strokeRect(fx, fy, fw, fh);
+
+        const door = 34;
+        // Vertical interior wall with 2 doorways
+        ctx.beginPath();
+        ctx.moveTo(fx + rw, fy);
+        ctx.lineTo(fx + rw, fy + rh / 2 - door / 2);
+        ctx.moveTo(fx + rw, fy + rh / 2 + door / 2);
+        ctx.lineTo(fx + rw, fy + rh + rh / 2 - door / 2);
+        ctx.moveTo(fx + rw, fy + rh + rh / 2 + door / 2);
+        ctx.lineTo(fx + rw, fy + fh);
+        // Horizontal interior wall with 2 doorways
+        ctx.moveTo(fx, fy + rh);
+        ctx.lineTo(fx + rw / 2 - door / 2, fy + rh);
+        ctx.moveTo(fx + rw / 2 + door / 2, fy + rh);
+        ctx.lineTo(fx + rw + rw / 2 - door / 2, fy + rh);
+        ctx.moveTo(fx + rw + rw / 2 + door / 2, fy + rh);
+        ctx.lineTo(fx + fw, fy + rh);
+        ctx.stroke();
+        ctx.restore();
+
+        // Smoothly interpolate agent visual positions
+        const t1 = roomCenterNorm(roomSim.a1, roomSim.a1 === roomSim.a2 ? -0.9 : 0);
+        const t2 = roomCenterNorm(roomSim.a2, roomSim.a1 === roomSim.a2 ? 0.9 : 0);
+        roomSim.a1Pos.x += (t1.x - roomSim.a1Pos.x) * Math.min(1, dt * 8);
+        roomSim.a1Pos.y += (t1.y - roomSim.a1Pos.y) * Math.min(1, dt * 8);
+        roomSim.a2Pos.x += (t2.x - roomSim.a2Pos.x) * Math.min(1, dt * 8);
+        roomSim.a2Pos.y += (t2.y - roomSim.a2Pos.y) * Math.min(1, dt * 8);
+
+        // Expanding Concentric Sound Waves when shouting
+        for (let i = roomSim.shoutWaves.length - 1; i >= 0; i--) {
+          const sw = roomSim.shoutWaves[i];
+          sw.r += dt * 0.65;
+          sw.alpha = Math.max(0, 1 - sw.r * 0.95);
+          const wx = fx + sw.nx * fw;
+          const wy = fy + sw.ny * fh;
+          const maxR = Math.hypot(fw, fh);
+
+          ctx.save();
+          for (let k = 0; k < 3; k++) {
+            const rr = Math.max(0, (sw.r - k * 0.08) * maxR);
+            if (rr > 0) {
+              ctx.strokeStyle = `rgba(92, 208, 179, ${sw.alpha * (1 - k * 0.25)})`;
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.arc(wx, wy, rr, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+          // Speech callout
+          if (sw.alpha > 0.15) {
+            ctx.font = '600 12px "JetBrains Mono", monospace';
+            ctx.fillStyle = `rgba(92, 208, 179, ${sw.alpha})`;
+            ctx.textAlign = 'center';
+            ctx.fillText(`"I'm in Room ${sw.room}!"`, wx, wy - 28 - sw.r * 20);
+          }
+          ctx.restore();
+          if (sw.alpha <= 0) roomSim.shoutWaves.splice(i, 1);
+        }
+
+        // Draw Agent 1 & Agent 2
+        [
+          { pos: roomSim.a1Pos, color: C.blue, tag: 'A1', obs: 'Z₁' },
+          { pos: roomSim.a2Pos, color: C.gold, tag: 'A2', obs: 'Z₂' }
+        ].forEach(ag => {
+          const ax = fx + ag.pos.x * fw;
+          const ay = fy + ag.pos.y * fh;
+          const pulse = 1 + 0.08 * Math.sin(t * 4);
+
+          ctx.save();
+          // Local observation aura circle
+          ctx.strokeStyle = ag.color + '66';
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(ax, ay, 30 * pulse, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Glowing agent disc
+          ctx.fillStyle = ag.color;
+          ctx.shadowBlur = 16;
+          ctx.shadowColor = ag.color;
+          ctx.beginPath();
+          ctx.arc(ax, ay, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#0b0e14';
+          ctx.textAlign = 'center';
+          ctx.fillText(ag.tag, ax, ay + 4);
+          ctx.restore();
+        });
+      }
+
+      /* ------------------------------------------------------------------- */
+      /* CHAPTER 2: 5x5 GRIDWORLD & LIVE MLIRL OPTIMIZER                     */
+      /* ------------------------------------------------------------------- */
+      const mlirlGridEl = document.getElementById('mlirl-grid-canvas');
+      const mlirlPlotEl = document.getElementById('mlirl-plot-canvas');
+      const mlirlGridState = setupHiDPI(mlirlGridEl);
+      const mlirlPlotState = setupHiDPI(mlirlPlotEl, () => drawMlirlPlot());
+
+      const N = 5;
+      // Cell types: 'start', 'goal', 'blue' (hazard), 'red' (slight cost), 'empty'
+      const gridTypes = [
+        ['start', 'empty', 'red',   'empty', 'empty'],
+        ['empty', 'blue',  'blue',  'empty', 'empty'],
+        ['empty', 'red',   'empty', 'blue',  'empty'],
+        ['empty', 'empty', 'blue',  'red',   'empty'],
+        ['empty', 'empty', 'empty', 'empty', 'goal' ]
+      ];
+
+      const trueRewards = gridTypes.map(row => row.map(cell => {
+        if (cell === 'goal') return 10.0;
+        if (cell === 'blue') return -8.0;
+        if (cell === 'red') return -1.5;
+        return -0.4;
+      }));
+
+      // Expert demonstrations D: 2 trajectories from (0,0) to (4,4) avoiding all blue hazards
+      // Actions: 0=Up, 1=Right, 2=Down, 3=Left
+      const DIRS = [
+        { dr: -1, dc: 0 },
+        { dr: 0, dc: 1 },
+        { dr: 1, dc: 0 },
+        { dr: 0, dc: -1 }
+      ];
+
+      const expertDemos = [
+        // Demo 1 (top-right corridor crossing one orange/red tile at (0,2))
+        [[0,0],[0,1],[0,2],[0,3],[0,4],[1,4],[2,4],[3,4],[4,4]],
+        // Demo 2 (down-left corridor avoiding blue hazards)
+        [[0,0],[1,0],[2,0],[3,0],[4,0],[4,1],[4,2],[4,3],[4,4]]
+      ];
+
+      // Build empirical state-action counts and state visitation mu_D
+      const demoPairs = [];
+      const muDemo = Array.from({ length: N }, () => Array(N).fill(0));
+      expertDemos.forEach(traj => {
+        for (let i = 0; i < traj.length; i++) {
+          const [r, c] = traj[i];
+          muDemo[r][c] += 1 / expertDemos.length;
+          if (i < traj.length - 1) {
+            const [nr, nc] = traj[i + 1];
+            const aIdx = DIRS.findIndex(d => r + d.dr === nr && c + d.dc === nc);
+            if (aIdx >= 0) demoPairs.push({ r, c, a: aIdx });
+          }
+        }
+      });
+
+      const mlirl = {
+        R: Array.from({ length: N }, () => Array(N).fill(0)),
+        pi: Array.from({ length: N }, () => Array.from({ length: N }, () => [0.25, 0.25, 0.25, 0.25])),
+        iter: 0,
+        phase: 0, // 0=ready, 1=guess R, 2=compute pi, 3=measure likelihood, 4=gradient step
+        running: false,
+        viewTrue: false,
+        history: [], // likelihood percentages
+        currentProb: 0,
+        runTimer: 0
+      };
+
+      function validNext(r, c, a) {
+        const nr = r + DIRS[a].dr;
+        const nc = c + DIRS[a].dc;
+        if (nr < 0 || nr >= N || nc < 0 || nc >= N) return [r, c];
+        return [nr, nc];
+      }
+
+      function computeSoftPolicy(rewardGrid) {
+        const gamma = 0.88;
+        const beta = 1.6;
+        let V = Array.from({ length: N }, () => Array(N).fill(0));
+
+        for (let sweep = 0; sweep < 36; sweep++) {
+          const nextV = Array.from({ length: N }, () => Array(N).fill(0));
+          for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+              if (r === 4 && c === 4) {
+                nextV[r][c] = rewardGrid[r][c];
+                continue;
+              }
+              const qs = [];
+              let maxQ = -Infinity;
+              for (let a = 0; a < 4; a++) {
+                const [nr, nc] = validNext(r, c, a);
+                const q = rewardGrid[nr][nc] + gamma * V[nr][nc];
+                qs.push(q);
+                if (q > maxQ) maxQ = q;
+              }
+              // Soft-max value (log-sum-exp)
+              let sumExp = 0;
+              for (let a = 0; a < 4; a++) sumExp += Math.exp(beta * (qs[a] - maxQ));
+              nextV[r][c] = maxQ + Math.log(sumExp) / beta;
+            }
+          }
+          V = nextV;
+        }
+
+        // Compute Boltzmann policy pi(a|s)
+        const pi = Array.from({ length: N }, () => Array.from({ length: N }, () => [0.25, 0.25, 0.25, 0.25]));
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const qs = [];
+            let maxQ = -Infinity;
+            for (let a = 0; a < 4; a++) {
+              const [nr, nc] = validNext(r, c, a);
+              const q = rewardGrid[nr][nc] + gamma * V[nr][nc];
+              qs.push(q);
+              if (q > maxQ) maxQ = q;
+            }
+            const exps = qs.map(q => Math.exp(beta * (q - maxQ)));
+            const s = exps.reduce((acc, v) => acc + v, 0);
+            pi[r][c] = exps.map(e => e / s);
+          }
+        }
+        return pi;
+      }
+
+      function computeDemoLikelihood(pi) {
+        // Geometric mean per-step probability & full trajectory probability
+        let logProb = 0;
+        demoPairs.forEach(p => {
+          logProb += Math.log(Math.max(1e-9, pi[p.r][p.c][p.a]));
+        });
+        // Average trajectory probability across the 2 demos (length 8 each)
+        const avgLogTraj = logProb / expertDemos.length;
+        return Math.exp(avgLogTraj);
+      }
+
+      function computeExpectedVisitation(pi) {
+        let dist = Array.from({ length: N }, () => Array(N).fill(0));
+        dist[0][0] = 1.0;
+        const mu = Array.from({ length: N }, () => Array(N).fill(0));
+        for (let step = 0; step <= 10; step++) {
+          const nextDist = Array.from({ length: N }, () => Array(N).fill(0));
+          for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+              mu[r][c] += dist[r][c];
+              if (r === 4 && c === 4) continue;
+              for (let a = 0; a < 4; a++) {
+                const [nr, nc] = validNext(r, c, a);
+                nextDist[nr][nc] += dist[r][c] * pi[r][c][a];
+              }
+            }
+          }
+          dist = nextDist;
+        }
+        return mu;
+      }
+
+      function updateMlirlPills() {
+        for (let p = 1; p <= 4; p++) {
+          const el = document.getElementById('mlirl-pill-' + p);
+          if (mlirl.phase === p) {
+            el.className = 'rounded-xl bg-manim-blue/15 border border-manim-blue p-3 transition step-active';
+          } else {
+            el.className = 'rounded-xl bg-manim-panel border border-manim-border p-3 transition';
+          }
+        }
+        const phaseNames = ['Ready', '1. Inspect R', '2. Solve π(R)', '3. Measure Pr(D|π)', '4. Gradient Step'];
+        document.getElementById('mlirl-iter-badge').textContent = `Iteration ${mlirl.iter} · ${phaseNames[mlirl.phase]}`;
+        const pct = (mlirl.currentProb * 100);
+        document.getElementById('mlirl-prob-val').textContent = pct < 0.01 ? pct.toExponential(1) + '%' : pct.toFixed(2) + '%';
+        document.getElementById('mlirl-prob-bar').style.width = Math.min(100, Math.max(1.5, Math.pow(mlirl.currentProb, 0.45) * 100)) + '%';
+      }
+
+      function mlirlSubStep() {
+        const narr = document.getElementById('mlirl-narration');
+        if (mlirl.phase === 0 || mlirl.phase === 4) {
+          mlirl.phase = 1;
+          narr.textContent = `Step 1 (Guess R): Examining current reward estimates across the 5×5 grid before computing behavior.`;
+        } else if (mlirl.phase === 1) {
+          mlirl.phase = 2;
+          mlirl.pi = computeSoftPolicy(mlirl.R);
+          narr.textContent = `Step 2 (Compute π): Soft value iteration translates the reward grid into directional action probabilities shown by the arrows.`;
+        } else if (mlirl.phase === 2) {
+          mlirl.phase = 3;
+          mlirl.currentProb = computeDemoLikelihood(mlirl.pi);
+          if (mlirl.history.length === mlirl.iter) {
+            mlirl.history.push(mlirl.currentProb);
+          } else {
+            mlirl.history[mlirl.iter] = mlirl.currentProb;
+          }
+          drawMlirlPlot();
+          narr.textContent = `Step 3 (Measure Pr(D|π)): Under this policy, the expert trajectories have average probability ${(mlirl.currentProb * 100).toFixed(2)}%.`;
+        } else if (mlirl.phase === 3) {
+          mlirl.phase = 4;
+          const muPi = computeExpectedVisitation(mlirl.pi);
+          const lr = 1.65;
+          for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+              // Gradient of log likelihood: empirical visitation minus policy visitation
+              let grad = muDemo[r][c] - muPi[r][c];
+              // Small nudge on dodged interior blue squares where agent leaks probability
+              if (gridTypes[r][c] === 'blue') grad -= 0.35 * muPi[r][c];
+              mlirl.R[r][c] = Math.max(-9.5, Math.min(10.5, mlirl.R[r][c] + lr * grad - 0.03 * mlirl.R[r][c]));
+            }
+          }
+          mlirl.iter++;
+          narr.textContent = `Step 4 (Gradient Step): Increased reward on visited expert cells (especially the green goal) and pushed down unvisited hazard cells!`;
+        }
+        updateMlirlPills();
+      }
+
+      function resetMlirl() {
+        mlirl.running = false;
+        document.getElementById('mlirl-run-btn').textContent = '▶ Run MLIRL Loop';
+        mlirl.R = Array.from({ length: N }, () => Array(N).fill(0));
+        mlirl.pi = computeSoftPolicy(mlirl.R);
+        mlirl.iter = 0;
+        mlirl.phase = 0;
+        mlirl.currentProb = computeDemoLikelihood(mlirl.pi);
+        mlirl.history = [mlirl.currentProb];
+        updateMlirlPills();
+        drawMlirlPlot();
+        document.getElementById('mlirl-narration').textContent =
+          'Reset to a blank reward guess (0.0 everywhere). Press Run MLIRL Loop or Step (1→2→3→4) to reverse-engineer the hidden rewards.';
+      }
+
+      document.getElementById('mlirl-run-btn').addEventListener('click', () => {
+        if (mlirl.iter >= 22) resetMlirl();
+        mlirl.running = !mlirl.running;
+        document.getElementById('mlirl-run-btn').textContent = mlirl.running ? '❚❚ Pause Loop' : '▶ Run MLIRL Loop';
+      });
+      document.getElementById('mlirl-step-btn').addEventListener('click', () => {
+        mlirl.running = false;
+        document.getElementById('mlirl-run-btn').textContent = '▶ Run MLIRL Loop';
+        mlirlSubStep();
+      });
+      document.getElementById('mlirl-reset-btn').addEventListener('click', resetMlirl);
+
+      document.getElementById('mlirl-view-inferred').addEventListener('click', () => {
+        mlirl.viewTrue = false;
+        document.getElementById('mlirl-view-inferred').className = 'btn-manim px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-manim-green/20 text-manim-green border border-manim-green/40';
+        document.getElementById('mlirl-view-true').className = 'btn-manim px-3 py-1.5 rounded-lg text-xs font-mono font-medium text-manim-muted hover:text-white';
+      });
+      document.getElementById('mlirl-view-true').addEventListener('click', () => {
+        mlirl.viewTrue = true;
+        document.getElementById('mlirl-view-true').className = 'btn-manim px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-manim-gold/20 text-manim-gold border border-manim-gold/40';
+        document.getElementById('mlirl-view-inferred').className = 'btn-manim px-3 py-1.5 rounded-lg text-xs font-mono font-medium text-manim-muted hover:text-white';
+      });
+
+      function drawMlirlPlot() {
+        const { ctx, w, h } = mlirlPlotState;
+        ctx.clearRect(0, 0, w, h);
+        drawSubtleGrid(ctx, w, h, 22);
+
+        const padL = 36, padR = 14, padT = 16, padB = 24;
+        const pw = w - padL - padR;
+        const ph = h - padT - padB;
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(236, 239, 244, 0.28)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + ph);
+        ctx.lineTo(padL + pw, padT + ph);
+        ctx.stroke();
+
+        // Plot likelihood history
+        const maxPts = Math.max(12, mlirl.history.length);
+        const maxVal = Math.max(0.25, ...mlirl.history) * 1.15;
+
+        if (mlirl.history.length > 0) {
+          ctx.strokeStyle = C.gold;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          mlirl.history.forEach((v, idx) => {
+            const x = padL + (idx / Math.max(1, maxPts - 1)) * pw;
+            const y = padT + ph - (Math.min(maxVal, v) / maxVal) * ph;
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+
+          // Last dot glow
+          const lastIdx = mlirl.history.length - 1;
+          const lx = padL + (lastIdx / Math.max(1, maxPts - 1)) * pw;
+          const ly = padT + ph - (Math.min(maxVal, mlirl.history[lastIdx]) / maxVal) * ph;
+          ctx.fillStyle = C.gold;
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = C.gold;
+          ctx.beginPath();
+          ctx.arc(lx, ly, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+
+        ctx.font = '500 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = C.muted;
+        ctx.textAlign = 'center';
+        ctx.fillText('MLIRL Iterations', padL + pw / 2, h - 6);
+        ctx.textAlign = 'right';
+        ctx.fillText((maxVal * 100).toFixed(0) + '%', padL - 5, padT + 8);
+        ctx.fillText('0%', padL - 5, padT + ph + 3);
+        ctx.restore();
+      }
+
+      function drawMlirlGrid(dt, t) {
+        if (mlirl.running) {
+          mlirl.runTimer += dt;
+          if (mlirl.runTimer >= 0.22) {
+            mlirl.runTimer = 0;
+            mlirlSubStep();
+            if (mlirl.iter >= 22 && mlirl.phase === 3) {
+              mlirl.running = false;
+              document.getElementById('mlirl-run-btn').textContent = '▶ Run MLIRL Loop';
+            }
+          }
+        }
+
+        const { ctx, w, h } = mlirlGridState;
+        ctx.clearRect(0, 0, w, h);
+
+        const size = Math.min(w, h) - 36;
+        const cell = size / N;
+        const ox = (w - size) / 2;
+        const oy = (h - size) / 2;
+
+        const activeR = mlirl.viewTrue ? trueRewards : mlirl.R;
+        const activePi = mlirl.viewTrue ? computeSoftPolicy(trueRewards) : mlirl.pi;
+
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const x = ox + c * cell;
+            const y = oy + r * cell;
+            const val = activeR[r][c];
+            const type = gridTypes[r][c];
+
+            ctx.save();
+            // Heatmap fill based on reward value
+            let fill = 'rgba(24, 31, 46, 0.85)';
+            if (val > 0.15) {
+              const a = Math.min(0.62, 0.12 + (val / 10) * 0.55);
+              fill = `rgba(131, 193, 103, ${a})`;
+            } else if (val < -0.15) {
+              const a = Math.min(0.62, 0.12 + (Math.abs(val) / 8) * 0.52);
+              fill = `rgba(252, 98, 85, ${a})`;
+            }
+            roundRectPath(ctx, x + 3, y + 3, cell - 6, cell - 6, 8);
+            ctx.fillStyle = fill;
+            ctx.fill();
+
+            // Terrain border indicator (true visual cues from world)
+            let stroke = 'rgba(139, 149, 165, 0.25)';
+            let lw = 1.2;
+            if (type === 'goal') { stroke = C.green; lw = 2.4; }
+            else if (type === 'blue') { stroke = C.blue; lw = 2.2; }
+            else if (type === 'red') { stroke = '#E67E22'; lw = 1.8; }
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = lw;
+            ctx.stroke();
+
+            // Small corner terrain icon/badge
+            ctx.font = '600 9px "JetBrains Mono", monospace';
+            ctx.textAlign = 'left';
+            if (type === 'start') {
+              ctx.fillStyle = C.gold;
+              ctx.fillText('START', x + 8, y + 15);
+            } else if (type === 'goal') {
+              ctx.fillStyle = C.green;
+              ctx.fillText('GOAL', x + 8, y + 15);
+            } else if (type === 'blue') {
+              ctx.fillStyle = C.blue;
+              ctx.fillText('BLUE', x + 8, y + 15);
+            } else if (type === 'red') {
+              ctx.fillStyle = '#F39C12';
+              ctx.fillText('COST', x + 8, y + 15);
+            }
+
+            // Reward number readout
+            ctx.font = '600 11px "JetBrains Mono", monospace';
+            ctx.textAlign = 'right';
+            ctx.fillStyle = val > 0.2 ? C.green : val < -0.2 ? C.red : C.muted;
+            ctx.fillText((val >= 0 ? '+' : '') + val.toFixed(1), x + cell - 8, y + cell - 9);
+
+            // Policy Directional Arrows (except goal)
+            if (type !== 'goal') {
+              const probs = activePi[r][c];
+              const cx = x + cell / 2;
+              const cy = y + cell / 2 + 2;
+              probs.forEach((p, aIdx) => {
+                if (p < 0.14) return;
+                const d = DIRS[aIdx];
+                const len = 8 + p * (cell * 0.24);
+                const alpha = Math.min(1, 0.25 + p * 0.9);
+                const col = `rgba(236, 239, 244, ${alpha})`;
+                drawArrow(ctx, cx, cy, cx + d.dc * len, cy + d.dr * len, col, 1.4 + p * 1.4, 5.5);
+              });
+            }
+            ctx.restore();
+          }
+        }
+
+        // Draw Glowing Expert Demonstration Paths D with travelling particles
+        expertDemos.forEach((traj, dIdx) => {
+          ctx.save();
+          ctx.strokeStyle = dIdx === 0 ? 'rgba(244, 208, 63, 0.55)' : 'rgba(92, 208, 179, 0.55)';
+          ctx.lineWidth = 2.6;
+          ctx.lineJoin = 'round';
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          traj.forEach(([r, c], idx) => {
+            const px = ox + c * cell + cell / 2 + (dIdx === 0 ? -4 : 4);
+            const py = oy + r * cell + cell / 2 + (dIdx === 0 ? -4 : 4);
+            if (idx === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          });
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Travelling glowing dot along demonstration path
+          const segs = traj.length - 1;
+          const prog = ((t * 0.55 + dIdx * 0.5) % 1) * segs;
+          const sIdx = Math.min(segs - 1, Math.floor(prog));
+          const frac = prog - sIdx;
+          const [r1, c1] = traj[sIdx];
+          const [r2, c2] = traj[sIdx + 1];
+          const px = ox + (c1 + (c2 - c1) * frac) * cell + cell / 2 + (dIdx === 0 ? -4 : 4);
+          const py = oy + (r1 + (r2 - r1) * frac) * cell + cell / 2 + (dIdx === 0 ? -4 : 4);
+          const dotCol = dIdx === 0 ? C.gold : C.teal;
+          ctx.fillStyle = dotCol;
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = dotCol;
+          ctx.beginPath();
+          ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      /* ------------------------------------------------------------------- */
+      /* CHAPTER 3: POLICY SHAPING & BAYES' RULE LAB                         */
+      /* ------------------------------------------------------------------- */
+      const psArenaEl = document.getElementById('ps-arena-canvas');
+      const psCurveEl = document.getElementById('ps-curve-canvas');
+      const psBarsEl = document.getElementById('ps-bars-canvas');
+      const psArenaState = setupHiDPI(psArenaEl);
+      const psCurveState = setupHiDPI(psCurveEl, () => drawPsCurve());
+      const psBarsState = setupHiDPI(psBarsEl, () => drawPsBars());
+
+      const PS_ACTIONS = [
+        { key: 'up',    label: 'UP',    sym: '↑', hint: 'Dead-end wall',  baseQ: 0.15 },
+        { key: 'right', label: 'RIGHT', sym: '→', hint: 'Power pellets!', baseQ: 1.85 },
+        { key: 'down',  label: 'DOWN',  sym: '↓', hint: 'Single pellet',  baseQ: 0.70 },
+        { key: 'left',  label: 'LEFT',  sym: '←', hint: 'Ghost danger!',  baseQ: -1.60 }
+      ];
+
+      const ps = {
+        yes: [0, 2, 0, 0],
+        no:  [0, 0, 0, 2],
+        C: 0.80,
+        exp: 35, // 0..100
+        combineMode: 'mult', // 'mult' | 'avg'
+        selectedAction: 1 // Right by default
+      };
+
+      function bayesProb(delta, cVal) {
+        const num = Math.pow(cVal, delta);
+        const den = num + Math.pow(1 - cVal, delta);
+        return num / den;
+      }
+
+      function computePsDistributions() {
+        // Human policy from Bayes' rule normalized across actions
+        const rawH = PS_ACTIONS.map((_, i) => bayesProb(ps.yes[i] - ps.no[i], ps.C));
+        const sumH = rawH.reduce((a, b) => a + b, 0);
+        const piH = rawH.map(v => v / sumH);
+
+        // Agent policy: softmax over baseQ scaled by experience temperature
+        const temp = (ps.exp / 100) * 3.2; // 0 -> uniform [0.25..], 100 -> very sharp on Right
+        const expsA = PS_ACTIONS.map(a => Math.exp(temp * a.baseQ));
+        const sumA = expsA.reduce((a, b) => a + b, 0);
+        const piA = expsA.map(v => v / sumA);
+
+        // Combined distribution
+        let rawComb;
+        if (ps.combineMode === 'mult') {
+          rawComb = piH.map((h, i) => h * piA[i]);
+        } else {
+          rawComb = piH.map((h, i) => 0.5 * (h + piA[i]));
+        }
+        const sumC = rawComb.reduce((a, b) => a + b, 0);
+        const piComb = rawComb.map(v => v / sumC);
+
+        let optIdx = 0;
+        for (let i = 1; i < 4; i++) if (piComb[i] > piComb[optIdx]) optIdx = i;
+
+        return { rawH, piH, piA, piComb, optIdx };
+      }
+
+      function buildPsButtons() {
+        const grid = document.getElementById('ps-buttons-grid');
+        grid.innerHTML = '';
+        PS_ACTIONS.forEach((act, idx) => {
+          const delta = ps.yes[idx] - ps.no[idx];
+          const isSel = ps.selectedAction === idx;
+          const card = document.createElement('div');
+          card.className = 'rounded-xl p-2.5 border transition cursor-pointer ' +
+            (isSel ? 'bg-manim-panelLight border-manim-gold/70' : 'bg-manim-panel border-manim-border hover:border-manim-blue/40');
+          card.innerHTML = `
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-mono text-xs font-semibold text-white">${act.sym} ${act.label}</span>
+              <span class="font-mono text-xs px-1.5 py-0.5 rounded ${delta > 0 ? 'bg-manim-green/20 text-manim-green' : delta < 0 ? 'bg-manim-red/20 text-manim-red' : 'bg-manim-bg text-manim-muted'}">
+                Δ = ${delta >= 0 ? '+' : ''}${delta}
+              </span>
+            </div>
+            <div class="text-[10px] text-manim-muted mb-2">${act.hint} <span class="font-mono">(${ps.yes[idx]}✓ / ${ps.no[idx]}✕)</span></div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button data-act="${idx}" data-type="yes" class="ps-fb-btn btn-manim py-1.5 rounded-lg bg-manim-green/20 border border-manim-green/50 text-manim-green font-mono text-xs font-semibold hover:bg-manim-green/35">+ Yes</button>
+              <button data-act="${idx}" data-type="no" class="ps-fb-btn btn-manim py-1.5 rounded-lg bg-manim-red/20 border border-manim-red/50 text-manim-red font-mono text-xs font-semibold hover:bg-manim-red/35">- No</button>
+            </div>
+          `;
+          card.addEventListener('click', (e) => {
+            if (!e.target.classList.contains('ps-fb-btn')) {
+              ps.selectedAction = idx;
+              updatePsUI();
+            }
+          });
+          grid.appendChild(card);
+        });
+
+        grid.querySelectorAll('.ps-fb-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const idx = parseInt(btn.dataset.act, 10);
+            const type = btn.dataset.type;
+            if (type === 'yes') ps.yes[idx] = Math.min(8, ps.yes[idx] + 1);
+            else ps.no[idx] = Math.min(8, ps.no[idx] + 1);
+            ps.selectedAction = idx;
+            updatePsUI();
+          });
+        });
+      }
+
+      function updatePsUI() {
+        buildPsButtons();
+        const { piH, piA, piComb, optIdx } = computePsDistributions();
+        const idx = ps.selectedAction;
+        const delta = ps.yes[idx] - ps.no[idx];
+        const pVal = bayesProb(delta, ps.C);
+        const cStr = ps.C.toFixed(2);
+        const mcStr = (1 - ps.C).toFixed(2);
+
+        document.getElementById('ps-selected-label').textContent = `Inspecting Action: ${PS_ACTIONS[idx].label} (Δ = ${delta >= 0 ? '+' : ''}${delta})`;
+        const liveTex = String.raw`P(\textcolor{#F4D03F}{\text{${PS_ACTIONS[idx].label}}} \mid \textcolor{#83C167}{${delta}}) = \frac{\textcolor{#58C4DD}{${cStr}}^{\textcolor{#83C167}{${delta}}}}{\textcolor{#58C4DD}{${cStr}}^{\textcolor{#83C167}{${delta}}} + \textcolor{#58C4DD}{${mcStr}}^{\textcolor{#83C167}{${delta}}}} = \textcolor{#83C167}{${(pVal * 100).toFixed(1)}\%}`;
+        renderKaTeXElement(document.getElementById('ps-live-math'), liveTex, false);
+
+        const insight = document.getElementById('ps-combine-insight');
+        if (ps.combineMode === 'mult') {
+          insight.innerHTML = `<strong class="text-manim-gold">Bayesian Multiplication picks ${PS_ACTIONS[optIdx].sym} ${PS_ACTIONS[optIdx].label} (${(piComb[optIdx] * 100).toFixed(1)}%):</strong> Because probabilities multiply, a strong certainty from either the human (high $|\\Delta_a|$) or an experienced agent overrides weak uncertainty. Try dragging <em>Agent Experience</em> to 95% and clicking <em>+ Yes</em> on LEFT (the ghost)—an experienced agent refuses to run into the ghost!`;
+        } else {
+          insight.innerHTML = `<strong class="text-manim-red">Naive Averaging (${PS_ACTIONS[optIdx].sym} ${PS_ACTIONS[optIdx].label}, ${(piComb[optIdx] * 100).toFixed(1)}%):</strong> Averaging gives the human a permanent 50% vote even when the agent is an expert—and lets an uninformative uniform agent dilute crisp human advice!`;
+        }
+
+        drawPsCurve();
+        drawPsBars();
+      }
+
+      document.getElementById('ps-c-slider').addEventListener('input', (e) => {
+        ps.C = parseFloat(e.target.value);
+        document.getElementById('ps-c-val').textContent = ps.C.toFixed(2);
+        updatePsUI();
+      });
+      document.getElementById('ps-exp-slider').addEventListener('input', (e) => {
+        ps.exp = parseInt(e.target.value, 10);
+        document.getElementById('ps-exp-val').textContent = ps.exp + '%';
+        updatePsUI();
+      });
+      document.getElementById('ps-reset-btn').addEventListener('click', () => {
+        ps.yes = [0, 0, 0, 0];
+        ps.no = [0, 0, 0, 0];
+        updatePsUI();
+      });
+      document.getElementById('ps-mode-mult').addEventListener('click', () => {
+        ps.combineMode = 'mult';
+        document.getElementById('ps-mode-mult').className = 'btn-manim px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-manim-gold text-manim-bg';
+        document.getElementById('ps-mode-avg').className = 'btn-manim px-3 py-1.5 rounded-lg text-xs font-mono font-medium text-manim-muted hover:text-white';
+        updatePsUI();
+      });
+      document.getElementById('ps-mode-avg').addEventListener('click', () => {
+        ps.combineMode = 'avg';
+        document.getElementById('ps-mode-avg').className = 'btn-manim px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-manim-red text-white';
+        document.getElementById('ps-mode-mult').className = 'btn-manim px-3 py-1.5 rounded-lg text-xs font-mono font-medium text-manim-muted hover:text-white';
+        updatePsUI();
+      });
+
+      function drawPsArena(t) {
+        const { ctx, w, h } = psArenaState;
+        ctx.clearRect(0, 0, w, h);
+        drawSubtleGrid(ctx, w, h, 24);
+
+        const cx = w / 2, cy = h / 2;
+        const cw = 64; // corridor width
+        const { piComb, optIdx } = computePsDistributions();
+
+        // Draw stylized Pac-Man cross-junction maze walls
+        ctx.save();
+        ctx.fillStyle = 'rgba(24, 31, 46, 0.8)';
+        ctx.fillRect(cx - cw / 2, 16, cw, h - 32);
+        ctx.fillRect(20, cy - cw / 2, w - 40, cw);
+
+        ctx.strokeStyle = 'rgba(88, 196, 221, 0.55)';
+        ctx.lineWidth = 2.4;
+        // 4 corner walls
+        const corners = [
+          [20, 16, cx - cw / 2 - 20, cy - cw / 2 - 16],
+          [cx + cw / 2, 16, w - 20 - (cx + cw / 2), cy - cw / 2 - 16],
+          [20, cy + cw / 2, cx - cw / 2 - 20, h - 16 - (cy + cw / 2)],
+          [cx + cw / 2, cy + cw / 2, w - 20 - (cx + cw / 2), h - 16 - (cy + cw / 2)]
+        ];
+        corners.forEach(([x, y, rw, rh]) => {
+          roundRectPath(ctx, x, y, rw, rh, 10);
+          ctx.fillStyle = '#0e131e';
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        // UP: Dead-end barricade
+        ctx.strokeStyle = C.muted;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx - cw / 2 + 8, 28);
+        ctx.lineTo(cx + cw / 2 - 8, 28);
+        ctx.stroke();
+
+        // RIGHT: Golden Power Pellets
+        for (let k = 0; k < 3; k++) {
+          const px = cx + cw / 2 + 24 + k * 24;
+          const r = k === 2 ? 7 + Math.sin(t * 5) * 1.4 : 4;
+          ctx.fillStyle = C.gold;
+          ctx.shadowBlur = k === 2 ? 14 : 6;
+          ctx.shadowColor = C.gold;
+          ctx.beginPath();
+          ctx.arc(px, cy, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+
+        // DOWN: Single small pellet
+        ctx.fillStyle = 'rgba(244, 208, 63, 0.7)';
+        ctx.beginPath();
+        ctx.arc(cx, cy + cw / 2 + 34, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // LEFT: Animated Coral-Red Ghost
+        const gx = cx - cw / 2 - 48 + Math.sin(t * 2.5) * 6;
+        const gy = cy;
+        ctx.fillStyle = C.red;
+        ctx.shadowBlur = 16;
+        ctx.shadowColor = C.red;
+        ctx.beginPath();
+        ctx.arc(gx, gy - 3, 14, Math.PI, 0);
+        ctx.lineTo(gx + 14, gy + 12);
+        ctx.lineTo(gx + 7, gy + 7);
+        ctx.lineTo(gx, gy + 12);
+        ctx.lineTo(gx - 7, gy + 7);
+        ctx.lineTo(gx - 14, gy + 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        // Ghost eyes
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(gx - 4.5, gy - 4, 3.2, 0, Math.PI * 2);
+        ctx.arc(gx + 4.5, gy - 4, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0b0e14';
+        ctx.beginPath();
+        ctx.arc(gx - 3.2, gy - 4, 1.6, 0, Math.PI * 2);
+        ctx.arc(gx + 5.8, gy - 4, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Combined Policy Directional Arrows around Pac-Man
+        const dirVecs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+        piComb.forEach((prob, i) => {
+          const [dx, dy] = dirVecs[i];
+          const len = 18 + prob * 46;
+          const isBest = i === optIdx;
+          const col = isBest ? C.gold : 'rgba(88, 196, 221, 0.55)';
+          drawArrow(ctx, cx + dx * 18, cy + dy * 18, cx + dx * (18 + len), cy + dy * (18 + len), col, isBest ? 3.5 : 1.8, isBest ? 9 : 6);
+        });
+
+        // Pac-Man agent facing optimal action
+        const optVec = dirVecs[optIdx];
+        const faceAng = Math.atan2(optVec[1], optVec[0]);
+        const mouth = 0.22 + 0.16 * Math.abs(Math.sin(t * 6));
+        ctx.fillStyle = C.gold;
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = 'rgba(244, 208, 63, 0.65)';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, 16, faceAng + mouth, faceAng + Math.PI * 2 - mouth);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawPsCurve() {
+        const { ctx, w, h } = psCurveState;
+        ctx.clearRect(0, 0, w, h);
+        drawSubtleGrid(ctx, w, h, 22);
+
+        const padL = 36, padR = 16, padT = 22, padB = 26;
+        const pw = w - padL - padR;
+        const ph = h - padT - padB;
+        const toX = d => padL + ((d + 6) / 12) * pw;
+        const toY = p => padT + ph - p * ph;
+
+        ctx.save();
+        // Axes & 0.5 midline
+        ctx.strokeStyle = 'rgba(236,239,244,0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + ph);
+        ctx.lineTo(padL + pw, padT + ph);
+        ctx.stroke();
+
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(139,149,165,0.3)';
+        ctx.beginPath();
+        ctx.moveTo(padL, toY(0.5));
+        ctx.lineTo(padL + pw, toY(0.5));
+        ctx.moveTo(toX(0), padT);
+        ctx.lineTo(toX(0), padT + ph);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // S-Curve P(a | Delta)
+        ctx.strokeStyle = C.blue;
+        ctx.lineWidth = 2.6;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = 'rgba(88, 196, 221, 0.45)';
+        ctx.beginPath();
+        for (let i = 0; i <= 100; i++) {
+          const d = -6 + (i / 100) * 12;
+          const x = toX(d);
+          const y = toY(bayesProb(d, ps.C));
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Plot each action's current Delta_a
+        PS_ACTIONS.forEach((act, idx) => {
+          const d = Math.max(-6, Math.min(6, ps.yes[idx] - ps.no[idx]));
+          const p = bayesProb(d, ps.C);
+          const x = toX(d);
+          const y = toY(p);
+          const isSel = idx === ps.selectedAction;
+
+          ctx.fillStyle = isSel ? C.gold : C.green;
+          ctx.beginPath();
+          ctx.arc(x, y, isSel ? 5.5 : 3.8, 0, Math.PI * 2);
+          ctx.fill();
+          if (isSel) {
+            ctx.font = '600 10px "JetBrains Mono", monospace';
+            ctx.fillStyle = C.gold;
+            ctx.textAlign = d > 2 ? 'right' : 'left';
+            ctx.fillText(act.sym, x + (d > 2 ? -8 : 8), y - 6);
+          }
+        });
+
+        // Labels
+        ctx.font = '500 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = C.muted;
+        ctx.textAlign = 'center';
+        ctx.fillText('Net Feedback Δ = #yes - #no', padL + pw / 2, h - 6);
+        ctx.fillText('P(a | Δ) S-Curve', padL + pw / 2, 13);
+        ctx.textAlign = 'right';
+        ctx.fillText('1.0', padL - 5, padT + 4);
+        ctx.fillText('0.5', padL - 5, toY(0.5) + 3);
+        ctx.fillText('0.0', padL - 5, padT + ph + 3);
+        ctx.restore();
+      }
+
+      function drawPsBars() {
+        const { ctx, w, h } = psBarsState;
+        ctx.clearRect(0, 0, w, h);
+
+        const { piH, piA, piComb, optIdx } = computePsDistributions();
+        const groups = [
+          { title: 'Human Policy π_H', data: piH, color: C.green },
+          { title: 'Agent Policy π_A', data: piA, color: C.blue },
+          { title: ps.combineMode === 'mult' ? 'Combined (π_H × π_A)' : 'Naive Avg ½(π_H + π_A)', data: piComb, color: C.gold, highlightOpt: true }
+        ];
+
+        const colW = w / 3;
+        const padX = 16;
+        const chartTop = 34;
+        const chartH = h - 66;
+
+        groups.forEach((g, gi) => {
+          const gx = gi * colW;
+
+          // Subtle divider between panels
+          if (gi > 0) {
+            ctx.strokeStyle = 'rgba(139, 149, 165, 0.16)';
+            ctx.beginPath();
+            ctx.moveTo(gx, 12);
+            ctx.lineTo(gx, h - 12);
+            ctx.stroke();
+          }
+
+          ctx.save();
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = g.color;
+          ctx.textAlign = 'center';
+          ctx.fillText(g.title, gx + colW / 2, 18);
+
+          const innerW = colW - padX * 2;
+          const barW = Math.min(34, innerW / 4 - 8);
+          const spacing = innerW / 4;
+
+          g.data.forEach((val, ai) => {
+            const bx = gx + padX + ai * spacing + (spacing - barW) / 2;
+            const bh = Math.max(3, val * chartH);
+            const by = chartTop + chartH - bh;
+            const isOpt = g.highlightOpt && ai === optIdx;
+
+            roundRectPath(ctx, bx, by, barW, bh, 5);
+            ctx.fillStyle = isOpt ? C.gold : g.color + 'cc';
+            if (isOpt) {
+              ctx.shadowBlur = 14;
+              ctx.shadowColor = 'rgba(244, 208, 63, 0.55)';
+            }
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            // Percentage above bar
+            ctx.font = '600 10px "JetBrains Mono", monospace';
+            ctx.fillStyle = isOpt ? '#ffffff' : C.text;
+            ctx.textAlign = 'center';
+            ctx.fillText(Math.round(val * 100) + '%', bx + barW / 2, by - 5);
+
+            // Action symbol below
+            ctx.fillStyle = isOpt ? C.gold : C.muted;
+            ctx.fillText(PS_ACTIONS[ai].sym, bx + barW / 2, chartTop + chartH + 16);
+          });
+          ctx.restore();
+        });
+      }
+
+      /* ------------------------------------------------------------------- */
+      /* CHAPTER 4: DRAMA MANAGEMENT & TTD-MDP STORY TREE                    */
+      /* ------------------------------------------------------------------- */
+      const ttdCanvasEl = document.getElementById('ttd-tree-canvas');
+      const ttdState = setupHiDPI(ttdCanvasEl);
+
+      const ENDINGS = [
+        { id: 0, name: 'Classic Whodunit', short: 'τ₁ Whodunit', score: 9.5, color: C.blue,   branch: 0 },
+        { id: 1, name: 'Shocking Twist',   short: 'τ₂ Twist',    score: 8.8, color: C.purple, branch: 0 },
+        { id: 2, name: 'Tragic Betrayal',  short: 'τ₃ Betrayal', score: 8.2, color: C.teal,   branch: 1 },
+        { id: 3, name: 'Comedic Red Herring', short: 'τ₄ Comedic', score: 6.5, color: C.gold, branch: 1 }
+      ];
+
+      const ttd = {
+        mode: 'ttd', // 'mdp' | 'ttd'
+        pruned: false,
+        rawTargets: [35, 30, 22, 13], // Normalized to P_target
+        // Drama Manager stochastic policy probabilities:
+        // pRootA: prob of nudging toward Branch A (Find Weapon) vs Branch B (Interrogate)
+        // pA0: within Branch A, prob of nudging toward τ1 vs τ2
+        // pB0: within Branch B, prob of nudging toward τ3 vs τ4
+        policy: { pRootA: 0.65, pA0: 0.54, pB0: 0.63 },
+        // Empirical playthrough simulation
+        particles: [], // active glowing dots traversing tree
+        empiricalCounts: [0, 0, 0, 0],
+        totalRuns: 0,
+        spawnQueue: 0,
+        spawnTimer: 0
+      };
+
+      function getNormalizedTargets() {
+        const s = ttd.rawTargets.reduce((a, b) => a + b, 0) || 1;
+        return ttd.rawTargets.map(v => v / s);
+      }
+
+      function computeAchievedDist() {
+        if (ttd.mode === 'mdp') {
+          // Standard MDP deterministically maximizes single highest-scoring trajectory (τ1: 9.5)
+          return {
+            pRootA: 1.0, pA0: 1.0, pB0: 1.0,
+            achieved: [1.0, 0.0, 0.0, 0.0],
+            prunedLeak: 0.0
+          };
+        }
+
+        // TTD-MDP: solve stochastic story actions subject to slight player unpredictability (player agency noise = 0.06)
+        const P = getNormalizedTargets();
+        const noise = 0.05;
+        const clampP = v => Math.max(noise, Math.min(1 - noise, v));
+        const pRootA = clampP(P[0] + P[1]);
+        const pA0 = clampP(P[0] / Math.max(1e-6, P[0] + P[1]));
+        const pB0 = clampP(P[2] / Math.max(1e-6, P[2] + P[3]));
+
+        const prunedLeak = ttd.pruned ? 0.0 : 0.04;
+        const scale = 1 - prunedLeak;
+        const achieved = [
+          scale * pRootA * pA0,
+          scale * pRootA * (1 - pA0),
+          scale * (1 - pRootA) * pB0,
+          scale * (1 - pRootA) * (1 - pB0)
+        ];
+        return { pRootA, pA0, pB0, achieved, prunedLeak };
+      }
+
+      function computeKL(target, achieved) {
+        let kl = 0;
+        for (let i = 0; i < target.length; i++) {
+          const p = Math.max(1e-6, target[i]);
+          const q = Math.max(1e-4, achieved[i]);
+          kl += p * Math.log(p / q);
+        }
+        return Math.max(0, kl);
+      }
+
+      function buildTtdSliders() {
+        const container = document.getElementById('ttd-sliders-container');
+        container.innerHTML = '';
+        const normP = getNormalizedTargets();
+
+        ENDINGS.forEach((e, idx) => {
+          const row = document.createElement('div');
+          row.className = 'space-y-1';
+          row.innerHTML = `
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span style="color:${e.color}" class="font-medium">${e.short} <span class="text-manim-muted text-[10px]">(score ${e.score})</span></span>
+              <span id="ttd-tval-${idx}" class="text-white font-semibold">${Math.round(normP[idx] * 100)}%</span>
+            </div>
+            <input type="range" min="2" max="80" step="1" value="${ttd.rawTargets[idx]}" data-eidx="${idx}" class="ttd-target-slider manim-slider slider-purple w-full" ${ttd.mode === 'mdp' ? 'disabled' : ''} />
+          `;
+          container.appendChild(row);
+        });
+
+        container.querySelectorAll('.ttd-target-slider').forEach(sl => {
+          sl.addEventListener('input', () => {
+            const idx = parseInt(sl.dataset.eidx, 10);
+            ttd.rawTargets[idx] = parseInt(sl.value, 10);
+            updateTtdReadouts();
+          });
+        });
+      }
+
+      function updateTtdReadouts() {
+        const normP = getNormalizedTargets();
+        const { achieved } = computeAchievedDist();
+        const kl = computeKL(normP, achieved);
+
+        normP.forEach((p, idx) => {
+          const el = document.getElementById('ttd-tval-' + idx);
+          if (el) el.textContent = Math.round(p * 100) + '%';
+        });
+
+        const klEl = document.getElementById('ttd-kl-val');
+        klEl.textContent = kl.toFixed(3);
+        klEl.className = 'font-mono text-base font-semibold ' + (kl < 0.08 ? 'text-manim-teal' : kl < 0.4 ? 'text-manim-gold' : 'text-manim-red');
+
+        // Empirical histogram bars
+        const empBox = document.getElementById('ttd-empirical-bars');
+        empBox.innerHTML = '';
+        document.getElementById('ttd-sim-count').textContent = `${ttd.totalRuns} runs`;
+
+        ENDINGS.forEach((e, idx) => {
+          const empPct = ttd.totalRuns > 0 ? (ttd.empiricalCounts[idx] / ttd.totalRuns) * 100 : 0;
+          const achPct = achieved[idx] * 100;
+          const row = document.createElement('div');
+          row.className = 'space-y-0.5';
+          row.innerHTML = `
+            <div class="flex justify-between text-[11px]">
+              <span style="color:${e.color}">${e.short}</span>
+              <span class="text-manim-text">${ttd.empiricalCounts[idx]} <span class="text-manim-muted">(${empPct.toFixed(0)}% vs policy ${achPct.toFixed(0)}%)</span></span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-manim-bg overflow-hidden relative">
+              <div class="h-full rounded-full transition-all duration-200" style="width:${empPct}%; background:${e.color};"></div>
+            </div>
+          `;
+          empBox.appendChild(row);
+        });
+
+        const callout = document.getElementById('ttd-mode-callout');
+        if (ttd.mode === 'mdp') {
+          callout.innerHTML = `<span class="text-manim-red font-semibold">Standard MDP Railroading:</span> Because Classic Whodunit scores 9.5 (highest), the MDP forces 100% of players down that single branch every replay—yielding huge KL divergence against a varied target.`;
+        } else {
+          callout.innerHTML = `<span class="text-manim-teal font-semibold">TTD-MDP Variety Preserved:</span> Stochastic story actions match the author's target distribution $P(\\tau)$ with near-zero KL divergence${ttd.pruned ? '—and Branch Pruning eliminated the anti-climax subtree (~33% fewer nodes)!' : '.'}`;
+        }
+      }
+
+      document.getElementById('ttd-mode-mdp').addEventListener('click', () => {
+        ttd.mode = 'mdp';
+        ttd.empiricalCounts = [0, 0, 0, 0];
+        ttd.totalRuns = 0;
+        document.getElementById('ttd-mode-mdp').className = 'btn-manim px-4 py-2 rounded-lg text-xs font-mono font-medium bg-manim-red text-white';
+        document.getElementById('ttd-mode-ttd').className = 'btn-manim px-4 py-2 rounded-lg text-xs font-mono font-medium text-manim-muted hover:text-white';
+        buildTtdSliders();
+        updateTtdReadouts();
+      });
+
+      document.getElementById('ttd-mode-ttd').addEventListener('click', () => {
+        ttd.mode = 'ttd';
+        ttd.empiricalCounts = [0, 0, 0, 0];
+        ttd.totalRuns = 0;
+        document.getElementById('ttd-mode-ttd').className = 'btn-manim px-4 py-2 rounded-lg text-xs font-mono font-medium bg-manim-purple text-white';
+        document.getElementById('ttd-mode-mdp').className = 'btn-manim px-4 py-2 rounded-lg text-xs font-mono font-medium text-manim-muted hover:text-white';
+        buildTtdSliders();
+        updateTtdReadouts();
+      });
+
+      document.getElementById('ttd-prune-btn').addEventListener('click', () => {
+        ttd.pruned = !ttd.pruned;
+        document.getElementById('ttd-prune-label').textContent = ttd.pruned ? 'ON (-33% tree)' : 'OFF';
+        document.getElementById('ttd-prune-dot').className = 'w-2 h-2 rounded-full ' + (ttd.pruned ? 'bg-manim-green' : 'bg-manim-muted');
+        document.getElementById('ttd-prune-btn').className = 'btn-manim px-3.5 py-2 rounded-xl border text-xs font-mono flex items-center gap-2 ' +
+          (ttd.pruned ? 'bg-manim-green/15 border-manim-green/50 text-manim-green' : 'bg-manim-panel border-manim-border text-manim-muted hover:text-white');
+        updateTtdReadouts();
+      });
+
+      document.querySelectorAll('.ttd-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.preset;
+          if (p === 'author') ttd.rawTargets = [35, 30, 22, 13];
+          else if (p === 'uniform') ttd.rawTargets = [25, 25, 25, 25];
+          else if (p === 'twist') ttd.rawTargets = [15, 50, 25, 10];
+          buildTtdSliders();
+          updateTtdReadouts();
+        });
+      });
+
+      document.getElementById('ttd-sim-btn').addEventListener('click', () => {
+        ttd.spawnQueue += 20;
+      });
+
+      function drawTtdTree(dt, t) {
+        const { ctx, w, h } = ttdState;
+        ctx.clearRect(0, 0, w, h);
+        drawSubtleGrid(ctx, w, h, 26);
+
+        const { pRootA, pA0, pB0, achieved, prunedLeak } = computeAchievedDist();
+
+        // Define tree coordinates (left-to-right flow for clear horizontal labels)
+        const x0 = w * 0.13;
+        const x1 = w * 0.44;
+        const x2 = w * 0.78;
+
+        const root = { x: x0, y: h * 0.45, label: 'The Murder', sub: 't₀' };
+        const midA = { x: x1, y: h * 0.25, label: 'Find Weapon', sub: 'a₁ → t₁A' };
+        const midB = { x: x1, y: h * 0.64, label: 'Interrogate', sub: 'a₂ → t₁B' };
+        const midPrune = { x: x1, y: h * 0.89, label: 'Dead-End Rumor', sub: 'Low-value branch' };
+
+        const leaves = [
+          { x: x2, y: h * 0.13, e: ENDINGS[0], parent: midA, prob: achieved[0] },
+          { x: x2, y: h * 0.35, e: ENDINGS[1], parent: midA, prob: achieved[1] },
+          { x: x2, y: h * 0.56, e: ENDINGS[2], parent: midB, prob: achieved[2] },
+          { x: x2, y: h * 0.76, e: ENDINGS[3], parent: midB, prob: achieved[3] }
+        ];
+        const pruneLeaf = { x: x2, y: h * 0.91, label: 'Anti-Climax (1.5)', parent: midPrune };
+
+        // Spawn queued playthrough particles
+        if (ttd.spawnQueue > 0) {
+          ttd.spawnTimer += dt;
+          if (ttd.spawnTimer >= 0.11) {
+            ttd.spawnTimer = 0;
+            ttd.spawnQueue--;
+            // Sample leaf from achieved distribution
+            const u = Math.random();
+            let cum = 0, chosen = 0;
+            const totalA = achieved.reduce((a, b) => a + b, 0) || 1;
+            for (let i = 0; i < 4; i++) {
+              cum += achieved[i] / totalA;
+              if (u <= cum) { chosen = i; break; }
+            }
+            ttd.particles.push({ leafIdx: chosen, prog: 0 });
+          }
+        }
+
+        function drawCurveEdge(p1, p2, weight, color, dimmed = false, labelTxt = '') {
+          ctx.save();
+          const cx1 = (p1.x + p2.x) * 0.5;
+          ctx.strokeStyle = dimmed ? 'rgba(139, 149, 165, 0.18)' : color;
+          ctx.lineWidth = dimmed ? 1.4 : (1.6 + weight * 6.5);
+          if (dimmed) ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.bezierCurveTo(cx1, p1.y, cx1, p2.y, p2.x, p2.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          if (labelTxt && !dimmed) {
+            ctx.font = '600 10px "JetBrains Mono", monospace';
+            ctx.fillStyle = color;
+            ctx.textAlign = 'center';
+            ctx.fillText(labelTxt, (p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5 - 6);
+          }
+          ctx.restore();
+        }
+
+        // Root -> Mid edges
+        const wA = achieved[0] + achieved[1];
+        const wB = achieved[2] + achieved[3];
+        drawCurveEdge(root, midA, wA, C.blue, wA < 0.01, `${Math.round(wA * 100)}%`);
+        drawCurveEdge(root, midB, wB, C.teal, wB < 0.01, `${Math.round(wB * 100)}%`);
+        drawCurveEdge(root, midPrune, prunedLeak, C.red, ttd.pruned || ttd.mode === 'mdp', ttd.pruned ? '' : `${Math.round(prunedLeak * 100)}%`);
+
+        // Mid -> Leaf edges
+        leaves.forEach(lf => {
+          drawCurveEdge(lf.parent, lf, lf.prob, lf.e.color, lf.prob < 0.01, lf.prob >= 0.01 ? `${Math.round(lf.prob * 100)}%` : '');
+        });
+        drawCurveEdge(midPrune, pruneLeaf, prunedLeak, C.red, true);
+
+        // Ambient steady-state probability flow pulses along active paths
+        leaves.forEach((lf, idx) => {
+          if (lf.prob < 0.02) return;
+          const u = ((t * 0.42 + idx * 0.25) % 1);
+          let px, py;
+          if (u < 0.5) {
+            const s = u * 2;
+            const p1 = root, p2 = lf.parent;
+            const cx1 = (p1.x + p2.x) * 0.5;
+            px = Math.pow(1-s,3)*p1.x + 3*Math.pow(1-s,2)*s*cx1 + 3*(1-s)*s*s*cx1 + Math.pow(s,3)*p2.x;
+            py = Math.pow(1-s,3)*p1.y + 3*Math.pow(1-s,2)*s*p1.y + 3*(1-s)*s*s*p2.y + Math.pow(s,3)*p2.y;
+          } else {
+            const s = (u - 0.5) * 2;
+            const p1 = lf.parent, p2 = lf;
+            const cx1 = (p1.x + p2.x) * 0.5;
+            px = Math.pow(1-s,3)*p1.x + 3*Math.pow(1-s,2)*s*cx1 + 3*(1-s)*s*s*cx1 + Math.pow(s,3)*p2.x;
+            py = Math.pow(1-s,3)*p1.y + 3*Math.pow(1-s,2)*s*p1.y + 3*(1-s)*s*s*p2.y + Math.pow(s,3)*p2.y;
+          }
+          ctx.save();
+          ctx.fillStyle = lf.e.color;
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = lf.e.color;
+          ctx.beginPath();
+          ctx.arc(px, py, 2.5 + lf.prob * 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // Simulated Playthrough Particles (gold glowing sparks)
+        for (let i = ttd.particles.length - 1; i >= 0; i--) {
+          const pt = ttd.particles[i];
+          pt.prog += dt * 0.95;
+          if (pt.prog >= 1) {
+            ttd.empiricalCounts[pt.leafIdx]++;
+            ttd.totalRuns++;
+            ttd.particles.splice(i, 1);
+            updateTtdReadouts();
+            continue;
+          }
+          const lf = leaves[pt.leafIdx];
+          let px, py;
+          if (pt.prog < 0.5) {
+            const s = pt.prog * 2;
+            const p1 = root, p2 = lf.parent, cx1 = (p1.x + p2.x) * 0.5;
+            px = Math.pow(1-s,3)*p1.x + 3*Math.pow(1-s,2)*s*cx1 + 3*(1-s)*s*s*cx1 + Math.pow(s,3)*p2.x;
+            py = Math.pow(1-s,3)*p1.y + 3*Math.pow(1-s,2)*s*p1.y + 3*(1-s)*s*s*p2.y + Math.pow(s,3)*p2.y;
+          } else {
+            const s = (pt.prog - 0.5) * 2;
+            const p1 = lf.parent, p2 = lf, cx1 = (p1.x + p2.x) * 0.5;
+            px = Math.pow(1-s,3)*p1.x + 3*Math.pow(1-s,2)*s*cx1 + 3*(1-s)*s*s*cx1 + Math.pow(s,3)*p2.x;
+            py = Math.pow(1-s,3)*p1.y + 3*Math.pow(1-s,2)*s*p1.y + 3*(1-s)*s*s*p2.y + Math.pow(s,3)*p2.y;
+          }
+          ctx.save();
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowBlur = 16;
+          ctx.shadowColor = C.gold;
+          ctx.beginPath();
+          ctx.arc(px, py, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Draw Nodes
+        function drawNode(n, col, dimmed = false) {
+          ctx.save();
+          const nw = 104, nh = 38;
+          roundRectPath(ctx, n.x - nw / 2, n.y - nh / 2, nw, nh, 10);
+          ctx.fillStyle = dimmed ? 'rgba(18, 23, 34, 0.5)' : 'rgba(18, 23, 34, 0.96)';
+          ctx.strokeStyle = dimmed ? 'rgba(139, 149, 165, 0.25)' : col;
+          ctx.lineWidth = dimmed ? 1.2 : 2;
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.font = '600 11px "Inter", sans-serif';
+          ctx.fillStyle = dimmed ? 'rgba(139, 149, 165, 0.45)' : C.text;
+          ctx.textAlign = 'center';
+          ctx.fillText(n.label, n.x, n.y - 1);
+          ctx.font = '400 9px "JetBrains Mono", monospace';
+          ctx.fillStyle = dimmed ? 'rgba(139, 149, 165, 0.35)' : col;
+          ctx.fillText(n.sub, n.x, n.y + 12);
+          ctx.restore();
+        }
+
+        drawNode(root, C.gold, false);
+        drawNode(midA, C.blue, wA < 0.01);
+        drawNode(midB, C.teal, wB < 0.01);
+        drawNode(midPrune, C.red, ttd.pruned || ttd.mode === 'mdp');
+
+        // Pruned Scissors / X marker
+        if (ttd.pruned) {
+          ctx.save();
+          const mx = (root.x + midPrune.x) * 0.5;
+          const my = (root.y + midPrune.y) * 0.5;
+          ctx.strokeStyle = C.red;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(mx - 8, my - 8);
+          ctx.lineTo(mx + 8, my + 8);
+          ctx.moveTo(mx + 8, my - 8);
+          ctx.lineTo(mx - 8, my + 8);
+          ctx.stroke();
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = C.red;
+          ctx.textAlign = 'center';
+          ctx.fillText('PRUNED', mx, my + 20);
+          ctx.restore();
+        }
+
+        // Leaf Endings with Score & Live Probability Bar
+        leaves.forEach(lf => {
+          const dimmed = lf.prob < 0.01;
+          ctx.save();
+          const nw = 136, nh = 44;
+          roundRectPath(ctx, lf.x - nw / 2 + 12, lf.y - nh / 2, nw, nh, 10);
+          ctx.fillStyle = dimmed ? 'rgba(18, 23, 34, 0.45)' : 'rgba(18, 23, 34, 0.96)';
+          ctx.strokeStyle = dimmed ? 'rgba(139, 149, 165, 0.2)' : lf.e.color;
+          ctx.lineWidth = dimmed ? 1.2 : 2;
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.font = '600 11px "Inter", sans-serif';
+          ctx.fillStyle = dimmed ? 'rgba(139, 149, 165, 0.4)' : C.text;
+          ctx.textAlign = 'left';
+          ctx.fillText(lf.e.name, lf.x - nw / 2 + 22, lf.y - 3);
+
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = dimmed ? 'rgba(139, 149, 165, 0.35)' : lf.e.color;
+          ctx.fillText(`Q=${Math.round(lf.prob * 100)}% · ★${lf.e.score}`, lf.x - nw / 2 + 22, lf.y + 12);
+          ctx.restore();
+        });
+
+        // Pruned anti-climax leaf
+        ctx.save();
+        ctx.font = '500 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = 'rgba(139, 149, 165, 0.4)';
+        ctx.textAlign = 'left';
+        ctx.fillText(ttd.pruned ? '✕ Anti-Climax (Pruned)' : 'Anti-Climax (★1.5)', pruneLeaf.x - 54, pruneLeaf.y + 3);
+        ctx.restore();
+      }
+
+      /* ------------------------------------------------------------------- */
+      /* MASTER ANIMATION LOOP & INITIALIZATION                              */
+      /* ------------------------------------------------------------------- */
+      let lastTs = 0;
+      function animate(ts) {
+        const t = ts * 0.001;
+        const dt = Math.min(0.05, lastTs ? (ts - lastTs) * 0.001 : 0.016);
+        lastTs = ts;
+
+        drawHero(t);
+        drawProgCanvas(t);
+        drawRoomCanvas(dt, t);
+        drawMlirlGrid(dt, t);
+        drawPsArena(t);
+        drawTtdTree(dt, t);
+
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener('load', () => {
+        renderAllPageMath();
+        updateProgMeta();
+        drawNexpPlot();
+        resetRoomSim(true);
+        updateCommVerdict();
+        resetMlirl();
+        updatePsUI();
+        buildTtdSliders();
+        updateTtdReadouts();
+        // Trigger clean initial canvas sizing after fonts settle
+        canvasesToResize.forEach(fn => fn());
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>

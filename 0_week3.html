@@ -1,0 +1,3113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OMSCS RL Week 3 — TD(λ) &amp; Bellman Dynamics (3b1b Visual Explainer)</title>
+
+  <!-- Tailwind CSS for responsive layout utilities -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for crisp 3Blue1Brown-style LaTeX typesetting -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg-obsidian: #090b10;
+      --bg-card: #111520;
+      --bg-card-elevated: #161b29;
+      --border-hairline: #1f2638;
+      --border-bright: #2e3852;
+      --text-primary: #ECEFF4;
+      --text-muted: #94A3B8;
+      --text-dim: #64748B;
+
+      /* Classic 3Blue1Brown / Manim Palette */
+      --manim-blue: #58C4DD;    /* States / Value V(s) */
+      --manim-gold: #F7DC6F;    /* Rewards r / Returns G_t */
+      --manim-teal: #5CD0B3;    /* Transitions / Probabilities / Next States s' */
+      --manim-green: #83C167;   /* Actions / Optimal Policy / Q-values / Goal */
+      --manim-red: #FC6255;     /* TD Error δ / Holes / Penalties / Decay */
+      --manim-purple: #B48EAD;  /* Discount Factor γ & Lambda λ */
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-obsidian);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Subtle Manim coordinate-plane background grid */
+    .manim-grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(88, 196, 221, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(88, 196, 221, 0.045) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+
+    /* Dark slate interactive cards */
+    .manim-card {
+      background: linear-gradient(180deg, rgba(20, 25, 38, 0.92) 0%, rgba(15, 19, 30, 0.96) 100%);
+      border: 1px solid var(--border-hairline);
+      border-radius: 16px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    .manim-subcard {
+      background: rgba(9, 11, 16, 0.65);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+    }
+
+    /* 3b1b narrator insight box */
+    .narrator-box {
+      background: linear-gradient(90deg, rgba(88, 196, 221, 0.08) 0%, rgba(17, 21, 32, 0.4) 100%);
+      border-left: 3px solid var(--manim-blue);
+      border-radius: 0 12px 12px 0;
+    }
+
+    .narrator-box.gold {
+      background: linear-gradient(90deg, rgba(247, 220, 111, 0.08) 0%, rgba(17, 21, 32, 0.4) 100%);
+      border-left-color: var(--manim-gold);
+    }
+
+    .narrator-box.green {
+      background: linear-gradient(90deg, rgba(131, 193, 103, 0.08) 0%, rgba(17, 21, 32, 0.4) 100%);
+      border-left-color: var(--manim-green);
+    }
+
+    .narrator-box.red {
+      background: linear-gradient(90deg, rgba(252, 98, 85, 0.08) 0%, rgba(17, 21, 32, 0.4) 100%);
+      border-left-color: var(--manim-red);
+    }
+
+    /* Manim interactive buttons */
+    .btn-manim {
+      background: #171d2d;
+      border: 1px solid #2b354f;
+      color: #ECEFF4;
+      border-radius: 10px;
+      padding: 0.5rem 0.95rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: all 0.18s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      user-select: none;
+    }
+
+    .btn-manim:hover:not(:disabled) {
+      background: #20283d;
+      border-color: var(--manim-blue);
+      box-shadow: 0 0 16px rgba(88, 196, 221, 0.18);
+      transform: translateY(-1px);
+    }
+
+    .btn-manim:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-manim:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-manim.primary {
+      background: rgba(88, 196, 221, 0.14);
+      border-color: rgba(88, 196, 221, 0.6);
+      color: #b8eef9;
+    }
+
+    .btn-manim.primary:hover:not(:disabled) {
+      background: rgba(88, 196, 221, 0.24);
+      box-shadow: 0 0 20px rgba(88, 196, 221, 0.28);
+    }
+
+    .btn-manim.green {
+      background: rgba(131, 193, 103, 0.14);
+      border-color: rgba(131, 193, 103, 0.6);
+      color: #c8ebb7;
+    }
+
+    .btn-manim.green:hover:not(:disabled) {
+      background: rgba(131, 193, 103, 0.25);
+      border-color: var(--manim-green);
+      box-shadow: 0 0 18px rgba(131, 193, 103, 0.26);
+    }
+
+    .btn-manim.gold {
+      background: rgba(247, 220, 111, 0.13);
+      border-color: rgba(247, 220, 111, 0.55);
+      color: #fceea9;
+    }
+
+    .btn-manim.gold:hover:not(:disabled) {
+      background: rgba(247, 220, 111, 0.24);
+      border-color: var(--manim-gold);
+    }
+
+    .btn-manim.active-pill {
+      background: rgba(88, 196, 221, 0.2);
+      border-color: var(--manim-blue);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(88, 196, 221, 0.22);
+    }
+
+    /* Custom Manim Sliders */
+    input[type="range"].manim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #1e2639;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].manim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--manim-purple);
+      border: 2px solid #090b10;
+      box-shadow: 0 0 12px rgba(180, 142, 173, 0.7);
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].manim-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    input[type="range"].manim-slider.blue-thumb::-webkit-slider-thumb {
+      background: var(--manim-blue);
+      box-shadow: 0 0 12px rgba(88, 196, 221, 0.7);
+    }
+
+    /* Sticky nav chapter links */
+    .nav-tab {
+      position: relative;
+      padding: 0.45rem 0.85rem;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .nav-tab.active {
+      color: var(--manim-blue);
+      background: rgba(88, 196, 221, 0.12);
+      border: 1px solid rgba(88, 196, 221, 0.32);
+    }
+
+    /* KaTeX tweaks for dark mode elegance */
+    .katex {
+      font-size: 1.05em;
+    }
+    .katex-display {
+      margin: 0.5rem 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.25rem 0;
+    }
+
+    /* Color utility spans */
+    .c-blue   { color: var(--manim-blue); }
+    .c-gold   { color: var(--manim-gold); }
+    .c-teal   { color: var(--manim-teal); }
+    .c-green  { color: var(--manim-green); }
+    .c-red    { color: var(--manim-red); }
+    .c-purple { color: var(--manim-purple); }
+
+    /* Animated SVG stroke dash for vector packets */
+    @keyframes flowDash {
+      to {
+        stroke-dashoffset: -28;
+      }
+    }
+    .svg-flow {
+      stroke-dasharray: 6 8;
+      animation: flowDash 1.1s linear infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      70% { transform: scale(1.22); opacity: 0.0; }
+      100% { transform: scale(1.22); opacity: 0.0; }
+    }
+
+    @keyframes arrowPop {
+      0% { transform: scale(1.55); filter: drop-shadow(0 0 10px #83C167); }
+      100% { transform: scale(1); filter: none; }
+    }
+    .arrow-flipped {
+      animation: arrowPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Telescoping strike-through badge */
+    .cancel-strike {
+      position: relative;
+      display: inline-block;
+      padding: 0 3px;
+      border-radius: 4px;
+      transition: all 0.3s ease;
+    }
+    .cancel-strike.cancelled::after {
+      content: '';
+      position: absolute;
+      left: -2px;
+      right: -2px;
+      top: 50%;
+      height: 2.5px;
+      background: currentColor;
+      transform: rotate(-11deg);
+      box-shadow: 0 0 8px currentColor;
+    }
+    .cancel-strike.cancelled {
+      opacity: 0.48;
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090b10;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232b40;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #354160;
+    }
+
+    /* Formula active glow */
+    .formula-box {
+      border: 1px solid var(--border-hairline);
+      background: rgba(9, 11, 16, 0.72);
+      border-radius: 12px;
+      transition: all 0.25s ease;
+    }
+    .formula-box.active-glow {
+      border-color: rgba(88, 196, 221, 0.75);
+      background: rgba(88, 196, 221, 0.08);
+      box-shadow: 0 0 24px rgba(88, 196, 221, 0.16);
+    }
+    .formula-box.active-glow-green {
+      border-color: rgba(131, 193, 103, 0.75);
+      background: rgba(131, 193, 103, 0.08);
+      box-shadow: 0 0 24px rgba(131, 193, 103, 0.16);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
+
+  <!-- ==================== STICKY TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-50 backdrop-blur-md bg-[#090b10]/90 border-b border-[#1f2638]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <a href="#hero" class="flex items-center gap-3 shrink-0 group">
+        <div class="w-9 h-9 rounded-xl bg-[#111520] border border-[#2a344d] flex items-center justify-center relative overflow-hidden group-hover:border-[#58C4DD] transition-colors">
+          <svg viewBox="0 0 36 36" class="w-7 h-7">
+            <circle cx="18" cy="18" r="14" fill="none" stroke="#58C4DD" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.7" />
+            <circle cx="18" cy="18" r="8" fill="none" stroke="#B48EAD" stroke-width="1.8" />
+            <text x="18" y="22.5" text-anchor="middle" fill="#F7DC6F" font-size="13" font-family="serif" font-style="italic" font-weight="bold">λ</text>
+          </svg>
+        </div>
+        <div class="hidden sm:block leading-tight">
+          <div class="text-xs font-mono-code tracking-wider uppercase text-[#58C4DD]">OMSCS CS7642 · Week 3</div>
+          <div class="text-sm font-semibold text-[#ECEFF4]">TD(λ) &amp; Bellman Dynamics</div>
+        </div>
+      </a>
+
+      <!-- Chapter Switcher Pills -->
+      <nav id="chapterNav" class="flex items-center gap-1 overflow-x-auto py-1 no-scrollbar">
+        <button data-target="ch1" class="nav-tab active">1. RL &amp; Learning Rates</button>
+        <button data-target="ch2" class="nav-tab">2. TD(0), TD(1) &amp; TD(λ)</button>
+        <button data-target="ch3" class="nav-tab">3. Returns &amp; Bellman</button>
+        <button data-target="ch4" class="nav-tab">4. PI vs. VI Solver</button>
+      </nav>
+
+      <!-- Color Legend Toggle -->
+      <button id="toggleLegendBtn" class="btn-manim text-xs shrink-0 hidden md:inline-flex" title="Toggle Manim Color Legend">
+        <span class="flex gap-1">
+          <span class="w-2 h-2 rounded-full bg-[#58C4DD]"></span>
+          <span class="w-2 h-2 rounded-full bg-[#F7DC6F]"></span>
+          <span class="w-2 h-2 rounded-full bg-[#83C167]"></span>
+        </span>
+        <span>Color Key</span>
+      </button>
+    </div>
+
+    <!-- Collapsible Manim Color Key Bar -->
+    <div id="colorLegendBar" class="border-t border-[#1f2638] bg-[#0c0f17]/95 px-4 py-2 transition-all">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-6 gap-y-1.5 text-xs">
+        <span class="text-[#64748B] font-mono-code uppercase tracking-wider text-[11px]">Consistent Color Semantics:</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#58C4DD] shadow-[0_0_8px_#58C4DD]"></span><span class="c-blue font-medium">States &amp; V(s)</span></span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#F7DC6F] shadow-[0_0_8px_#F7DC6F]"></span><span class="c-gold font-medium">Rewards r &amp; Return G</span></span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#5CD0B3] shadow-[0_0_8px_#5CD0B3]"></span><span class="c-teal font-medium">Transitions p &amp; s'</span></span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#83C167] shadow-[0_0_8px_#83C167]"></span><span class="c-green font-medium">Actions, Q &amp; Policy π</span></span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#FC6255] shadow-[0_0_8px_#FC6255]"></span><span class="c-red font-medium">TD Error δ / Holes / Decay</span></span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#B48EAD] shadow-[0_0_8px_#B48EAD]"></span><span class="c-purple font-medium">Discount γ &amp; Trace λ</span></span>
+      </div>
+    </div>
+
+    <!-- Scroll Progress Bar -->
+    <div class="h-[2px] w-full bg-[#141926]">
+      <div id="scrollProgress" class="h-full bg-gradient-to-r from-[#58C4DD] via-[#B48EAD] to-[#83C167] transition-all duration-100" style="width: 0%"></div>
+    </div>
+  </header>
+
+  <!-- ==================== HERO SECTION (3B1B INTRO) ==================== -->
+  <section id="hero" class="relative overflow-hidden border-b border-[#1f2638] manim-grid-bg">
+    <canvas id="heroCanvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-65"></canvas>
+    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+      <div class="max-w-3xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#111520]/90 border border-[#2a344d] text-xs font-mono-code text-[#58C4DD] mb-6">
+          <span class="w-2 h-2 rounded-full bg-[#58C4DD] animate-pulse"></span>
+          INTERACTIVE VISUAL ESSAY · GEORGIA TECH OMSCS RL
+        </div>
+        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08] mb-5">
+          Learning to Predict <span class="c-blue">Over Time</span>,<br />
+          &amp; Solving <span class="c-green">Known Worlds</span>.
+        </h1>
+        <p class="text-base sm:text-lg text-[#94A3B8] leading-relaxed mb-8">
+          Week 3 feels dense because it teaches <strong class="text-[#ECEFF4]">two complementary pillars</strong> of Reinforcement Learning back-to-back:
+          first, how an agent estimates future <span class="c-gold">rewards</span> from raw trial-and-error experience without knowing the rules (<span class="c-purple">TD(λ)</span>);
+          and second, how to compute exact optimal <span class="c-green">policies</span> when you <em>do</em> know the environment's transition physics (<span class="c-teal">Bellman Equations</span>, Policy Iteration &amp; Value Iteration).
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <a href="#ch1" class="btn-manim primary px-5 py-2.5 text-sm">
+            <span>Begin Chapter 1</span>
+            <span>→</span>
+          </a>
+          <a href="#ch2" class="btn-manim px-4 py-2.5 text-sm">Jump to TD(λ) Traces</a>
+          <a href="#ch4" class="btn-manim green px-4 py-2.5 text-sm">Jump to PI vs. VI Lab</a>
+        </div>
+      </div>
+
+      <!-- Mini Roadmap Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-12">
+        <a href="#ch1" class="manim-card p-4 hover:border-[#58C4DD]/60 transition-all group">
+          <div class="text-xs font-mono-code c-blue mb-1">CHAPTER 01</div>
+          <div class="font-semibold text-sm mb-1 group-hover:text-white">RL Landscape &amp; Step Sizes</div>
+          <div class="text-xs text-[#94A3B8]">Model-based vs. model-free, Markov chains, and Robbins-Monro convergence.</div>
+        </a>
+        <a href="#ch2" class="manim-card p-4 hover:border-[#B48EAD]/60 transition-all group">
+          <div class="text-xs font-mono-code c-purple mb-1">CHAPTER 02</div>
+          <div class="font-semibold text-sm mb-1 group-hover:text-white">TD(0), TD(1) &amp; TD(λ)</div>
+          <div class="text-xs text-[#94A3B8]">Eligibility traces, telescoping proofs, the Page 8 ML quiz, and k-step blends.</div>
+        </a>
+        <a href="#ch3" class="manim-card p-4 hover:border-[#F7DC6F]/60 transition-all group">
+          <div class="text-xs font-mono-code c-gold mb-1">CHAPTER 03</div>
+          <div class="font-semibold text-sm mb-1 group-hover:text-white">Returns, V, Q, A &amp; Bellman</div>
+          <div class="text-xs text-[#94A3B8]">Discounting, Slippery Walk Five physics, advantage, and optimality equations.</div>
+        </a>
+        <a href="#ch4" class="manim-card p-4 hover:border-[#83C167]/60 transition-all group">
+          <div class="text-xs font-mono-code c-green mb-1">CHAPTER 04</div>
+          <div class="font-semibold text-sm mb-1 group-hover:text-white">Policy vs. Value Iteration</div>
+          <div class="text-xs text-[#94A3B8]">Live DP solver on Slippery Walk &amp; Frozen Lake 4×4 with rippling heatmaps.</div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-12 space-y-24">
+
+    <!-- ====================================================================== -->
+    <!-- CHAPTER 1: THE RL LANDSCAPE & INCREMENTAL ESTIMATION                   -->
+    <!-- ====================================================================== -->
+    <section id="ch1" class="scroll-mt-28 space-y-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#1f2638] pb-5">
+        <div>
+          <div class="text-xs font-mono-code uppercase tracking-widest c-blue mb-1.5">Chapter 01 · Pages 1–5</div>
+          <h2 class="text-3xl sm:text-4xl font-bold tracking-tight">The RL Landscape &amp; Incremental Estimation</h2>
+        </div>
+        <div class="text-xs font-mono-code text-[#64748B]">Model-Free Prediction Foundations</div>
+      </div>
+
+      <!-- 1.1: The 3 Classes of RL Algorithms -->
+      <div class="manim-card p-5 sm:p-7 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-xl font-semibold mb-1">1.1 Three Architectures for Turning Experience into a Policy</h3>
+            <p class="text-sm text-[#94A3B8]">
+              Every RL algorithm consumes experience tuples <span class="math-inline" data-tex="\langle \textcolor{#58C4DD}{s}, \textcolor{#83C167}{a}, \textcolor{#F7DC6F}{r} \rangle^*"></span> and outputs a policy <span class="math-inline" data-tex="\textcolor{#83C167}{\pi}"></span>. Click each class below—or use the vertical spectrum—to trace where the feedback loop closes.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button class="btn-manim active-pill rl-class-btn" data-class="model">1. Model-Based</button>
+            <button class="btn-manim rl-class-btn" data-class="value">2. Value-Based (Model-Free)</button>
+            <button class="btn-manim rl-class-btn" data-class="policy">3. Policy Search</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <!-- Interactive SVG Pipeline + Spectrum -->
+          <div class="lg:col-span-8 manim-subcard p-3 sm:p-4 relative overflow-hidden">
+            <svg id="rlClassesSvg" viewBox="0 0 760 350" class="w-full h-auto block select-none">
+              <defs>
+                <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#58C4DD" />
+                </marker>
+                <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#5CD0B3" />
+                </marker>
+                <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#83C167" />
+                </marker>
+                <marker id="arr-dim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+                </marker>
+                <filter id="glow-soft" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="3.5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <!-- Left vertical arrow: Direct Learning (Down) -->
+              <g>
+                <line x1="36" y1="55" x2="36" y2="295" stroke="#B48EAD" stroke-width="2" marker-end="url(#arr-blue)" opacity="0.85" />
+                <text x="22" y="175" fill="#B48EAD" font-size="11.5" font-family="JetBrains Mono" text-anchor="middle" transform="rotate(-90 22 175)">MORE DIRECT LEARNING</text>
+              </g>
+
+              <!-- Right vertical arrow: More Supervised (Up) -->
+              <g>
+                <line x1="724" y1="295" x2="724" y2="55" stroke="#5CD0B3" stroke-width="2" marker-end="url(#arr-teal)" opacity="0.85" />
+                <text x="740" y="175" fill="#5CD0B3" font-size="11.5" font-family="JetBrains Mono" text-anchor="middle" transform="rotate(90 740 175)">MORE SUPERVISED</text>
+              </g>
+
+              <!-- ROW 1: MODEL-BASED -->
+              <g id="row-model" class="cursor-pointer transition-opacity duration-300" data-class="model">
+                <rect x="65" y="20" width="630" height="92" rx="12" fill="rgba(92,208,179,0.06)" stroke="#5CD0B3" stroke-width="1.5" class="row-bg" />
+                <text x="80" y="40" fill="#5CD0B3" font-size="11" font-family="JetBrains Mono" font-weight="600">1. MODEL-BASED</text>
+
+                <!-- Input -->
+                <text x="110" y="80" fill="#ECEFF4" font-size="15" font-family="JetBrains Mono" text-anchor="middle">&lt;<tspan fill="#58C4DD">s</tspan>,<tspan fill="#83C167">a</tspan>,<tspan fill="#F7DC6F">r</tspan>&gt;*</text>
+                <line x1="146" y1="75" x2="178" y2="75" stroke="#5CD0B3" stroke-width="2" marker-end="url(#arr-teal)" class="flow-edge" />
+
+                <!-- Model Learner box -->
+                <rect x="184" y="56" width="114" height="36" rx="8" fill="#111520" stroke="#5CD0B3" stroke-width="1.6" />
+                <text x="241" y="79" fill="#ECEFF4" font-size="12" text-anchor="middle" font-weight="500">Model Learner</text>
+
+                <!-- Feedback loop from T/R back to Model Learner -->
+                <path d="M 332 62 L 332 37 L 241 37 L 241 53" fill="none" stroke="#5CD0B3" stroke-width="1.8" class="svg-flow feedback-path" marker-end="url(#arr-teal)" />
+
+                <line x1="298" y1="75" x2="318" y2="75" stroke="#5CD0B3" stroke-width="2" />
+                <text x="338" y="80" fill="#5CD0B3" font-size="15" font-weight="700" text-anchor="middle">T, R</text>
+                <line x1="358" y1="75" x2="386" y2="75" stroke="#5CD0B3" stroke-width="2" marker-end="url(#arr-teal)" />
+
+                <!-- MDP Solve -->
+                <rect x="392" y="56" width="90" height="36" rx="8" fill="#111520" stroke="#58C4DD" stroke-width="1.5" />
+                <text x="437" y="79" fill="#ECEFF4" font-size="12" text-anchor="middle" font-weight="500">MDP Solve</text>
+
+                <line x1="482" y1="75" x2="504" y2="75" stroke="#83C167" stroke-width="2" />
+                <text x="520" y="80" fill="#83C167" font-size="15" font-weight="700" text-anchor="middle">Q*</text>
+                <line x1="535" y1="75" x2="558" y2="75" stroke="#83C167" stroke-width="2" marker-end="url(#arr-green)" />
+
+                <!-- argmax -->
+                <rect x="564" y="56" width="66" height="36" rx="8" fill="#111520" stroke="#83C167" stroke-width="1.5" />
+                <text x="597" y="79" fill="#ECEFF4" font-size="12" text-anchor="middle">argmax</text>
+
+                <line x1="630" y1="75" x2="654" y2="75" stroke="#83C167" stroke-width="2" marker-end="url(#arr-green)" />
+                <text x="673" y="81" fill="#83C167" font-size="20" font-family="serif" font-style="italic" font-weight="700" text-anchor="middle">π</text>
+              </g>
+
+              <!-- ROW 2: VALUE-FUNCTION MODEL-FREE -->
+              <g id="row-value" class="cursor-pointer transition-opacity duration-300" data-class="value">
+                <rect x="65" y="130" width="630" height="92" rx="12" fill="rgba(88,196,221,0.05)" stroke="#58C4DD" stroke-width="1.5" class="row-bg" />
+                <text x="80" y="150" fill="#58C4DD" font-size="11" font-family="JetBrains Mono" font-weight="600">2. VALUE-FUNCTION MODEL-FREE (MOST OF RL)</text>
+
+                <text x="155" y="190" fill="#ECEFF4" font-size="15" font-family="JetBrains Mono" text-anchor="middle">&lt;<tspan fill="#58C4DD">s</tspan>,<tspan fill="#83C167">a</tspan>,<tspan fill="#F7DC6F">r</tspan>&gt;*</text>
+                <line x1="192" y1="185" x2="232" y2="185" stroke="#58C4DD" stroke-width="2" marker-end="url(#arr-blue)" />
+
+                <!-- Value Update box -->
+                <rect x="238" y="166" width="124" height="36" rx="8" fill="#111520" stroke="#58C4DD" stroke-width="1.6" />
+                <text x="300" y="189" fill="#ECEFF4" font-size="12" text-anchor="middle" font-weight="500">Value Update</text>
+
+                <!-- Feedback loop from Q back to Value Update -->
+                <path d="M 412 170 L 412 146 L 300 146 L 300 163" fill="none" stroke="#58C4DD" stroke-width="1.8" class="svg-flow feedback-path" marker-end="url(#arr-blue)" />
+
+                <line x1="362" y1="185" x2="394" y2="185" stroke="#58C4DD" stroke-width="2" />
+                <text x="412" y="191" fill="#83C167" font-size="17" font-weight="700" text-anchor="middle">Q / V</text>
+                <line x1="438" y1="185" x2="478" y2="185" stroke="#83C167" stroke-width="2" marker-end="url(#arr-green)" />
+
+                <!-- argmax -->
+                <rect x="484" y="166" width="76" height="36" rx="8" fill="#111520" stroke="#83C167" stroke-width="1.5" />
+                <text x="522" y="189" fill="#ECEFF4" font-size="12" text-anchor="middle">argmax</text>
+
+                <line x1="560" y1="185" x2="600" y2="185" stroke="#83C167" stroke-width="2" marker-end="url(#arr-green)" />
+                <text x="620" y="191" fill="#83C167" font-size="20" font-family="serif" font-style="italic" font-weight="700" text-anchor="middle">π</text>
+              </g>
+
+              <!-- ROW 3: POLICY SEARCH -->
+              <g id="row-policy" class="cursor-pointer transition-opacity duration-300" data-class="policy">
+                <rect x="65" y="240" width="630" height="92" rx="12" fill="rgba(180,142,173,0.05)" stroke="#B48EAD" stroke-width="1.5" class="row-bg" />
+                <text x="80" y="260" fill="#B48EAD" font-size="11" font-family="JetBrains Mono" font-weight="600">3. POLICY SEARCH</text>
+
+                <text x="215" y="300" fill="#ECEFF4" font-size="15" font-family="JetBrains Mono" text-anchor="middle">&lt;<tspan fill="#58C4DD">s</tspan>,<tspan fill="#83C167">a</tspan>,<tspan fill="#F7DC6F">r</tspan>&gt;*</text>
+                <line x1="252" y1="295" x2="296" y2="295" stroke="#B48EAD" stroke-width="2" marker-end="url(#arr-blue)" />
+
+                <!-- Policy Update box -->
+                <rect x="302" y="276" width="134" height="36" rx="8" fill="#111520" stroke="#B48EAD" stroke-width="1.6" />
+                <text x="369" y="299" fill="#ECEFF4" font-size="12" text-anchor="middle" font-weight="500">Policy Update</text>
+
+                <!-- Feedback loop from π back to Policy Update -->
+                <path d="M 494 280 L 494 256 L 369 256 L 369 273" fill="none" stroke="#83C167" stroke-width="1.8" class="svg-flow feedback-path" marker-end="url(#arr-green)" />
+
+                <line x1="436" y1="295" x2="474" y2="295" stroke="#83C167" stroke-width="2" marker-end="url(#arr-green)" />
+                <text x="494" y="301" fill="#83C167" font-size="22" font-family="serif" font-style="italic" font-weight="700" text-anchor="middle">π</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Dynamic Inspector Panel -->
+          <div id="rlClassInfo" class="lg:col-span-4 flex flex-col justify-between manim-subcard p-5 space-y-4">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 1.2: Interactive Markov Chain & Incremental Estimation / Learning Rate Lab -->
+      <div class="manim-card p-5 sm:p-7 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-xl font-semibold mb-1">1.2 Predicting Over Time: Markov Chain &amp; Robbins-Monro Learning Rates</h3>
+            <p class="text-sm text-[#94A3B8]">
+              Before adding actions, let's learn to predict expected return <span class="math-inline" data-tex="\textcolor{#58C4DD}{V(s)} = \mathbb{E}[\textcolor{#F7DC6F}{r} + \textcolor{#B48EAD}{\gamma}\textcolor{#58C4DD}{V(s')}]"></span> on the exact 6-state Markov Chain from Page 3–4 (with <span class="math-inline" data-tex="\textcolor{#B48EAD}{\gamma} = 1"></span>).
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="mcRun1Btn" class="btn-manim primary">▶ Run 1 Episode</button>
+            <button id="mcAutoBtn" class="btn-manim gold">⚡ Auto-Sample</button>
+            <button id="mcResetBtn" class="btn-manim">↺ Reset</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: Exact 6-State Markov Chain SVG -->
+          <div class="lg:col-span-7 manim-subcard p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="font-mono-code text-[#94A3B8]">LECTURE MARKOV CHAIN (γ = 1)</span>
+              <span id="mcEpisodeCounter" class="font-mono-code c-gold">Episodes: 0</span>
+            </div>
+
+            <svg id="markovChainSvg" viewBox="0 0 640 280" class="w-full h-auto block">
+              <defs>
+                <marker id="mc-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#5CD0B3" />
+                </marker>
+                <filter id="particle-glow" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="4" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <!-- Edges -->
+              <!-- S1 -> S3 -->
+              <path id="edge-s1-s3" d="M 96 82 L 222 134" stroke="#334155" stroke-width="2.5" fill="none" marker-end="url(#mc-arrow)" />
+              <text x="155" y="96" fill="#F7DC6F" font-size="14" font-family="JetBrains Mono" font-weight="600">+1</text>
+
+              <!-- S2 -> S3 -->
+              <path id="edge-s2-s3" d="M 96 206 L 222 154" stroke="#334155" stroke-width="2.5" fill="none" marker-end="url(#mc-arrow)" />
+              <text x="155" y="200" fill="#F7DC6F" font-size="14" font-family="JetBrains Mono" font-weight="600">+2</text>
+
+              <!-- S3 -> S4 (p=0.9) -->
+              <path id="edge-s3-s4" d="M 278 134 Q 340 120 392 84" stroke="#334155" stroke-width="2.5" fill="none" marker-end="url(#mc-arrow)" />
+              <text x="315" y="102" fill="#5CD0B3" font-size="12" font-family="JetBrains Mono">p=0.9</text>
+              <text x="295" y="128" fill="#F7DC6F" font-size="12" font-family="JetBrains Mono">+0</text>
+
+              <!-- S3 -> S5 (p=0.1) -->
+              <path id="edge-s3-s5" d="M 278 154 Q 340 168 392 204" stroke="#334155" stroke-width="2.5" fill="none" marker-end="url(#mc-arrow)" />
+              <text x="315" y="196" fill="#5CD0B3" font-size="12" font-family="JetBrains Mono">p=0.1</text>
+
+              <!-- S4 -> SF (+1) -->
+              <path id="edge-s4-sf" d="M 448 82 L 548 132" stroke="#334155" stroke-width="2.5" fill="none" marker-end="url(#mc-arrow)" />
+              <text x="502" y="96" fill="#F7DC6F" font-size="14" font-family="JetBrains Mono" font-weight="600">+1</text>
+
+              <!-- S5 -> SF (+10) -->
+              <path id="edge-s5-sf" d="M 448 206 L 548 156" stroke="#334155" stroke-width="2.5" fill="none" marker-end="url(#mc-arrow)" />
+              <text x="502" y="202" fill="#F7DC6F" font-size="14" font-family="JetBrains Mono" font-weight="600">+10</text>
+
+              <!-- Nodes -->
+              <!-- S1 -->
+              <g transform="translate(70, 74)">
+                <circle id="node-S1" r="26" fill="#111520" stroke="#58C4DD" stroke-width="2.2" />
+                <text y="5" text-anchor="middle" fill="#ECEFF4" font-size="15" font-weight="600">S₁</text>
+                <text id="est-S1" y="-33" text-anchor="middle" fill="#58C4DD" font-size="11.5" font-family="JetBrains Mono">V̂ = 0.00</text>
+                <text y="42" text-anchor="middle" fill="#64748B" font-size="10.5" font-family="JetBrains Mono">true: 2.9</text>
+              </g>
+
+              <!-- S2 -->
+              <g transform="translate(70, 214)">
+                <circle id="node-S2" r="26" fill="#111520" stroke="#58C4DD" stroke-width="2.2" />
+                <text y="5" text-anchor="middle" fill="#ECEFF4" font-size="15" font-weight="600">S₂</text>
+                <text id="est-S2" y="-33" text-anchor="middle" fill="#58C4DD" font-size="11.5" font-family="JetBrains Mono">V̂ = 0.00</text>
+                <text y="42" text-anchor="middle" fill="#64748B" font-size="10.5" font-family="JetBrains Mono">true: 3.9</text>
+              </g>
+
+              <!-- S3 -->
+              <g transform="translate(250, 144)">
+                <circle id="node-S3" r="28" fill="#111520" stroke="#58C4DD" stroke-width="2.5" />
+                <text y="5" text-anchor="middle" fill="#ECEFF4" font-size="16" font-weight="700">S₃</text>
+                <text id="est-S3" y="-36" text-anchor="middle" fill="#58C4DD" font-size="12" font-family="JetBrains Mono">V̂ = 0.00</text>
+                <text y="46" text-anchor="middle" fill="#64748B" font-size="10.5" font-family="JetBrains Mono">true: 1.9</text>
+              </g>
+
+              <!-- S4 -->
+              <g transform="translate(420, 74)">
+                <circle id="node-S4" r="26" fill="#111520" stroke="#58C4DD" stroke-width="2.2" />
+                <text y="5" text-anchor="middle" fill="#ECEFF4" font-size="15" font-weight="600">S₄</text>
+                <text id="est-S4" y="-33" text-anchor="middle" fill="#58C4DD" font-size="11.5" font-family="JetBrains Mono">V̂ = 0.00</text>
+                <text y="42" text-anchor="middle" fill="#64748B" font-size="10.5" font-family="JetBrains Mono">true: 1.0</text>
+              </g>
+
+              <!-- S5 -->
+              <g transform="translate(420, 214)">
+                <circle id="node-S5" r="26" fill="#111520" stroke="#58C4DD" stroke-width="2.2" />
+                <text y="5" text-anchor="middle" fill="#ECEFF4" font-size="15" font-weight="600">S₅</text>
+                <text id="est-S5" y="-33" text-anchor="middle" fill="#58C4DD" font-size="11.5" font-family="JetBrains Mono">V̂ = 0.00</text>
+                <text y="42" text-anchor="middle" fill="#64748B" font-size="10.5" font-family="JetBrains Mono">true: 10.0</text>
+              </g>
+
+              <!-- SF -->
+              <g transform="translate(576, 144)">
+                <circle id="node-SF" r="26" fill="#161b29" stroke="#83C167" stroke-width="2.4" stroke-dasharray="4 3" />
+                <text y="5" text-anchor="middle" fill="#83C167" font-size="15" font-weight="700">S_F</text>
+                <text y="44" text-anchor="middle" fill="#83C167" font-size="10.5" font-family="JetBrains Mono">V = 0</text>
+              </g>
+
+              <!-- Glowing Agent Particle -->
+              <circle id="mcParticle" cx="70" cy="74" r="7.5" fill="#F7DC6F" filter="url(#particle-glow)" opacity="0" />
+            </svg>
+
+            <!-- Live Incremental Update Formula Readout -->
+            <div class="mt-3 pt-3 border-t border-[#1f2638] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div class="math-block" data-tex="\textcolor{#58C4DD}{V_T(s)} = \textcolor{#58C4DD}{V_{T-1}(s)} + \textcolor{#B48EAD}{\alpha_T}\Big(\textcolor{#F7DC6F}{R_T(s)} - \textcolor{#58C4DD}{V_{T-1}(s)}\Big)"></div>
+              <div id="mcLastLog" class="font-mono-code text-[#94A3B8] text-right">Click "Run 1 Episode" to sample</div>
+            </div>
+          </div>
+
+          <!-- Right: Live Convergence Plot of 4 Learning Rate Schedules -->
+          <div class="lg:col-span-5 manim-subcard p-4 flex flex-col justify-between space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-xs font-mono-code uppercase c-purple">Robbins-Monro Convergence Lab</div>
+                <div class="text-sm font-medium">Estimating <span class="c-blue">V(S₃) = 1.90</span> under 4 schedules</div>
+              </div>
+              <button id="lrBurstBtn" class="btn-manim text-xs py-1 px-2.5">+150 Samples</button>
+            </div>
+
+            <div class="relative w-full h-52">
+              <canvas id="lrCanvas" class="w-full h-full block rounded-lg bg-[#090b10]"></canvas>
+            </div>
+
+            <!-- Schedule Legend & Robbins-Monro Conditions -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-[11.5px] font-mono-code text-left border-collapse">
+                <thead>
+                  <tr class="text-[#64748B] border-b border-[#1f2638]">
+                    <th class="py-1">Schedule α_T</th>
+                    <th class="py-1 text-center">Σα_T = ∞?</th>
+                    <th class="py-1 text-center">Σα_T² &lt; ∞?</th>
+                    <th class="py-1 text-right">Current V̂(S₃)</th>
+                  </tr>
+                </thead>
+                <tbody id="lrTableBody" class="divide-y divide-[#1a2030]">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="narrator-box p-4 text-sm text-[#cbd5e1] leading-relaxed">
+          <strong class="c-blue">Geometric Intuition:</strong> To guarantee convergence <span class="math-inline" data-tex="\lim_{T\to\infty} V_T(s) = V(s)"></span>, your step sizes must walk a tightrope:
+          <span class="c-green">big enough</span> to overcome any bad initial guess (<span class="math-inline" data-tex="\sum \alpha_T = \infty"></span>), yet
+          <span class="c-gold">shrinking fast enough</span> that late random outliers stop shaking your estimate (<span class="math-inline" data-tex="\sum \alpha_T^2 < \infty"></span>). Notice how <span class="c-green font-mono-code">1/T</span> hits the exact target <span class="c-blue font-mono-code">1.90</span> while <span class="c-red font-mono-code">1/T²</span> freezes too early and constant <span class="c-gold font-mono-code">0.15</span> jitters forever!
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- CHAPTER 2: TD(0), TD(1), AND TD(λ)                                     -->
+    <!-- ====================================================================== -->
+    <section id="ch2" class="scroll-mt-28 space-y-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#1f2638] pb-5">
+        <div>
+          <div class="text-xs font-mono-code uppercase tracking-widest c-purple mb-1.5">Chapter 02 · Pages 6–12</div>
+          <h2 class="text-3xl sm:text-4xl font-bold tracking-tight">TD(0), TD(1), and TD(λ): Traces &amp; Bootstrapping</h2>
+        </div>
+        <div class="text-xs font-mono-code text-[#64748B]">Temporal Difference Learning</div>
+      </div>
+
+      <!-- 2.1: Eligibility Trace & Telescoping Sum Visualizer -->
+      <div class="manim-card p-5 sm:p-7 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-xl font-semibold mb-1">2.1 Eligibility Traces &amp; The Telescoping Cancellation Proof</h3>
+            <p class="text-sm text-[#94A3B8]">
+              Step the agent through <span class="math-inline" data-tex="\textcolor{#58C4DD}{S_1} \xrightarrow{\textcolor{#F7DC6F}{r_1}} \textcolor{#58C4DD}{S_2} \xrightarrow{\textcolor{#F7DC6F}{r_2}} \textcolor{#58C4DD}{S_3} \xrightarrow{\textcolor{#F7DC6F}{r_3}} \textcolor{#83C167}{S_F}"></span>. Watch how <span class="c-purple font-semibold">λ</span> controls credit assignment backward through time—and why <span class="c-purple font-mono-code">λ = 1</span> makes intermediate guesses cancel out!
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="tdStepBtn" class="btn-manim primary">Step Forward →</button>
+            <button id="tdResetBtn" class="btn-manim">↺ Reset Episode</button>
+          </div>
+        </div>
+
+        <!-- Sliders for λ and γ -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 manim-subcard p-4">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium">Trace Decay <span class="c-purple font-mono-code">λ</span> (0 = TD(0), 1 = TD(1))</span>
+              <div class="flex items-center gap-1.5">
+                <button class="btn-manim py-0.5 px-2 text-[11px] td-lambda-preset" data-val="0">λ=0</button>
+                <button class="btn-manim py-0.5 px-2 text-[11px] td-lambda-preset" data-val="0.5">λ=0.5</button>
+                <button class="btn-manim py-0.5 px-2 text-[11px] td-lambda-preset" data-val="1">λ=1</button>
+                <span id="tdLambdaVal" class="font-mono-code c-purple font-semibold w-10 text-right">1.00</span>
+              </div>
+            </div>
+            <input id="tdLambdaSlider" type="range" min="0" max="1" step="0.05" value="1" class="w-full manim-slider" />
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium">Discount Factor <span class="c-purple font-mono-code">γ</span></span>
+              <span id="tdGammaVal" class="font-mono-code c-purple font-semibold">0.90</span>
+            </div>
+            <input id="tdGammaSlider" type="range" min="0.5" max="1" step="0.05" value="0.9" class="w-full manim-slider" />
+          </div>
+        </div>
+
+        <!-- Animated Chain + Eligibility Bars SVG -->
+        <div class="manim-subcard p-4 overflow-hidden">
+          <svg id="tdTraceSvg" viewBox="0 0 780 250" class="w-full h-auto block">
+            <defs>
+              <marker id="td-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#5CD0B3" />
+              </marker>
+              <marker id="td-err-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#FC6255" />
+              </marker>
+            </defs>
+
+            <!-- Eligibility Trace Label -->
+            <text x="20" y="26" fill="#FC6255" font-size="11.5" font-family="JetBrains Mono">ELIGIBILITY TRACES e(s) ← λγ·e(s)</text>
+            <text id="tdStepIndicator" x="760" y="26" text-anchor="end" fill="#58C4DD" font-size="12" font-family="JetBrains Mono">STEP t = 0 / 3 (Ready)</text>
+
+            <!-- Backward Error Pulse Arcs (dynamically shown on step) -->
+            <g id="tdErrorArcs"></g>
+
+            <!-- Eligibility Bars above S1, S2, S3 -->
+            <g transform="translate(115, 42)">
+              <rect x="-18" y="0" width="36" height="86" rx="6" fill="#0d111a" stroke="#1f2638" />
+              <rect id="eBar-0" x="-14" y="84" width="28" height="0" rx="4" fill="#FC6255" opacity="0.88" style="transition: all 0.4s ease" />
+              <text id="eVal-0" x="0" y="-6" text-anchor="middle" fill="#FC6255" font-size="11.5" font-family="JetBrains Mono">e=0.00</text>
+            </g>
+            <g transform="translate(315, 42)">
+              <rect x="-18" y="0" width="36" height="86" rx="6" fill="#0d111a" stroke="#1f2638" />
+              <rect id="eBar-1" x="-14" y="84" width="28" height="0" rx="4" fill="#FC6255" opacity="0.88" style="transition: all 0.4s ease" />
+              <text id="eVal-1" x="0" y="-6" text-anchor="middle" fill="#FC6255" font-size="11.5" font-family="JetBrains Mono">e=0.00</text>
+            </g>
+            <g transform="translate(515, 42)">
+              <rect x="-18" y="0" width="36" height="86" rx="6" fill="#0d111a" stroke="#1f2638" />
+              <rect id="eBar-2" x="-14" y="84" width="28" height="0" rx="4" fill="#FC6255" opacity="0.88" style="transition: all 0.4s ease" />
+              <text id="eVal-2" x="0" y="-6" text-anchor="middle" fill="#FC6255" font-size="11.5" font-family="JetBrains Mono">e=0.00</text>
+            </g>
+
+            <!-- Transition Edges -->
+            <line id="tdEdge-0" x1="145" y1="170" x2="280" y2="170" stroke="#334155" stroke-width="3" marker-end="url(#td-arr)" />
+            <text x="215" y="157" text-anchor="middle" fill="#F7DC6F" font-size="13" font-family="JetBrains Mono">r₁ = +1</text>
+
+            <line id="tdEdge-1" x1="345" y1="170" x2="480" y2="170" stroke="#334155" stroke-width="3" marker-end="url(#td-arr)" />
+            <text x="415" y="157" text-anchor="middle" fill="#F7DC6F" font-size="13" font-family="JetBrains Mono">r₂ = +2</text>
+
+            <line id="tdEdge-2" x1="545" y1="170" x2="655" y2="170" stroke="#334155" stroke-width="3" marker-end="url(#td-arr)" />
+            <text x="602" y="157" text-anchor="middle" fill="#F7DC6F" font-size="13" font-family="JetBrains Mono">r₃ = +4</text>
+
+            <!-- State Nodes -->
+            <g transform="translate(115, 170)">
+              <circle id="tdNode-0" r="27" fill="#111520" stroke="#58C4DD" stroke-width="2.5" />
+              <text y="5" text-anchor="middle" fill="#ECEFF4" font-size="15" font-weight="700">S₁</text>
+              <text id="tdV-0" y="45" text-anchor="middle" fill="#58C4DD" font-size="11.5" font-family="JetBrains Mono">V(S₁)=1.50</text>
+            </g>
+            <g transform="translate(315, 170)">
+              <circle id="tdNode-1" r="27" fill="#111520" stroke="#58C4DD" stroke-width="2.5" />
+              <text y="5" text-anchor="middle" fill="#ECEFF4" font-size="15" font-weight="700">S₂</text>
+              <text id="tdV-1" y="45" text-anchor="middle" fill="#58C4DD" font-size="11.5" font-family="JetBrains Mono">V(S₂)=2.50</text>
+            </g>
+            <g transform="translate(515, 170)">
+              <circle id="tdNode-2" r="27" fill="#111520" stroke="#58C4DD" stroke-width="2.5" />
+              <text y="5" text-anchor="middle" fill="#ECEFF4" font-size="15" font-weight="700">S₃</text>
+              <text id="tdV-2" y="45" text-anchor="middle" fill="#58C4DD" font-size="11.5" font-family="JetBrains Mono">V(S₃)=1.00</text>
+            </g>
+            <g transform="translate(688, 170)">
+              <circle id="tdNode-3" r="27" fill="#161b29" stroke="#83C167" stroke-width="2.5" stroke-dasharray="4 3" />
+              <text y="5" text-anchor="middle" fill="#83C167" font-size="15" font-weight="700">S_F</text>
+              <text y="45" text-anchor="middle" fill="#83C167" font-size="11.5" font-family="JetBrains Mono">V(S_F)=0</text>
+            </g>
+
+            <!-- Agent Dot -->
+            <circle id="tdAgentDot" cx="115" cy="170" r="8" fill="#F7DC6F" stroke="#090b10" stroke-width="2" style="transition: cx 0.45s cubic-bezier(0.22,1,0.36,1)" />
+          </svg>
+        </div>
+
+        <!-- Live Telescoping Algebra Proof Box -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-8 manim-subcard p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono-code uppercase c-blue">Accumulated Update ΔV(S₁) Across Steps</span>
+              <span id="tdRegimeBadge" class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-[#B48EAD]/20 text-[#B48EAD] border border-[#B48EAD]/40">TD(1) · Monte Carlo Mode</span>
+            </div>
+            <div id="tdAlgebraBox" class="font-mono-code text-xs sm:text-sm leading-loose bg-[#090b10] p-3.5 rounded-lg border border-[#1f2638] overflow-x-auto">
+              <!-- Dynamically rendered cancellation terms -->
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 manim-subcard p-4 flex flex-col justify-between space-y-2">
+            <div class="text-xs font-mono-code uppercase c-red">Unified TD(λ) Rule</div>
+            <div class="math-block text-xs" data-tex="\textcolor{#FC6255}{\delta_t} = \textcolor{#F7DC6F}{r_t} + \textcolor{#B48EAD}{\gamma}\textcolor{#58C4DD}{V(s_t)} - \textcolor{#58C4DD}{V(s_{t-1})}"></div>
+            <div class="math-block text-xs" data-tex="\textcolor{#58C4DD}{V(s)} \leftarrow \textcolor{#58C4DD}{V(s)} + \alpha \cdot \textcolor{#FC6255}{\delta_t} \cdot \textcolor{#FC6255}{e(s)}"></div>
+            <div class="math-block text-xs" data-tex="\textcolor{#FC6255}{e(s)} \leftarrow \textcolor{#B48EAD}{\lambda\gamma}\,\textcolor{#FC6255}{e(s)}"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2.2: Why TD(1) is "Wrong" on Finite Data (Exact Page 8 Lecture Quiz) -->
+      <div class="manim-card p-5 sm:p-7 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-xl font-semibold mb-1">2.2 Why TD(1) Is "Wrong" on Finite Data (The Page 8 Quiz)</h3>
+            <p class="text-sm text-[#94A3B8]">
+              Suppose we only have <strong>5 recorded episodes</strong> (<span class="math-inline" data-tex="\textcolor{#B48EAD}{\gamma}=1"></span>). State <span class="c-blue font-semibold">S₂</span> happened to get lucky once and rolled into the <span class="c-gold">+10</span> branch. What should we estimate for <span class="c-blue font-semibold">V(S₂)</span>?
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="fdModeTD1" class="btn-manim active-pill">TD(1) Outcome-Based</button>
+            <button id="fdModeTD0" class="btn-manim">TD(0) Maximum Likelihood</button>
+            <button id="fdSweepBtn" class="btn-manim green">▶ Replay Batch TD(0) Sweeps</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Exact 5 Episodes Table -->
+          <div class="lg:col-span-5 manim-subcard p-4 space-y-3">
+            <div class="text-xs font-mono-code uppercase text-[#94A3B8]">Observed Dataset (5 Finite Episodes)</div>
+            <div id="fdEpisodesList" class="space-y-2 font-mono-code text-xs">
+              <!-- Rendered by JS with dynamic highlights -->
+            </div>
+
+            <div id="fdMathExplanation" class="pt-3 border-t border-[#1f2638] text-xs leading-relaxed text-[#cbd5e1]">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <!-- Visual Comparison + Batch TD(0) Convergence Canvas -->
+          <div class="lg:col-span-7 manim-subcard p-4 flex flex-col justify-between space-y-4">
+            <!-- Three Big Metric Cards -->
+            <div class="grid grid-cols-3 gap-3 text-center">
+              <div class="p-3 rounded-xl bg-[#090b10] border border-[#FC6255]/40">
+                <div class="text-[11px] font-mono-code c-red uppercase">TD(1) / Monte Carlo</div>
+                <div class="text-2xl font-bold font-mono-code c-red mt-0.5">12.0</div>
+                <div class="text-[10.5px] text-[#94A3B8]">Ignores S₁'s info on S₃</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#090b10] border border-[#58C4DD]/50">
+                <div class="text-[11px] font-mono-code c-blue uppercase">TD(0) / Max Likelihood</div>
+                <div id="fdLiveVS2" class="text-2xl font-bold font-mono-code c-blue mt-0.5">6.60</div>
+                <div class="text-[10.5px] text-[#94A3B8]">Uses all 5 visits to S₃</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#090b10] border border-[#83C167]/40">
+                <div class="text-[11px] font-mono-code c-green uppercase">True V*(S₂)</div>
+                <div class="text-2xl font-bold font-mono-code c-green mt-0.5">3.90</div>
+                <div class="text-[10.5px] text-[#94A3B8]">Ground truth (0.9/0.1)</div>
+              </div>
+            </div>
+
+            <!-- Batch TD(0) Sweep Convergence Canvas -->
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-mono-code text-[#94A3B8]">BATCH TD(0) REPEATED OVER THESE 5 EPISODES</span>
+                <span id="fdSweepStatus" class="font-mono-code c-green">Sweep: 0 / 60</span>
+              </div>
+              <div class="relative w-full h-44">
+                <canvas id="fdCanvas" class="w-full h-full block rounded-lg bg-[#090b10]"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="narrator-box gold p-4 text-sm text-[#cbd5e1] leading-relaxed">
+          <strong class="c-gold">Why does TD(0) beat TD(1) here?</strong> Because the Markov property says the future from <span class="c-blue">S₃</span> doesn't care whether you arrived from <span class="c-blue">S₁</span> or <span class="c-blue">S₂</span>. By bootstrapping <span class="math-inline" data-tex="\textcolor{#58C4DD}{V(S_2)} \leftarrow 2 + \textcolor{#58C4DD}{V(S_3)}"></span>, TD(0) pools all 5 transitions leaving <span class="c-blue">S₃</span> (<span class="c-teal">60%</span> to S₄, <span class="c-teal">40%</span> to S₅), yielding <span class="c-blue font-mono-code">V(S₃) = 4.6</span> and <span class="c-blue font-mono-code">V(S₂) = 6.6</span>—the exact Maximum Likelihood estimate!
+        </div>
+      </div>
+
+      <!-- 2.3: k-Step Estimators & Empirical Error Curve -->
+      <div class="manim-card p-5 sm:p-7 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-xl font-semibold mb-1">2.3 The k-Step View &amp; The Empirical Sweet Spot of λ</h3>
+            <p class="text-sm text-[#94A3B8]">
+              Mathematically, <span class="c-purple font-semibold">TD(λ)</span> is a geometric weighted average of every <span class="c-teal">k-step estimator</span> <span class="math-inline" data-tex="E_k"></span>, with weights <span class="math-inline" data-tex="w_k = \textcolor{#B48EAD}{\lambda}^{k-1}(1 - \textcolor{#B48EAD}{\lambda})"></span> summing to exactly 1.
+            </p>
+          </div>
+          <div class="w-full md:w-72 space-y-1">
+            <div class="flex justify-between text-xs font-mono-code">
+              <span class="text-[#94A3B8]">Adjust λ Blend:</span>
+              <span id="kstepLambdaLabel" class="c-purple font-semibold">λ = 0.50</span>
+            </div>
+            <input id="kstepSlider" type="range" min="0" max="1" step="0.01" value="0.50" class="w-full manim-slider" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Left: Geometric Weights Bar Chart -->
+          <div class="manim-subcard p-4 space-y-2">
+            <div class="flex items-center justify-between text-xs font-mono-code">
+              <span class="c-blue">WEIGHTS ON k-STEP ESTIMATORS E_k</span>
+              <span id="kstepSumLabel" class="c-green">Σ w_k = 1.000</span>
+            </div>
+            <div class="relative w-full h-56">
+              <canvas id="kstepWeightsCanvas" class="w-full h-full block rounded-lg bg-[#090b10]"></canvas>
+            </div>
+            <div id="kstepFormulaCaption" class="text-xs font-mono-code text-[#94A3B8] pt-1">
+              E₁ = r₁ + γV(S₂) [TD(0)] ··· E_∞ = r₁ + γr₂ + ... [TD(1)]
+            </div>
+          </div>
+
+          <!-- Right: U-Shaped Error vs λ Curve -->
+          <div class="manim-subcard p-4 space-y-2">
+            <div class="flex items-center justify-between text-xs font-mono-code">
+              <span class="c-red">EMPIRICAL ERROR vs. λ (FINITE DATA)</span>
+              <span id="kstepZoneLabel" class="c-green">Sweet Spot (0.3–0.7)</span>
+            </div>
+            <div class="relative w-full h-56">
+              <canvas id="kstepErrorCanvas" class="w-full h-full block rounded-lg bg-[#090b10]"></canvas>
+            </div>
+            <div class="text-xs text-[#94A3B8] pt-1">
+              <span class="c-blue">λ=0</span> has bias from early guesses; <span class="c-red">λ=1</span> has high variance from full trajectories. Intermediate <span class="c-purple font-mono-code">λ ≈ 0.3–0.7</span> achieves lowest error!
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- CHAPTER 3: RETURNS, V, Q, A & THE BELLMAN EQUATIONS                    -->
+    <!-- ====================================================================== -->
+    <section id="ch3" class="scroll-mt-28 space-y-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#1f2638] pb-5">
+        <div>
+          <div class="text-xs font-mono-code uppercase tracking-widest c-gold mb-1.5">Chapter 03 · Pages 13–17</div>
+          <h2 class="text-3xl sm:text-4xl font-bold tracking-tight">Returns, V, Q, A &amp; The Bellman Equations</h2>
+        </div>
+        <div class="text-xs font-mono-code text-[#64748B]">Formal MDP Value Functions</div>
+      </div>
+
+      <!-- 3.1: Interactive Discounted Return G_t Visualizer -->
+      <div class="manim-card p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-xl font-semibold mb-1">3.1 Discounted Return <span class="c-gold">G_t</span> &amp; Recursive Structure</h3>
+            <p class="text-sm text-[#94A3B8]">
+              Drag <span class="c-purple font-mono-code">γ</span> to see how future rewards shrink geometrically—and notice the recursive heartbeat: <span class="math-inline" data-tex="\textcolor{#F7DC6F}{G_t} = \textcolor{#F7DC6F}{R_{t+1}} + \textcolor{#B48EAD}{\gamma}\textcolor{#F7DC6F}{G_{t+1}}"></span>.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="retPresetSparse" class="btn-manim active-pill text-xs">Lecture Sparse (0,0,0,0,0,+1)</button>
+            <button id="retPresetRich" class="btn-manim text-xs">Rich Trajectory (+1,0,+2,0,+1,+4)</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div class="lg:col-span-8 manim-subcard p-4">
+            <div class="relative w-full h-48">
+              <canvas id="returnCanvas" class="w-full h-full block rounded-lg bg-[#090b10]"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 manim-subcard p-4 space-y-4">
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs font-mono-code">
+                <span class="text-[#94A3B8]">Discount Factor γ</span>
+                <span id="retGammaLabel" class="c-purple font-semibold">0.99</span>
+              </div>
+              <input id="retGammaSlider" type="range" min="0" max="1" step="0.01" value="0.99" class="w-full manim-slider" />
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-[#090b10] border border-[#F7DC6F]/35 text-center">
+              <div class="text-[11px] font-mono-code text-[#94A3B8] uppercase">Total Discounted Return G₀</div>
+              <div id="retTotalVal" class="text-3xl font-bold font-mono-code c-gold mt-1">0.9510</div>
+            </div>
+
+            <div id="retBreakdown" class="text-[11.5px] font-mono-code text-[#94A3B8] leading-relaxed break-words">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3.2: Interactive Slippery Walk Five (SWF) Sandbox -->
+      <div class="manim-card p-5 sm:p-7 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-xl font-semibold mb-1">3.2 Why <span class="c-green">Q</span> &amp; <span class="c-teal">A</span> Beat <span class="c-blue">V</span>: Slippery Walk Five Sandbox</h3>
+            <p class="text-sm text-[#94A3B8]">
+              Under an <strong>"Always LEFT"</strong> policy (<span class="math-inline" data-tex="\textcolor{#B48EAD}{\gamma}=1"></span>), moves succeed <span class="c-teal">50%</span>, stay put <span class="c-teal">33.3%</span>, or slip backward <span class="c-teal">16.7%</span>. Click any state <span class="font-mono-code text-white">1–5</span> to visualize its exact transition arcs and Bellman math!
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button class="btn-manim active-pill swf-view-btn" data-view="V">V_π(s)</button>
+            <button class="btn-manim swf-view-btn" data-view="Q">Q_π(s, a)</button>
+            <button class="btn-manim swf-view-btn" data-view="A">Advantage A_π(s, a)</button>
+          </div>
+        </div>
+
+        <!-- Interactive SVG 1D Grid with Curved Transition Arcs -->
+        <div class="manim-subcard p-4 overflow-x-auto">
+          <svg id="swfSandboxSvg" viewBox="0 0 840 245" class="w-full min-w-[640px] h-auto block select-none">
+            <!-- Dynamically drawn by JS -->
+          </svg>
+        </div>
+
+        <!-- Selected State Bellman Breakdown + Action Toggle -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-8 manim-subcard p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div id="swfInspectTitle" class="text-xs font-mono-code uppercase c-blue">INSPECTING STATE s = 5 · ACTION a = LEFT</div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] text-[#94A3B8]">Inspect Action:</span>
+                <button id="swfActLeft" class="btn-manim py-1 px-2.5 text-xs active-pill">← LEFT (Policy π)</button>
+                <button id="swfActRight" class="btn-manim py-1 px-2.5 text-xs">→ RIGHT (Alternative)</button>
+              </div>
+            </div>
+            <div id="swfBellmanMath" class="bg-[#090b10] p-3.5 rounded-xl border border-[#1f2638] overflow-x-auto">
+              <!-- KaTeX rendered calculation -->
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 narrator-box green p-4 flex flex-col justify-center text-sm text-[#cbd5e1] leading-relaxed">
+            <div class="font-semibold c-green mb-1">Why "V is dumb" for picking actions:</div>
+            <p class="text-xs sm:text-sm">
+              <span class="c-blue">V_π(5) = 0.332</span> only tells you how good State 5 is while blindly walking left.
+              Switch to <span class="c-green font-semibold">Q_π(s,a)</span> or <span class="c-teal font-semibold">A_π(s,a)</span>: you immediately see <span class="c-green font-mono-code">Q(5, →) = 0.629</span> has a huge <span class="c-green font-mono-code">+0.297</span> advantage over <span class="font-mono-code">←</span>!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3.3: Bellman Expectation vs. Optimality Equations -->
+      <div class="manim-card p-5 sm:p-7 space-y-5">
+        <div>
+          <h3 class="text-xl font-semibold mb-1">3.3 Bellman Expectation vs. Bellman Optimality Equations</h3>
+          <p class="text-sm text-[#94A3B8]">
+            Hover over the two optimality equations below and spot the subtle shift: where does <span class="c-green font-mono-code">max_a</span> live?
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Expectation Equations -->
+          <div class="formula-box p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono-code uppercase c-blue">Bellman Expectation (Fixed Policy π)</span>
+              <span class="text-[11px] font-mono-code text-[#64748B]">Evaluates a given π</span>
+            </div>
+            <div class="bg-[#090b10] p-3 rounded-lg border border-[#1f2638]">
+              <div class="math-block" data-tex="\textcolor{#58C4DD}{v_\pi(s)} = \sum_{\textcolor{#83C167}{a}} \textcolor{#83C167}{\pi(a|s)} \sum_{\textcolor{#5CD0B3}{s'}, \textcolor{#F7DC6F}{r}} \textcolor{#5CD0B3}{p(s', r \mid s, a)} \Big[ \textcolor{#F7DC6F}{r} + \textcolor{#B48EAD}{\gamma} \textcolor{#58C4DD}{v_\pi(s')} \Big]"></div>
+            </div>
+            <div class="bg-[#090b10] p-3 rounded-lg border border-[#1f2638]">
+              <div class="math-block" data-tex="\textcolor{#83C167}{q_\pi(s, a)} = \sum_{\textcolor{#5CD0B3}{s'}, \textcolor{#F7DC6F}{r}} \textcolor{#5CD0B3}{p(s', r \mid s, a)} \Big[ \textcolor{#F7DC6F}{r} + \textcolor{#B48EAD}{\gamma} \textcolor{#58C4DD}{v_\pi(s')} \Big]"></div>
+            </div>
+            <p class="text-xs text-[#94A3B8]">
+              For <span class="c-blue">v_π</span>, we average over actions according to <span class="c-green">π(a|s)</span>. For <span class="c-green">q_π</span>, action <span class="c-green">a</span> is already chosen, so we only average over environment transitions <span class="c-teal">p(s', r | s, a)</span>.
+            </p>
+          </div>
+
+          <!-- Optimality Equations -->
+          <div class="formula-box active-glow-green p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono-code uppercase c-green">Bellman Optimality (Best Policy π*)</span>
+              <span class="text-[11px] font-mono-code c-green">Notice where max moves!</span>
+            </div>
+            <div class="bg-[#090b10] p-3 rounded-lg border border-[#83C167]/35">
+              <div class="math-block" data-tex="\textcolor{#58C4DD}{v_*(s)} = \textcolor{#83C167}{\max_a} \sum_{\textcolor{#5CD0B3}{s'}, \textcolor{#F7DC6F}{r}} \textcolor{#5CD0B3}{p(s', r \mid s, a)} \Big[ \textcolor{#F7DC6F}{r} + \textcolor{#B48EAD}{\gamma} \textcolor{#58C4DD}{v_*(s')} \Big]"></div>
+            </div>
+            <div class="bg-[#090b10] p-3 rounded-lg border border-[#83C167]/35">
+              <div class="math-block" data-tex="\textcolor{#83C167}{q_*(s, a)} = \sum_{\textcolor{#5CD0B3}{s'}, \textcolor{#F7DC6F}{r}} \textcolor{#5CD0B3}{p(s', r \mid s, a)} \Big[ \textcolor{#F7DC6F}{r} + \textcolor{#B48EAD}{\gamma} \textcolor{#83C167}{\max_{a'} q_*(s', a')} \Big]"></div>
+            </div>
+            <p class="text-xs text-[#cbd5e1]">
+              In <span class="c-blue">v_*</span>, <span class="c-green font-mono-code">max_a</span> sits <strong>outside</strong> the sum (pick the best action now). In <span class="c-green">q_*</span>, action <span class="c-green">a</span> is locked in now, so <span class="c-green font-mono-code">max_a'</span> moves <strong>inside</strong>—picking the best action once you land in <span class="c-teal">s'</span>!
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- CHAPTER 4: POLICY ITERATION VS. VALUE ITERATION                        -->
+    <!-- ====================================================================== -->
+    <section id="ch4" class="scroll-mt-28 space-y-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#1f2638] pb-5">
+        <div>
+          <div class="text-xs font-mono-code uppercase tracking-widest c-green mb-1.5">Chapter 04 · Pages 18–23</div>
+          <h2 class="text-3xl sm:text-4xl font-bold tracking-tight">Solving Known MDPs: Policy Iteration vs. Value Iteration</h2>
+        </div>
+        <div class="text-xs font-mono-code text-[#64748B]">Interactive Dynamic Programming Lab</div>
+      </div>
+
+      <div class="manim-card p-5 sm:p-7 space-y-6">
+        <!-- Top Environment & Algorithm Toolbar -->
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-[#1f2638]">
+          <!-- Environment Switcher -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-mono-code text-[#64748B] mr-1">WORLD:</span>
+            <button id="dpEnvSWF" class="btn-manim active-pill">Slippery Walk Five (1D)</button>
+            <button id="dpEnvFL" class="btn-manim">Frozen Lake (4×4)</button>
+          </div>
+
+          <!-- Algorithm Switcher -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-mono-code text-[#64748B] mr-1">ALGORITHM:</span>
+            <button id="dpAlgoPI" class="btn-manim active-pill">Policy Iteration (PI)</button>
+            <button id="dpAlgoVI" class="btn-manim green">Value Iteration (VI)</button>
+          </div>
+
+          <!-- Gamma Control -->
+          <div class="flex items-center gap-3 min-w-[200px]">
+            <span class="text-xs font-mono-code c-purple">γ = <span id="dpGammaVal">1.00</span></span>
+            <input id="dpGammaSlider" type="range" min="0.70" max="1.00" step="0.01" value="1.00" class="flex-1 manim-slider" />
+          </div>
+        </div>
+
+        <!-- Action Controls & Live Metrics -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div id="dpControlGroup" class="flex flex-wrap items-center gap-2">
+            <!-- Dynamically tailored for PI vs VI -->
+            <button id="dpBtnEval1" class="btn-manim primary">1 Eval Sweep</button>
+            <button id="dpBtnEvalConv" class="btn-manim">Converge Eval</button>
+            <button id="dpBtnImprove" class="btn-manim green">Improve Policy</button>
+            <button id="dpBtnFullStep" class="btn-manim gold">Full Step</button>
+            <button id="dpBtnAuto" class="btn-manim">▶ Auto-Play</button>
+            <button id="dpBtnReset" class="btn-manim">↺ Reset</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 text-xs font-mono-code">
+            <div class="px-3 py-1.5 rounded-lg bg-[#090b10] border border-[#1f2638]">
+              Sweeps: <span id="dpStatSweeps" class="c-blue font-semibold">0</span>
+            </div>
+            <div class="px-3 py-1.5 rounded-lg bg-[#090b10] border border-[#1f2638]">
+              Policy Flips: <span id="dpStatFlips" class="c-green font-semibold">0</span>
+            </div>
+            <div class="px-3 py-1.5 rounded-lg bg-[#090b10] border border-[#1f2638]">
+              Max Δ: <span id="dpStatDelta" class="c-gold font-semibold">0.0000</span>
+            </div>
+            <div id="dpStatusBadge" class="px-3 py-1.5 rounded-lg bg-[#58C4DD]/15 border border-[#58C4DD]/40 c-blue font-semibold">
+              Ready
+            </div>
+          </div>
+        </div>
+
+        <!-- Main Grid Visualizer + Active Formula Side Panel -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Interactive Environment Grid -->
+          <div class="lg:col-span-7 manim-subcard p-5 flex flex-col items-center justify-center min-h-[370px] relative">
+            <div id="dpEnvCaption" class="text-xs font-mono-code text-[#94A3B8] mb-4 text-center">
+              <!-- Populated by JS -->
+            </div>
+
+            <div id="dpGridContainer" class="w-full flex justify-center">
+              <!-- Dynamically rendered 1D SWF or 4x4 Frozen Lake grid -->
+            </div>
+
+            <!-- Heatmap Legend -->
+            <div class="w-full max-w-md mt-5 flex items-center justify-between gap-3 text-[11px] font-mono-code text-[#94A3B8]">
+              <span>V(s) = 0.00</span>
+              <div class="flex-1 h-2 rounded-full bg-gradient-to-r from-[#111520] via-[#1b4965] via-[#2b7a8c] to-[#83C167]"></div>
+              <span>V(s) = 1.00</span>
+            </div>
+          </div>
+
+          <!-- Active Formula Highlight Panel -->
+          <div class="lg:col-span-5 space-y-4">
+            <!-- Formula 1: Policy Evaluation -->
+            <div id="dpFormulaEval" class="formula-box p-4 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono-code uppercase c-blue">Step A · Policy Evaluation</span>
+                <span class="text-[10.5px] font-mono-code text-[#64748B]">Sweep until converged</span>
+              </div>
+              <div class="math-block text-xs" data-tex="\textcolor{#58C4DD}{v_{k+1}(s)} = \sum_{\textcolor{#5CD0B3}{s'}, \textcolor{#F7DC6F}{r}} \textcolor{#5CD0B3}{p(s', r \mid s, \textcolor{#83C167}{\pi(s)})}\Big[\textcolor{#F7DC6F}{r} + \textcolor{#B48EAD}{\gamma}\textcolor{#58C4DD}{v_k(s')}\Big]"></div>
+            </div>
+
+            <!-- Formula 2: Policy Improvement -->
+            <div id="dpFormulaImprove" class="formula-box p-4 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono-code uppercase c-green">Step B · Policy Improvement</span>
+                <span class="text-[10.5px] font-mono-code text-[#64748B]">Greedy 1-step lookahead</span>
+              </div>
+              <div class="math-block text-xs" data-tex="\textcolor{#83C167}{\pi'(s)} = \textcolor{#83C167}{\arg\max_a} \sum_{\textcolor{#5CD0B3}{s'}, \textcolor{#F7DC6F}{r}} \textcolor{#5CD0B3}{p(s', r \mid s, a)}\Big[\textcolor{#F7DC6F}{r} + \textcolor{#B48EAD}{\gamma}\textcolor{#58C4DD}{v_\pi(s')}\Big]"></div>
+            </div>
+
+            <!-- Formula 3: Value Iteration (Merged) -->
+            <div id="dpFormulaVI" class="formula-box p-4 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono-code uppercase c-gold">Value Iteration · Merged Update</span>
+                <span class="text-[10.5px] font-mono-code c-gold">1 sweep + immediate max</span>
+              </div>
+              <div class="math-block text-xs" data-tex="\textcolor{#58C4DD}{v_{k+1}(s)} = \textcolor{#83C167}{\max_a} \sum_{\textcolor{#5CD0B3}{s'}, \textcolor{#F7DC6F}{r}} \textcolor{#5CD0B3}{p(s', r \mid s, a)}\Big[\textcolor{#F7DC6F}{r} + \textcolor{#B48EAD}{\gamma}\textcolor{#58C4DD}{v_k(s')}\Big]"></div>
+            </div>
+
+            <!-- Narrator Explanation Box -->
+            <div id="dpNarrator" class="narrator-box p-4 text-xs sm:text-sm text-[#cbd5e1] leading-relaxed">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Final Chapter Takeaway Summary -->
+      <div class="manim-card p-6 sm:p-8 border-[#58C4DD]/30 bg-gradient-to-br from-[#111520] via-[#111520] to-[#131d2b]">
+        <div class="text-xs font-mono-code uppercase tracking-widest c-teal mb-2">Week 3 Mental Map · Putting It Together</div>
+        <h3 class="text-2xl font-bold mb-4">When do you use which tool?</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
+          <div class="manim-subcard p-4 space-y-2">
+            <div class="font-semibold c-purple">Unknown Environment Dynamics → Model-Free TD(λ)</div>
+            <p class="text-[#94A3B8] text-xs leading-relaxed">
+              You don't know <span class="c-teal">p(s', r | s, a)</span>. You only sample trajectories. Use <span class="c-blue">TD(0)</span> to bootstrap immediately and pool data across shared states, <span class="c-red">TD(1)</span> to match full Monte Carlo outcomes, or <span class="c-purple">TD(λ)</span> with eligibility traces to get the best bias-variance tradeoff in between.
+            </p>
+          </div>
+          <div class="manim-subcard p-4 space-y-2">
+            <div class="font-semibold c-green">Known MDP Transitions → Dynamic Programming (PI &amp; VI)</div>
+            <p class="text-[#94A3B8] text-xs leading-relaxed">
+              You <em>do</em> know <span class="c-teal">p(s', r | s, a)</span>. Instead of sampling, sweep the exact Bellman equations. <span class="c-blue">Policy Iteration</span> fully evaluates a policy before improving it; <span class="c-gold">Value Iteration</span> realizes you don't need 100 sweeps to spot a better arrow—merging 1 evaluation sweep and <span class="c-green">max_a</span> into a single lightning-fast update.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-[#1f2638] py-8 mt-12 text-center text-xs text-[#64748B] font-mono-code">
+    OMSCS CS7642 Reinforcement Learning · Week 3 Interactive Visual Explainer · Inspired by 3Blue1Brown / Manim
+  </footer>
+
+  <!-- ==================== COMPLETE SELF-CONTAINED JAVASCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+         UTILITIES: KaTeX Rendering & High-DPI Canvas Helper
+      ========================================================================= */
+      function renderTex(el, tex, displayMode = false) {
+        if (!el) return;
+        try {
+          if (window.katex && typeof window.katex.render === 'function') {
+            window.katex.render(tex, el, {
+              displayMode: displayMode,
+              throwOnError: false,
+              trust: true
+            });
+          } else {
+            // Graceful fallback if KaTeX CDN is still loading or blocked
+            el.textContent = tex.replace(/\\textcolor\{[^}]+\}\{([^}]+)\}/g, '$1');
+          }
+        } catch (err) {
+          el.textContent = tex;
+        }
+      }
+
+      function renderAllStaticMath() {
+        document.querySelectorAll('.math-inline').forEach(el => {
+          renderTex(el, el.getAttribute('data-tex') || '', false);
+        });
+        document.querySelectorAll('.math-block').forEach(el => {
+          renderTex(el, el.getAttribute('data-tex') || '', true);
+        });
+      }
+
+      function setupHiDPICanvas(canvas) {
+        if (!canvas) return null;
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(10, Math.floor(rect.width));
+        const h = Math.max(10, Math.floor(rect.height));
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      /* =========================================================================
+         NAVIGATION, PROGRESS BAR & COLOR KEY TOGGLE
+      ========================================================================= */
+      const navButtons = document.querySelectorAll('#chapterNav .nav-tab');
+      const chapters = ['ch1', 'ch2', 'ch3', 'ch4'];
+
+      navButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-target');
+          const el = document.getElementById(targetId);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      const toggleLegendBtn = document.getElementById('toggleLegendBtn');
+      const colorLegendBar = document.getElementById('colorLegendBar');
+      if (toggleLegendBtn && colorLegendBar) {
+        toggleLegendBtn.addEventListener('click', () => {
+          colorLegendBar.classList.toggle('hidden');
+        });
+      }
+
+      function updateScrollUI() {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const docH = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docH > 0 ? Math.min(100, Math.max(0, (scrollTop / docH) * 100)) : 0;
+        const bar = document.getElementById('scrollProgress');
+        if (bar) bar.style.width = pct + '%';
+
+        let activeCh = 'ch1';
+        for (const id of chapters) {
+          const sec = document.getElementById(id);
+          if (sec && sec.getBoundingClientRect().top <= 160) {
+            activeCh = id;
+          }
+        }
+        navButtons.forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-target') === activeCh);
+        });
+      }
+      window.addEventListener('scroll', updateScrollUI, { passive: true });
+
+      /* =========================================================================
+         HERO ANIMATED MANIM VECTOR FIELD / PARTICLE CANVAS
+      ========================================================================= */
+      function initHeroCanvas() {
+        const canvas = document.getElementById('heroCanvas');
+        if (!canvas) return;
+        const nodes = [];
+        for (let i = 0; i < 24; i++) {
+          nodes.push({
+            x: Math.random(),
+            y: Math.random(),
+            vx: (Math.random() - 0.5) * 0.00045,
+            vy: (Math.random() - 0.5) * 0.00045,
+            r: 2 + Math.random() * 2.5,
+            color: ['#58C4DD', '#B48EAD', '#F7DC6F', '#83C167', '#5CD0B3'][i % 5]
+          });
+        }
+
+        function draw() {
+          const info = setupHiDPICanvas(canvas);
+          if (!info) return;
+          const { ctx, w, h } = info;
+          ctx.clearRect(0, 0, w, h);
+
+          // Update positions
+          for (const n of nodes) {
+            n.x += n.vx;
+            n.y += n.vy;
+            if (n.x < 0.02 || n.x > 0.98) n.vx *= -1;
+            if (n.y < 0.05 || n.y > 0.95) n.vy *= -1;
+          }
+
+          // Subtle links
+          for (let i = 0; i < nodes.length; i++) {
+            for (let j = i + 1; j < nodes.length; j++) {
+              const dx = (nodes[i].x - nodes[j].x) * w;
+              const dy = (nodes[i].y - nodes[j].y) * h;
+              const dist = Math.hypot(dx, dy);
+              if (dist < 150) {
+                ctx.strokeStyle = `rgba(88, 196, 221, ${(1 - dist / 150) * 0.16})`;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(nodes[i].x * w, nodes[i].y * h);
+                ctx.lineTo(nodes[j].x * w, nodes[j].y * h);
+                ctx.stroke();
+              }
+            }
+          }
+
+          // Glowing dots
+          for (const n of nodes) {
+            ctx.beginPath();
+            ctx.arc(n.x * w, n.y * h, n.r, 0, Math.PI * 2);
+            ctx.fillStyle = n.color;
+            ctx.globalAlpha = 0.7;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+          requestAnimationFrame(draw);
+        }
+        requestAnimationFrame(draw);
+      }
+
+      /* =========================================================================
+         CHAPTER 1.1: THE 3 CLASSES OF RL ALGORITHMS
+      ========================================================================= */
+      const rlClassData = {
+        model: {
+          title: '1. Model-Based RL',
+          badge: 'TOP OF SPECTRUM · MOST SUPERVISED',
+          color: '#5CD0B3',
+          loop: 'Feedback updates Transition T and Reward R models.',
+          how: 'Treat transitions as a supervised learning problem: learn the rules of the world (T, R), then run an MDP solver (like Policy/Value Iteration) to derive Q* and take argmax for π.',
+          pros: 'Extremely sample-efficient; strong supervised feedback on every single transition.',
+          cons: 'Modeling complex environments accurately is hard, and planning (MDP Solve) can be expensive.'
+        },
+        value: {
+          title: '2. Value-Function Model-Free RL',
+          badge: 'MIDDLE · WHERE MOST OF RL FOCUSES',
+          color: '#58C4DD',
+          loop: 'Feedback updates Value estimates V(s) or Q(s, a) directly.',
+          how: 'Skip learning the physics T and R! Update your estimate of long-term value directly from experience (TD(λ), Q-Learning, SARSA), then extract π via argmax.',
+          pros: 'Simpler pipeline than model-based; strong enough feedback signal to learn efficiently.',
+          cons: 'Less sample-efficient than an exact model, and bootstrapping requires careful exploration.'
+        },
+        policy: {
+          title: '3. Policy Search (Policy-Based)',
+          badge: 'BOTTOM · MOST DIRECT LEARNING',
+          color: '#B48EAD',
+          loop: 'Feedback nudges policy π directly without a model or value table.',
+          how: 'Directly parameterize and adjust π(a|s) based on whether trajectories scored well or poorly.',
+          pros: 'Simplest architecture; directly optimizes what we care about (the policy π) and handles continuous actions naturally.',
+          cons: 'Weakest, highest-variance feedback signal—hard to tell which exact action caused a final win or loss.'
+        }
+      };
+
+      function setActiveRLClass(cls) {
+        document.querySelectorAll('.rl-class-btn').forEach(b => {
+          b.classList.toggle('active-pill', b.getAttribute('data-class') === cls);
+        });
+        ['model', 'value', 'policy'].forEach(key => {
+          const row = document.getElementById('row-' + key);
+          if (row) {
+            row.style.opacity = key === cls ? '1' : '0.28';
+          }
+        });
+
+        const d = rlClassData[cls];
+        const panel = document.getElementById('rlClassInfo');
+        if (panel && d) {
+          panel.innerHTML = `
+            <div class="space-y-3">
+              <div class="text-[11px] font-mono-code tracking-wider uppercase" style="color:${d.color}">${d.badge}</div>
+              <h4 class="text-lg font-bold text-[#ECEFF4]">${d.title}</h4>
+              <p class="text-xs text-[#cbd5e1] leading-relaxed">${d.how}</p>
+              <div class="p-3 rounded-lg bg-[#090b10] border border-[#1f2638] text-xs space-y-2">
+                <div><span class="c-teal font-semibold">Feedback Loop:</span> <span class="text-[#94A3B8]">${d.loop}</span></div>
+                <div><span class="c-green font-semibold">Strength:</span> <span class="text-[#94A3B8]">${d.pros}</span></div>
+                <div><span class="c-red font-semibold">Tradeoff:</span> <span class="text-[#94A3B8]">${d.cons}</span></div>
+              </div>
+            </div>
+            <div class="text-[11px] font-mono-code text-[#64748B] pt-2 border-t border-[#1f2638]">
+              Tip: Click any row in the diagram to inspect its feedback loop.
+            </div>
+          `;
+        }
+      }
+
+      document.querySelectorAll('.rl-class-btn').forEach(b => {
+        b.addEventListener('click', () => setActiveRLClass(b.getAttribute('data-class')));
+      });
+      ['model', 'value', 'policy'].forEach(key => {
+        const row = document.getElementById('row-' + key);
+        if (row) row.addEventListener('click', () => setActiveRLClass(key));
+      });
+
+      /* =========================================================================
+         CHAPTER 1.2: MARKOV CHAIN & LEARNING RATE CONVERGENCE LAB
+      ========================================================================= */
+      const mcState = {
+        episodes: 0,
+        counts: { S1: 0, S2: 0, S3: 0, S4: 0, S5: 0 },
+        values: { S1: 0, S2: 0, S3: 0, S4: 0, S5: 0 },
+        autoTimer: null,
+        animating: false,
+        // Learning rate schedules tracking V(S3) (true = 1.90)
+        schedules: [
+          { id: 'invT',   name: '1 / T',    color: '#83C167', sumInf: '∞ ✓',     sumSqFin: 'π²/6 ✓', val: 0, history: [0], fn: T => 1 / T },
+          { id: 'const',  name: '0.15',     color: '#F7DC6F', sumInf: '∞ ✓',     sumSqFin: '∞ ✗',    val: 0, history: [0], fn: () => 0.15 },
+          { id: 'invSqT', name: '1 / √T',   color: '#58C4DD', sumInf: '∞ ✓',     sumSqFin: '∞ ✗',    val: 0, history: [0], fn: T => 1 / Math.sqrt(T) },
+          { id: 'invT2',  name: '1 / T²',   color: '#FC6255', sumInf: 'π²/6 ✗',  sumSqFin: '< ∞ ✓',  val: 0, history: [0], fn: T => 1 / (T * T) }
+        ]
+      };
+
+      const nodeCoords = {
+        S1: { x: 70, y: 74 },
+        S2: { x: 70, y: 214 },
+        S3: { x: 250, y: 144 },
+        S4: { x: 420, y: 74 },
+        S5: { x: 420, y: 214 },
+        SF: { x: 576, y: 144 }
+      };
+
+      function sampleMarkovEpisode() {
+        const startS1 = Math.random() < 0.5;
+        const goS4 = Math.random() < 0.9;
+        const path = [startS1 ? 'S1' : 'S2', 'S3', goS4 ? 'S4' : 'S5', 'SF'];
+        const r1 = startS1 ? 1 : 2;
+        const r2 = 0;
+        const r3 = goS4 ? 1 : 10;
+        const returns = {
+          [path[0]]: r1 + r2 + r3,
+          S3: r2 + r3,
+          [path[2]]: r3
+        };
+        return { path, rewards: [r1, r2, r3], returns };
+      }
+
+      function applyMarkovEpisode(ep) {
+        mcState.episodes += 1;
+        // Incremental mean update (alpha = 1/N(s)) for Markov chain SVG readouts
+        for (const s of Object.keys(ep.returns)) {
+          mcState.counts[s] += 1;
+          const alpha = 1 / mcState.counts[s];
+          mcState.values[s] += alpha * (ep.returns[s] - mcState.values[s]);
+        }
+
+        // Update all 4 learning rate schedules on S3's observed return (1 or 10; E = 1.9)
+        const T = mcState.episodes;
+        const rS3 = ep.returns.S3;
+        for (const sc of mcState.schedules) {
+          const alpha = sc.fn(T);
+          sc.val = sc.val + alpha * (rS3 - sc.val);
+          sc.history.push(sc.val);
+          if (sc.history.length > 350) sc.history.shift();
+        }
+      }
+
+      function updateMarkovUI(lastEp) {
+        document.getElementById('mcEpisodeCounter').textContent = `Episodes: ${mcState.episodes}`;
+        for (const s of ['S1', 'S2', 'S3', 'S4', 'S5']) {
+          const el = document.getElementById('est-' + s);
+          if (el) el.textContent = `V̂ = ${mcState.values[s].toFixed(2)}`;
+        }
+        if (lastEp) {
+          const start = lastEp.path[0];
+          const mid = lastEp.path[2];
+          document.getElementById('mcLastLog').innerHTML =
+            `Last: <span class="c-blue">${start}</span>→<span class="c-blue">S₃</span>→<span class="c-blue">${mid}</span>→<span class="c-green">S_F</span> · Return: <span class="c-gold">+${lastEp.returns[start]}</span>`;
+        }
+        renderLRTable();
+        drawLRPlot();
+      }
+
+      function highlightEdges(path, on) {
+        const edgeIds = ['edge-s1-s3', 'edge-s2-s3', 'edge-s3-s4', 'edge-s3-s5', 'edge-s4-sf', 'edge-s5-sf'];
+        edgeIds.forEach(id => {
+          const e = document.getElementById(id);
+          if (e) {
+            e.setAttribute('stroke', '#334155');
+            e.setAttribute('stroke-width', '2.5');
+          }
+        });
+        if (!on || !path) return;
+        const pairs = [
+          `${path[0].toLowerCase()}-${path[1].toLowerCase()}`,
+          `${path[1].toLowerCase()}-${path[2].toLowerCase()}`,
+          `${path[2].toLowerCase()}-${path[3].toLowerCase()}`
+        ];
+        pairs.forEach(p => {
+          const e = document.getElementById('edge-' + p);
+          if (e) {
+            e.setAttribute('stroke', '#F7DC6F');
+            e.setAttribute('stroke-width', '3.6');
+          }
+        });
+      }
+
+      function animateSingleEpisode() {
+        if (mcState.animating) return;
+        mcState.animating = true;
+        const ep = sampleMarkovEpisode();
+        const particle = document.getElementById('mcParticle');
+        highlightEdges(ep.path, true);
+
+        const pts = ep.path.map(s => nodeCoords[s]);
+        let seg = 0;
+        let t = 0;
+        particle.setAttribute('opacity', '1');
+
+        function stepAnim() {
+          t += 0.085;
+          if (t >= 1) {
+            t = 0;
+            seg += 1;
+          }
+          if (seg >= pts.length - 1) {
+            particle.setAttribute('cx', pts[pts.length - 1].x);
+            particle.setAttribute('cy', pts[pts.length - 1].y);
+            applyMarkovEpisode(ep);
+            updateMarkovUI(ep);
+            setTimeout(() => {
+              particle.setAttribute('opacity', '0');
+              mcState.animating = false;
+            }, 140);
+            return;
+          }
+          const a = pts[seg];
+          const b = pts[seg + 1];
+          const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          particle.setAttribute('cx', a.x + (b.x - a.x) * ease);
+          particle.setAttribute('cy', a.y + (b.y - a.y) * ease);
+          requestAnimationFrame(stepAnim);
+        }
+        requestAnimationFrame(stepAnim);
+      }
+
+      function renderLRTable() {
+        const tbody = document.getElementById('lrTableBody');
+        if (!tbody) return;
+        tbody.innerHTML = mcState.schedules.map(sc => `
+          <tr>
+            <td class="py-1.5 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${sc.color}"></span>
+              <span style="color:${sc.color}">${sc.name}</span>
+            </td>
+            <td class="py-1.5 text-center ${sc.sumInf.includes('✓') ? 'c-green' : 'c-red'}">${sc.sumInf}</td>
+            <td class="py-1.5 text-center ${sc.sumSqFin.includes('✓') ? 'c-green' : 'c-red'}">${sc.sumSqFin}</td>
+            <td class="py-1.5 text-right text-[#ECEFF4]">${sc.val.toFixed(2)}</td>
+          </tr>
+        `).join('');
+      }
+
+      function drawLRPlot() {
+        const canvas = document.getElementById('lrCanvas');
+        const info = setupHiDPICanvas(canvas);
+        if (!info) return;
+        const { ctx, w, h } = info;
+        ctx.clearRect(0, 0, w, h);
+
+        const pad = { l: 36, r: 12, t: 14, b: 22 };
+        const pw = w - pad.l - pad.r;
+        const ph = h - pad.t - pad.b;
+
+        const yMax = 5.5;
+        const yMin = 0;
+        const yToPx = y => pad.t + ph * (1 - (Math.min(yMax, Math.max(yMin, y)) - yMin) / (yMax - yMin));
+
+        // Subtle grid
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        ctx.lineWidth = 1;
+        for (let gv = 0; gv <= 5; gv += 1) {
+          const py = yToPx(gv);
+          ctx.beginPath();
+          ctx.moveTo(pad.l, py);
+          ctx.lineTo(w - pad.r, py);
+          ctx.stroke();
+          ctx.fillStyle = '#64748B';
+          ctx.font = '10px JetBrains Mono';
+          ctx.textAlign = 'right';
+          ctx.fillText(gv.toFixed(0), pad.l - 6, py + 3);
+        }
+
+        // True value line V(S3) = 1.9
+        const trueY = yToPx(1.9);
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = '#ECEFF4';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(pad.l, trueY);
+        ctx.lineTo(w - pad.r, trueY);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = '#ECEFF4';
+        ctx.font = '10px JetBrains Mono';
+        ctx.textAlign = 'right';
+        ctx.fillText('True V(S₃)=1.9', w - pad.r - 4, trueY - 5);
+
+        // Plot each schedule
+        const maxLen = Math.max(20, mcState.schedules[0].history.length);
+        for (const sc of mcState.schedules) {
+          ctx.strokeStyle = sc.color;
+          ctx.lineWidth = sc.id === 'invT' ? 2.4 : 1.7;
+          ctx.beginPath();
+          sc.history.forEach((v, i) => {
+            const px = pad.l + (i / (maxLen - 1)) * pw;
+            const py = yToPx(v);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          });
+          ctx.stroke();
+        }
+
+        // X axis label
+        ctx.fillStyle = '#64748B';
+        ctx.font = '10px JetBrains Mono';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Episodes T (current: ${mcState.episodes})`, pad.l + pw / 2, h - 6);
+      }
+
+      document.getElementById('mcRun1Btn').addEventListener('click', animateSingleEpisode);
+
+      document.getElementById('lrBurstBtn').addEventListener('click', () => {
+        let lastEp = null;
+        for (let i = 0; i < 150; i++) {
+          lastEp = sampleMarkovEpisode();
+          applyMarkovEpisode(lastEp);
+        }
+        highlightEdges(lastEp.path, true);
+        updateMarkovUI(lastEp);
+      });
+
+      document.getElementById('mcAutoBtn').addEventListener('click', function () {
+        if (mcState.autoTimer) {
+          clearInterval(mcState.autoTimer);
+          mcState.autoTimer = null;
+          this.textContent = '⚡ Auto-Sample';
+          this.classList.remove('active-pill');
+        } else {
+          this.textContent = '⏸ Pause Auto';
+          this.classList.add('active-pill');
+          mcState.autoTimer = setInterval(() => {
+            const ep = sampleMarkovEpisode();
+            applyMarkovEpisode(ep);
+            highlightEdges(ep.path, true);
+            updateMarkovUI(ep);
+          }, 95);
+        }
+      });
+
+      document.getElementById('mcResetBtn').addEventListener('click', () => {
+        if (mcState.autoTimer) {
+          clearInterval(mcState.autoTimer);
+          mcState.autoTimer = null;
+          const btn = document.getElementById('mcAutoBtn');
+          btn.textContent = '⚡ Auto-Sample';
+          btn.classList.remove('active-pill');
+        }
+        mcState.episodes = 0;
+        mcState.counts = { S1: 0, S2: 0, S3: 0, S4: 0, S5: 0 };
+        mcState.values = { S1: 0, S2: 0, S3: 0, S4: 0, S5: 0 };
+        mcState.schedules.forEach(sc => { sc.val = 0; sc.history = [0]; });
+        highlightEdges(null, false);
+        document.getElementById('mcLastLog').textContent = 'Click "Run 1 Episode" to sample';
+        updateMarkovUI(null);
+      });
+
+      /* =========================================================================
+         CHAPTER 2.1: ELIGIBILITY TRACE & TELESCOPING SUM VISUALIZER
+      ========================================================================= */
+      const tdState = {
+        step: 0, // 0, 1, 2, 3
+        lambda: 1.0,
+        gamma: 0.9,
+        alpha: 0.2,
+        rewards: [1, 2, 4],
+        initV: [1.5, 2.5, 1.0, 0.0],
+        V: [1.5, 2.5, 1.0, 0.0],
+        e: [0, 0, 0],
+        deltas: []
+      };
+
+      const tdNodeX = [115, 315, 515, 688];
+
+      function resetTDEpisode() {
+        tdState.step = 0;
+        tdState.V = [...tdState.initV];
+        tdState.e = [0, 0, 0];
+        tdState.deltas = [];
+        renderTDState(false);
+      }
+
+      function stepTDEpisode() {
+        if (tdState.step >= 3) {
+          resetTDEpisode();
+          return;
+        }
+        const t = tdState.step; // transition from S_t -> S_{t+1}
+        // 1. Decay existing traces then increment visited state e(S_t) += 1
+        // Wait: standard lecture rule (Page 10):
+        // After S_{t-1} -> S_t:
+        //   e(S_{t-1}) = e(S_{t-1}) + 1
+        //   For all s: V_T(s) += alpha * delta * e(s)
+        //   For all s: e(s) = lambda * gamma * e(s)
+        // Let's follow the EXACT lecture pseudocode order!
+        tdState.e[t] += 1;
+
+        const r = tdState.rewards[t];
+        // Note: In lecture Page 6-7, TD error uses V_{T-1} (offline episode weights) so cancellation is exact!
+        const delta = r + tdState.gamma * tdState.initV[t + 1] - tdState.initV[t];
+        tdState.deltas.push({ t, r, delta, tracesAtStep: [...tdState.e] });
+
+        for (let s = 0; s < 3; s++) {
+          tdState.V[s] += tdState.alpha * delta * tdState.e[s];
+        }
+
+        tdState.step += 1;
+        renderTDState(true);
+
+        // Decay traces for next step (displayed cleanly after showing credit pulse)
+        for (let s = 0; s < 3; s++) {
+          tdState.e[s] = tdState.e[s] * tdState.lambda * tdState.gamma;
+        }
+      }
+
+      function renderTDState(showPulse) {
+        const step = tdState.step;
+        document.getElementById('tdAgentDot').setAttribute('cx', tdNodeX[step]);
+        document.getElementById('tdStepIndicator').textContent =
+          step === 0 ? 'STEP t = 0 / 3 (Ready at S₁)' :
+          step < 3 ? `STEP t = ${step} / 3 (Moved S${step} → S${step + 1})` :
+          'STEP t = 3 / 3 (Reached S_F · Episode Complete)';
+
+        document.getElementById('tdStepBtn').textContent = step >= 3 ? '↺ Restart Chain' : `Step Forward (${step + 1}/3) →`;
+
+        // Update edges
+        for (let i = 0; i < 3; i++) {
+          const edge = document.getElementById('tdEdge-' + i);
+          if (edge) {
+            edge.setAttribute('stroke', i < step ? '#5CD0B3' : '#334155');
+            edge.setAttribute('stroke-width', i === step - 1 ? '4' : '2.8');
+          }
+        }
+
+        // Update value labels & eligibility bars (show traces used in most recent step if showPulse)
+        const dispE = (showPulse && tdState.deltas.length > 0)
+          ? tdState.deltas[tdState.deltas.length - 1].tracesAtStep
+          : tdState.e;
+
+        for (let s = 0; s < 3; s++) {
+          const val = Math.min(1, dispE[s]);
+          const barH = val * 80;
+          const bar = document.getElementById('eBar-' + s);
+          const lbl = document.getElementById('eVal-' + s);
+          const vLbl = document.getElementById('tdV-' + s);
+          if (bar) {
+            bar.setAttribute('y', 84 - barH);
+            bar.setAttribute('height', barH);
+          }
+          if (lbl) lbl.textContent = `e=${dispE[s].toFixed(2)}`;
+          if (vLbl) vLbl.textContent = `V(S${s + 1})=${tdState.V[s].toFixed(2)}`;
+        }
+
+        // Draw backward TD error arcs to all eligible states
+        const arcsG = document.getElementById('tdErrorArcs');
+        arcsG.innerHTML = '';
+        if (showPulse && tdState.deltas.length > 0) {
+          const last = tdState.deltas[tdState.deltas.length - 1];
+          const fromX = (tdNodeX[last.t] + tdNodeX[last.t + 1]) / 2;
+          for (let s = 0; s <= last.t; s++) {
+            const w = last.tracesAtStep[s];
+            if (w > 0.005) {
+              const toX = tdNodeX[s];
+              const midX = (fromX + toX) / 2;
+              const arcY = 215 + (last.t - s) * 14;
+              const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+              p.setAttribute('d', `M ${fromX} 182 Q ${midX} ${arcY} ${toX} 198`);
+              p.setAttribute('fill', 'none');
+              p.setAttribute('stroke', '#FC6255');
+              p.setAttribute('stroke-width', (1.2 + 2.4 * w).toFixed(1));
+              p.setAttribute('opacity', (0.35 + 0.65 * w).toFixed(2));
+              p.setAttribute('class', 'svg-flow');
+              p.setAttribute('marker-end', 'url(#td-err-arr)');
+              arcsG.appendChild(p);
+            }
+          }
+        }
+
+        renderTDAlgebra();
+      }
+
+      function renderTDAlgebra() {
+        const box = document.getElementById('tdAlgebraBox');
+        const badge = document.getElementById('tdRegimeBadge');
+        const lam = tdState.lambda;
+        const gam = tdState.gamma;
+        const step = tdState.step;
+
+        if (lam >= 0.99) {
+          badge.textContent = 'λ = 1.00 · Pure TD(1) == Monte Carlo';
+          badge.className = 'text-[11px] font-mono-code px-2 py-0.5 rounded bg-[#83C167]/20 text-[#83C167] border border-[#83C167]/40';
+        } else if (lam <= 0.01) {
+          badge.textContent = 'λ = 0.00 · Pure TD(0) Bootstrapping';
+          badge.className = 'text-[11px] font-mono-code px-2 py-0.5 rounded bg-[#58C4DD]/20 text-[#58C4DD] border border-[#58C4DD]/40';
+        } else {
+          badge.textContent = `λ = ${lam.toFixed(2)} · Blended TD(λ)`;
+          badge.className = 'text-[11px] font-mono-code px-2 py-0.5 rounded bg-[#B48EAD]/20 text-[#B48EAD] border border-[#B48EAD]/40';
+        }
+
+        if (step === 0) {
+          box.innerHTML = `<span class="text-[#64748B]">Press <strong>"Step Forward"</strong> to watch each step's TD error accumulate into ΔV(S₁). Try stepping through with λ = 1.00 first, then λ = 0.00!</span>`;
+          return;
+        }
+
+        const isTD1 = lam >= 0.99;
+        const isTD0 = lam <= 0.01;
+        const cancelS2 = isTD1 && step >= 2;
+        const cancelS3 = isTD1 && step >= 3;
+
+        let html = `<div class="space-y-1.5">`;
+        // Step 1 term
+        html += `<div><span class="text-[#64748B]">t=1:</span> <span class="c-blue">ΔV(S₁)</span> += α · ( <span class="c-gold">r₁</span> + <span class="cancel-strike c-teal ${cancelS2 ? 'cancelled' : ''}">γ·V(S₂)</span> − <span class="c-blue">V(S₁)</span> )</div>`;
+
+        if (step >= 2) {
+          if (isTD0) {
+            html += `<div class="opacity-45"><span class="text-[#64748B]">t=2:</span> + α · <span class="c-red">0</span> · ( r₂ + γ·V(S₃) − V(S₂) )  <span class="c-blue">← e(S₁)=0, S₁ untouched!</span></div>`;
+          } else {
+            const mult = isTD1 ? 'γ' : `(${lam.toFixed(2)}·γ)`;
+            html += `<div><span class="text-[#64748B]">t=2:</span> + α · <span class="c-purple">${mult}</span> · ( <span class="c-gold">r₂</span> + <span class="cancel-strike c-purple ${cancelS3 ? 'cancelled' : ''}">γ·V(S₃)</span> − <span class="cancel-strike c-teal ${cancelS2 ? 'cancelled' : ''}">V(S₂)</span> )</div>`;
+          }
+        }
+
+        if (step >= 3) {
+          if (isTD0) {
+            html += `<div class="opacity-45"><span class="text-[#64748B]">t=3:</span> + α · <span class="c-red">0</span> · ( r₃ + γ·V(S_F) − V(S₃) )  <span class="c-blue">← e(S₁)=0, S₁ untouched!</span></div>`;
+          } else {
+            const mult2 = isTD1 ? 'γ²' : `(${lam.toFixed(2)}·γ)²`;
+            html += `<div><span class="text-[#64748B]">t=3:</span> + α · <span class="c-purple">${mult2}</span> · ( <span class="c-gold">r₃</span> + <span class="c-green">γ·V(S_F)</span> − <span class="cancel-strike c-purple ${cancelS3 ? 'cancelled' : ''}">V(S₃)</span> )</div>`;
+          }
+        }
+
+        // Collapsed summary line at step 3
+        if (step === 3) {
+          html += `<div class="pt-2 mt-2 border-t border-[#1f2638]">`;
+          if (isTD1) {
+            const fullReturn = 1 + gam * 2 + gam * gam * 4;
+            html += `<span class="c-green font-semibold">✓ TELESCOPED RESULT (λ=1):</span> ΔV(S₁) = α · [ (<span class="c-gold">r₁ + γr₂ + γ²r₃</span>) − <span class="c-blue">V(S₁)</span> ] = α · (<span class="c-gold">${fullReturn.toFixed(2)}</span> − <span class="c-blue">1.50</span>) <span class="c-green">≡ Exact Monte Carlo!</span>`;
+          } else if (isTD0) {
+            const td0Target = 1 + gam * 2.5;
+            html += `<span class="c-blue font-semibold">✓ BOOTSTRAPPED RESULT (λ=0):</span> ΔV(S₁) = α · [ (<span class="c-gold">r₁</span> + <span class="c-teal">γV(S₂)</span>) − <span class="c-blue">V(S₁)</span> ] = α · (<span class="c-teal">${td0Target.toFixed(2)}</span> − <span class="c-blue">1.50</span>) <span class="c-blue">≡ Pure TD(0)!</span>`;
+          } else {
+            html += `<span class="c-purple font-semibold">✓ PARTIAL CANCELLATION (λ=${lam.toFixed(2)}):</span> Intermediate guesses partially cancel, smoothly interpolating between 1-step TD(0) and full Monte Carlo!`;
+          }
+          html += `</div>`;
+        }
+
+        html += `</div>`;
+        box.innerHTML = html;
+      }
+
+      document.getElementById('tdStepBtn').addEventListener('click', stepTDEpisode);
+      document.getElementById('tdResetBtn').addEventListener('click', resetTDEpisode);
+      document.getElementById('tdLambdaSlider').addEventListener('input', function () {
+        tdState.lambda = parseFloat(this.value);
+        document.getElementById('tdLambdaVal').textContent = tdState.lambda.toFixed(2);
+        resetTDEpisode();
+      });
+      document.getElementById('tdGammaSlider').addEventListener('input', function () {
+        tdState.gamma = parseFloat(this.value);
+        document.getElementById('tdGammaVal').textContent = tdState.gamma.toFixed(2);
+        resetTDEpisode();
+      });
+      document.querySelectorAll('.td-lambda-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = parseFloat(btn.getAttribute('data-val'));
+          tdState.lambda = val;
+          document.getElementById('tdLambdaSlider').value = val;
+          document.getElementById('tdLambdaVal').textContent = val.toFixed(2);
+          resetTDEpisode();
+        });
+      });
+
+      /* =========================================================================
+         CHAPTER 2.2: WHY TD(1) IS "WRONG" ON FINITE DATA (PAGE 8 QUIZ)
+      ========================================================================= */
+      const fdEpisodes = [
+        { id: 1, seq: ['S1', 'S3', 'S4', 'SF'], rews: [1, 0, 1], ret: 2 },
+        { id: 2, seq: ['S1', 'S3', 'S5', 'SF'], rews: [1, 0, 10], ret: 11 },
+        { id: 3, seq: ['S1', 'S3', 'S4', 'SF'], rews: [1, 0, 1], ret: 2 },
+        { id: 4, seq: ['S1', 'S3', 'S4', 'SF'], rews: [1, 0, 1], ret: 2 },
+        { id: 5, seq: ['S2', 'S3', 'S5', 'SF'], rews: [2, 0, 10], ret: 12 }
+      ];
+
+      let fdMode = 'TD1';
+      let fdHistoryS2 = [0];
+      let fdHistoryS3 = [0];
+      let fdSweepTimer = null;
+
+      function renderFiniteDataUI() {
+        const listEl = document.getElementById('fdEpisodesList');
+        const expEl = document.getElementById('fdMathExplanation');
+        document.getElementById('fdModeTD1').classList.toggle('active-pill', fdMode === 'TD1');
+        document.getElementById('fdModeTD0').classList.toggle('active-pill', fdMode === 'TD0');
+
+        listEl.innerHTML = fdEpisodes.map(ep => {
+          const isS2 = ep.seq[0] === 'S2';
+          const active = fdMode === 'TD0' || isS2;
+          const border = fdMode === 'TD1'
+            ? (isS2 ? 'border-[#FC6255]/70 bg-[#FC6255]/10' : 'border-[#1f2638] opacity-35')
+            : 'border-[#58C4DD]/45 bg-[#58C4DD]/8';
+          return `
+            <div class="flex items-center justify-between px-3 py-2 rounded-lg border ${border} transition-all">
+              <span>
+                <span class="text-[#64748B]">#${ep.id}</span>
+                <span class="${isS2 ? 'c-gold font-bold' : 'c-blue'}">${ep.seq[0]}</span>
+                <span class="text-[#64748B]">(+${ep.rews[0]})→</span>
+                <span class="c-teal font-semibold">S₃</span>
+                <span class="text-[#64748B]">(+0)→</span>
+                <span class="${ep.seq[2] === 'S5' ? 'c-red' : 'c-green'}">${ep.seq[2]}</span>
+                <span class="text-[#64748B]">(+${ep.rews[2]})→S_F</span>
+              </span>
+              <span class="${active ? 'c-gold font-semibold' : 'text-[#64748B]'}">G = +${ep.ret}</span>
+            </div>
+          `;
+        }).join('');
+
+        if (fdMode === 'TD1') {
+          expEl.innerHTML = `
+            <div class="c-red font-semibold mb-1">TD(1) Outcome-Based Estimate:</div>
+            <p>Only Episode #5 starts at S₂, so TD(1) averages that single lucky outcome: <span class="font-mono-code c-red">V(S₂) = 2 + 0 + 10 = 12.0</span>. Episodes #1–#4 are completely ignored when estimating S₂!</p>
+          `;
+        } else {
+          expEl.innerHTML = `
+            <div class="c-blue font-semibold mb-1">TD(0) / Maximum Likelihood Estimate:</div>
+            <p>All 5 episodes pass through <span class="c-teal">S₃</span>: 3 go to S₄ (+1) and 2 go to S₅ (+10).<br/>
+            <span class="font-mono-code c-teal">P̂(S₄|S₃) = 3/5 = 0.6</span>, <span class="font-mono-code c-teal">P̂(S₅|S₃) = 2/5 = 0.4</span><br/>
+            ⇒ <span class="font-mono-code c-blue">V̂(S₃) = 0.6(1) + 0.4(10) = 4.6</span> ⇒ <span class="font-mono-code c-blue font-bold">V̂(S₂) = 2 + 4.6 = 6.6</span>!</p>
+          `;
+        }
+      }
+
+      function drawFDChart() {
+        const canvas = document.getElementById('fdCanvas');
+        const info = setupHiDPICanvas(canvas);
+        if (!info) return;
+        const { ctx, w, h } = info;
+        ctx.clearRect(0, 0, w, h);
+
+        const pad = { l: 36, r: 16, t: 14, b: 22 };
+        const pw = w - pad.l - pad.r;
+        const ph = h - pad.t - pad.b;
+        const yMax = 13;
+        const yToPx = y => pad.t + ph * (1 - y / yMax);
+
+        // Reference dashed lines: 12.0 (TD1), 6.6 (ML S2), 4.6 (ML S3), 3.9 (True S2)
+        const refs = [
+          { y: 12.0, label: 'TD(1)=12.0', color: 'rgba(252,98,85,0.55)' },
+          { y: 6.6,  label: 'ML V(S₂)=6.6', color: 'rgba(88,196,221,0.65)' },
+          { y: 4.6,  label: 'ML V(S₃)=4.6', color: 'rgba(92,208,179,0.55)' },
+          { y: 3.9,  label: 'True=3.9', color: 'rgba(131,193,103,0.45)' }
+        ];
+        ctx.font = '10px JetBrains Mono';
+        for (const rf of refs) {
+          const py = yToPx(rf.y);
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = rf.color;
+          ctx.beginPath();
+          ctx.moveTo(pad.l, py);
+          ctx.lineTo(w - pad.r, py);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = rf.color;
+          ctx.textAlign = 'right';
+          ctx.fillText(rf.label, w - pad.r - 2, py - 3);
+        }
+
+        // Y axis ticks
+        ctx.fillStyle = '#64748B';
+        ctx.textAlign = 'right';
+        [0, 4, 8, 12].forEach(yv => {
+          ctx.fillText(yv, pad.l - 6, yToPx(yv) + 3);
+        });
+
+        const totalSteps = 60;
+        function drawSeries(arr, color) {
+          if (arr.length < 2) return;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          arr.forEach((v, i) => {
+            const px = pad.l + (i / totalSteps) * pw;
+            const py = yToPx(v);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          });
+          ctx.stroke();
+        }
+        drawSeries(fdHistoryS3, '#5CD0B3');
+        drawSeries(fdHistoryS2, '#58C4DD');
+
+        ctx.fillStyle = '#64748B';
+        ctx.textAlign = 'center';
+        ctx.fillText('Batch TD(0) Sweeps Over the 5 Episodes', pad.l + pw / 2, h - 5);
+      }
+
+      function runBatchTD0Animation() {
+        if (fdSweepTimer) clearInterval(fdSweepTimer);
+        fdMode = 'TD0';
+        renderFiniteDataUI();
+
+        const V = { S1: 0, S2: 0, S3: 0, S4: 0, S5: 0, SF: 0 };
+        const alpha = 0.14;
+        fdHistoryS2 = [0];
+        fdHistoryS3 = [0];
+        let sweep = 0;
+
+        fdSweepTimer = setInterval(() => {
+          sweep += 1;
+          // True Batch TD(0): accumulate TD errors across all 5 episodes, then update simultaneously
+          const dV = { S1: 0, S2: 0, S3: 0, S4: 0, S5: 0 };
+          const cnt = { S1: 0, S2: 0, S3: 0, S4: 0, S5: 0 };
+          for (const ep of fdEpisodes) {
+            for (let i = 0; i < 3; i++) {
+              const s = ep.seq[i];
+              const sNext = ep.seq[i + 1];
+              const r = ep.rews[i];
+              dV[s] += (r + 1.0 * V[sNext] - V[s]);
+              cnt[s] += 1;
+            }
+          }
+          for (const s of Object.keys(dV)) {
+            if (cnt[s] > 0) {
+              V[s] += alpha * (dV[s] / cnt[s]);
+            }
+          }
+          fdHistoryS2.push(V.S2);
+          fdHistoryS3.push(V.S3);
+          document.getElementById('fdLiveVS2').textContent = V.S2.toFixed(2);
+          document.getElementById('fdSweepStatus').textContent = `Sweep: ${sweep} / 60 (V(S₃)=${V.S3.toFixed(2)})`;
+          drawFDChart();
+
+          if (sweep >= 60) {
+            clearInterval(fdSweepTimer);
+            fdSweepTimer = null;
+            document.getElementById('fdLiveVS2').textContent = '6.60';
+            document.getElementById('fdSweepStatus').textContent = 'Converged! V(S₃)=4.60, V(S₂)=6.60';
+          }
+        }, 45);
+      }
+
+      document.getElementById('fdModeTD1').addEventListener('click', () => { fdMode = 'TD1'; renderFiniteDataUI(); });
+      document.getElementById('fdModeTD0').addEventListener('click', () => { fdMode = 'TD0'; renderFiniteDataUI(); });
+      document.getElementById('fdSweepBtn').addEventListener('click', runBatchTD0Animation);
+
+      /* =========================================================================
+         CHAPTER 2.3: K-STEP ESTIMATORS & EMPIRICAL U-CURVE
+      ========================================================================= */
+      let kstepLambda = 0.50;
+
+      function drawKStepVisuals() {
+        const lam = kstepLambda;
+        document.getElementById('kstepLambdaLabel').textContent = `λ = ${lam.toFixed(2)}`;
+
+        // 1. Geometric Weights Bar Chart
+        const c1 = document.getElementById('kstepWeightsCanvas');
+        const i1 = setupHiDPICanvas(c1);
+        if (i1) {
+          const { ctx, w, h } = i1;
+          ctx.clearRect(0, 0, w, h);
+
+          const labels = ['E₁', 'E₂', 'E₃', 'E₄', 'E₅', 'E₆', 'E₇', 'E₈', 'E_∞'];
+          const weights = [];
+          if (lam >= 0.999) {
+            for (let k = 1; k <= 8; k++) weights.push(0);
+            weights.push(1.0);
+          } else {
+            let sum8 = 0;
+            for (let k = 1; k <= 8; k++) {
+              const wk = Math.pow(lam, k - 1) * (1 - lam);
+              weights.push(wk);
+              sum8 += wk;
+            }
+            weights.push(Math.max(0, 1 - sum8));
+          }
+
+          const pad = { l: 34, r: 12, t: 20, b: 28 };
+          const pw = w - pad.l - pad.r;
+          const ph = h - pad.t - pad.b;
+          const gap = 8;
+          const barW = (pw - gap * (labels.length - 1)) / labels.length;
+
+          // Y grid
+          ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+          ctx.fillStyle = '#64748B';
+          ctx.font = '10px JetBrains Mono';
+          ctx.textAlign = 'right';
+          [0, 0.25, 0.5, 0.75, 1.0].forEach(gv => {
+            const py = pad.t + ph * (1 - gv);
+            ctx.beginPath();
+            ctx.moveTo(pad.l, py);
+            ctx.lineTo(w - pad.r, py);
+            ctx.stroke();
+            ctx.fillText(gv.toFixed(2), pad.l - 5, py + 3);
+          });
+
+          weights.forEach((wk, idx) => {
+            const x = pad.l + idx * (barW + gap);
+            const bh = wk * ph;
+            const y = pad.t + ph - bh;
+            const col = idx === 0 ? '#58C4DD' : idx === labels.length - 1 ? '#FC6255' : '#B48EAD';
+
+            ctx.fillStyle = col;
+            ctx.globalAlpha = 0.85;
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(x, y, barW, Math.max(1, bh), [4, 4, 0, 0]) : ctx.rect(x, y, barW, Math.max(1, bh));
+            ctx.fill();
+            ctx.globalAlpha = 1;
+
+            if (wk > 0.035) {
+              ctx.fillStyle = '#ECEFF4';
+              ctx.font = '9.5px JetBrains Mono';
+              ctx.textAlign = 'center';
+              ctx.fillText((wk * 100).toFixed(0) + '%', x + barW / 2, y - 5);
+            }
+
+            ctx.fillStyle = idx === 0 ? '#58C4DD' : idx === labels.length - 1 ? '#FC6255' : '#94A3B8';
+            ctx.font = '10.5px JetBrains Mono';
+            ctx.textAlign = 'center';
+            ctx.fillText(labels[idx], x + barW / 2, h - 10);
+          });
+
+          const total = weights.reduce((a, b) => a + b, 0);
+          document.getElementById('kstepSumLabel').textContent = `Σ w_k = ${total.toFixed(3)}`;
+        }
+
+        // 2. Empirical Error vs λ U-Curve (Page 12 Lecture Shape)
+        const c2 = document.getElementById('kstepErrorCanvas');
+        const i2 = setupHiDPICanvas(c2);
+        if (i2) {
+          const { ctx, w, h } = i2;
+          ctx.clearRect(0, 0, w, h);
+
+          const pad = { l: 38, r: 18, t: 18, b: 28 };
+          const pw = w - pad.l - pad.r;
+          const ph = h - pad.t - pad.b;
+
+          // Classic Sutton (1988) / Page 12 U-shaped error curve: min around λ=0.45, higher at 0, highest at 1
+          const errFn = l => 0.24 + 0.28 * Math.pow(l - 0.44, 2) + 0.42 * Math.pow(Math.max(0, l - 0.55), 2.3) + 0.08 * Math.pow(Math.max(0, 0.35 - l), 1.8);
+          const xToPx = l => pad.l + l * pw;
+          const yToPx = e => pad.t + ph * (1 - (e - 0.15) / 0.65);
+
+          // Shaded sweet spot band [0.3, 0.7]
+          ctx.fillStyle = 'rgba(131, 193, 103, 0.11)';
+          ctx.fillRect(xToPx(0.3), pad.t, xToPx(0.7) - xToPx(0.3), ph);
+
+          // Axes
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(pad.l, pad.t);
+          ctx.lineTo(pad.l, pad.t + ph);
+          ctx.lineTo(w - pad.r, pad.t + ph);
+          ctx.stroke();
+
+          // Curve
+          ctx.strokeStyle = '#F7DC6F';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          for (let s = 0; s <= 100; s++) {
+            const l = s / 100;
+            const px = xToPx(l);
+            const py = yToPx(errFn(l));
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+
+          // Active λ tracker
+          const curX = xToPx(lam);
+          const curY = yToPx(errFn(lam));
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = '#B48EAD';
+          ctx.beginPath();
+          ctx.moveTo(curX, pad.t + ph);
+          ctx.lineTo(curX, curY);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.beginPath();
+          ctx.arc(curX, curY, 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#B48EAD';
+          ctx.fill();
+          ctx.strokeStyle = '#ECEFF4';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Labels
+          ctx.fillStyle = '#83C167';
+          ctx.font = '10px JetBrains Mono';
+          ctx.textAlign = 'center';
+          ctx.fillText('Sweet Spot', xToPx(0.5), pad.t + 12);
+
+          ctx.fillStyle = '#58C4DD';
+          ctx.textAlign = 'left';
+          ctx.fillText('λ=0 TD(0)', pad.l, h - 8);
+          ctx.fillStyle = '#FC6255';
+          ctx.textAlign = 'right';
+          ctx.fillText('λ=1 TD(1)', w - pad.r, h - 8);
+          ctx.fillStyle = '#94A3B8';
+          ctx.save();
+          ctx.translate(12, pad.t + ph / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.textAlign = 'center';
+          ctx.fillText('RMS Error', 0, 0);
+          ctx.restore();
+
+          const zone = document.getElementById('kstepZoneLabel');
+          if (lam < 0.25) {
+            zone.textContent = 'High Bias Regime (Near TD(0))';
+            zone.className = 'c-blue';
+          } else if (lam > 0.72) {
+            zone.textContent = 'High Variance Regime (Near TD(1))';
+            zone.className = 'c-red';
+          } else {
+            zone.textContent = '✓ Optimal Sweet Spot (0.3–0.7)';
+            zone.className = 'c-green';
+          }
+        }
+      }
+
+      document.getElementById('kstepSlider').addEventListener('input', function () {
+        kstepLambda = parseFloat(this.value);
+        drawKStepVisuals();
+      });
+
+      /* =========================================================================
+         CHAPTER 3.1: DISCOUNTED RETURN G_t VISUALIZER
+      ========================================================================= */
+      let retRewards = [0, 0, 0, 0, 0, 1];
+      let retGamma = 0.99;
+
+      function drawReturnVisualizer() {
+        document.getElementById('retGammaLabel').textContent = retGamma.toFixed(2);
+        const canvas = document.getElementById('returnCanvas');
+        const info = setupHiDPICanvas(canvas);
+        if (!info) return;
+        const { ctx, w, h } = info;
+        ctx.clearRect(0, 0, w, h);
+
+        const pad = { l: 34, r: 16, t: 22, b: 30 };
+        const pw = w - pad.l - pad.r;
+        const ph = h - pad.t - pad.b;
+
+        const maxR = Math.max(1.2, ...retRewards);
+        const n = retRewards.length;
+        const slotW = pw / n;
+        const barW = Math.min(46, slotW * 0.56);
+
+        let totalG = 0;
+        const terms = [];
+
+        for (let k = 0; k < n; k++) {
+          const r = retRewards[k];
+          const disc = Math.pow(retGamma, k);
+          const contrib = disc * r;
+          totalG += contrib;
+          terms.push(`${disc.toFixed(2)}×${r}`);
+
+          const cx = pad.l + slotW * (k + 0.5);
+          const rawH = (r / maxR) * ph;
+          const discH = (contrib / maxR) * ph;
+
+          // Ghost raw reward outline
+          if (r > 0) {
+            ctx.strokeStyle = 'rgba(247, 220, 111, 0.35)';
+            ctx.setLineDash([3, 3]);
+            ctx.strokeRect(cx - barW / 2, pad.t + ph - rawH, barW, rawH);
+            ctx.setLineDash([]);
+          }
+
+          // Discounted filled bar
+          ctx.fillStyle = r > 0 ? '#F7DC6F' : '#1f2638';
+          ctx.fillRect(cx - barW / 2, pad.t + ph - Math.max(2, discH), barW, Math.max(2, discH));
+
+          // Value text
+          ctx.fillStyle = r > 0 ? '#F7DC6F' : '#64748B';
+          ctx.font = '10.5px JetBrains Mono';
+          ctx.textAlign = 'center';
+          ctx.fillText(r > 0 ? `+${contrib.toFixed(2)}` : '0', cx, pad.t + ph - Math.max(rawH, discH) - 6);
+
+          // Step & discount factor label
+          ctx.fillStyle = '#94A3B8';
+          ctx.font = '10px JetBrains Mono';
+          ctx.fillText(`R${k + 1} (γ^${k})`, cx, h - 10);
+        }
+
+        document.getElementById('retTotalVal').textContent = totalG.toFixed(4);
+        document.getElementById('retBreakdown').innerHTML =
+          `<span class="c-gold">G₀</span> = ${terms.join(' + ')}`;
+      }
+
+      document.getElementById('retGammaSlider').addEventListener('input', function () {
+        retGamma = parseFloat(this.value);
+        drawReturnVisualizer();
+      });
+      document.getElementById('retPresetSparse').addEventListener('click', function () {
+        retRewards = [0, 0, 0, 0, 0, 1];
+        this.classList.add('active-pill');
+        document.getElementById('retPresetRich').classList.remove('active-pill');
+        drawReturnVisualizer();
+      });
+      document.getElementById('retPresetRich').addEventListener('click', function () {
+        retRewards = [1, 0, 2, 0, 1, 4];
+        this.classList.add('active-pill');
+        document.getElementById('retPresetSparse').classList.remove('active-pill');
+        drawReturnVisualizer();
+      });
+
+      /* =========================================================================
+         CHAPTER 3.2: SLIPPERY WALK FIVE (SWF) V, Q, A SANDBOX
+      ========================================================================= */
+      // Exact converged V_pi for "Always LEFT" policy (gamma = 1)
+      const swfExactV = [0, 1/364, 4/364, 13/364, 40/364, 121/364, 0];
+
+      function computeSwfQ(s, action) {
+        if (s === 0 || s === 6) return 0;
+        // action: 'L' or 'R'
+        const pL = action === 'L' ? 0.5 : 1/6;
+        const pS = 1/3;
+        const pR = action === 'R' ? 0.5 : 1/6;
+        const nextR = s + 1;
+        const rewR = nextR === 6 ? 1 : 0;
+        return pL * (0 + swfExactV[s - 1]) + pS * (0 + swfExactV[s]) + pR * (rewR + swfExactV[nextR]);
+      }
+
+      const swfUI = {
+        view: 'V', // 'V' | 'Q' | 'A'
+        selectedState: 5,
+        selectedAction: 'L'
+      };
+
+      function renderSwfSandbox() {
+        const svg = document.getElementById('swfSandboxSvg');
+        if (!svg) return;
+
+        const cellW = 104;
+        const cellH = 82;
+        const startX = 56;
+        const cellY = 128;
+
+        const s = swfUI.selectedState;
+        const act = swfUI.selectedAction;
+        const pLeft = act === 'L' ? 0.5 : 1/6;
+        const pStay = 1/3;
+        const pRight = act === 'R' ? 0.5 : 1/6;
+
+        let out = `
+          <defs>
+            <marker id="swf-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#5CD0B3" />
+            </marker>
+          </defs>
+        `;
+
+        // Draw curved transition probability arcs for selected state
+        const cx = startX + s * cellW + cellW / 2;
+        const leftCx = startX + (s - 1) * cellW + cellW / 2;
+        const rightCx = startX + (s + 1) * cellW + cellW / 2;
+
+        // Left transition arc
+        out += `<path d="M ${cx - 12} ${cellY - 4} Q ${(cx + leftCx) / 2} 38 ${leftCx + 10} ${cellY - 6}" fill="none" stroke="#5CD0B3" stroke-width="${act === 'L' ? 3 : 1.8}" marker-end="url(#swf-arr)" class="svg-flow" />`;
+        out += `<text x="${(cx + leftCx) / 2}" y="68" text-anchor="middle" fill="#5CD0B3" font-size="12" font-family="JetBrains Mono" font-weight="600">${(pLeft * 100).toFixed(1)}%</text>`;
+
+        // Stay transition self-loop
+        out += `<path d="M ${cx - 10} ${cellY - 6} C ${cx - 34} 28, ${cx + 34} 28, ${cx + 10} ${cellY - 8}" fill="none" stroke="#B48EAD" stroke-width="2" marker-end="url(#swf-arr)" />`;
+        out += `<text x="${cx}" y="30" text-anchor="middle" fill="#B48EAD" font-size="11.5" font-family="JetBrains Mono" font-weight="600">33.3% (stay)</text>`;
+
+        // Right transition arc
+        out += `<path d="M ${cx + 12} ${cellY - 4} Q ${(cx + rightCx) / 2} 38 ${rightCx - 10} ${cellY - 6}" fill="none" stroke="${s === 5 ? '#F7DC6F' : '#5CD0B3'}" stroke-width="${act === 'R' ? 3 : 1.8}" marker-end="url(#swf-arr)" class="svg-flow" />`;
+        out += `<text x="${(cx + rightCx) / 2}" y="68" text-anchor="middle" fill="${s === 5 ? '#F7DC6F' : '#5CD0B3'}" font-size="12" font-family="JetBrains Mono" font-weight="600">${(pRight * 100).toFixed(1)}%${s === 5 ? ' (+1!)' : ''}</text>`;
+
+        // Draw 7 cells
+        for (let i = 0; i <= 6; i++) {
+          const x = startX + i * cellW;
+          const isHole = i === 0;
+          const isGoal = i === 6;
+          const isSel = i === s;
+          const fill = isHole ? 'rgba(252,98,85,0.14)' : isGoal ? 'rgba(131,193,103,0.16)' : isSel ? 'rgba(88,196,221,0.16)' : '#111520';
+          const stroke = isHole ? '#FC6255' : isGoal ? '#83C167' : isSel ? '#58C4DD' : '#2b354f';
+          const cursor = (isHole || isGoal) ? 'default' : 'pointer';
+
+          out += `<g class="swf-cell" data-s="${i}" style="cursor:${cursor}">`;
+          out += `<rect x="${x + 3}" y="${cellY}" width="${cellW - 6}" height="${cellH}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${isSel ? 2.6 : 1.5}" />`;
+
+          // Cell index corner
+          out += `<text x="${x + 12}" y="${cellY + 16}" fill="#64748B" font-size="10" font-family="JetBrains Mono">${i}</text>`;
+          if (i === 3) {
+            out += `<text x="${x + cellW / 2}" y="${cellY + 15}" text-anchor="middle" fill="#F7DC6F" font-size="9.5" font-family="JetBrains Mono" font-weight="600">START</text>`;
+          }
+
+          if (isHole) {
+            out += `<text x="${x + cellW / 2}" y="${cellY + 48}" text-anchor="middle" fill="#FC6255" font-size="22" font-weight="700">H</text>`;
+            out += `<text x="${x + cellW / 2}" y="${cellY + 68}" text-anchor="middle" fill="#FC6255" font-size="10" font-family="JetBrains Mono">Hole (0)</text>`;
+          } else if (isGoal) {
+            out += `<text x="${x + cellW / 2}" y="${cellY + 48}" text-anchor="middle" fill="#83C167" font-size="22" font-weight="700">G</text>`;
+            out += `<text x="${x + cellW / 2}" y="${cellY + 68}" text-anchor="middle" fill="#F7DC6F" font-size="10" font-family="JetBrains Mono">Goal (+1)</text>`;
+          } else {
+            const v = swfExactV[i];
+            const qL = computeSwfQ(i, 'L');
+            const qR = computeSwfQ(i, 'R');
+            const aL = qL - v;
+            const aR = qR - v;
+
+            if (swfUI.view === 'V') {
+              out += `<text x="${x + cellW / 2}" y="${cellY + 45}" text-anchor="middle" fill="#58C4DD" font-size="16" font-family="JetBrains Mono" font-weight="700">${v.toFixed(3)}</text>`;
+              out += `<text x="${x + cellW / 2}" y="${cellY + 66}" text-anchor="middle" fill="#94A3B8" font-size="11">π: ←</text>`;
+            } else if (swfUI.view === 'Q') {
+              out += `<line x1="${x + cellW / 2}" y1="${cellY + 24}" x2="${x + cellW / 2}" y2="${cellY + cellH - 8}" stroke="#2b354f" stroke-width="1" />`;
+              out += `<text x="${x + cellW * 0.27}" y="${cellY + 42}" text-anchor="middle" fill="#94A3B8" font-size="10">←</text>`;
+              out += `<text x="${x + cellW * 0.27}" y="${cellY + 60}" text-anchor="middle" fill="#58C4DD" font-size="11.5" font-family="JetBrains Mono">${qL.toFixed(3)}</text>`;
+              out += `<text x="${x + cellW * 0.73}" y="${cellY + 42}" text-anchor="middle" fill="#83C167" font-size="10">→</text>`;
+              out += `<text x="${x + cellW * 0.73}" y="${cellY + 60}" text-anchor="middle" fill="#83C167" font-size="11.5" font-family="JetBrains Mono" font-weight="700">${qR.toFixed(3)}</text>`;
+            } else {
+              out += `<line x1="${x + cellW / 2}" y1="${cellY + 24}" x2="${x + cellW / 2}" y2="${cellY + cellH - 8}" stroke="#2b354f" stroke-width="1" />`;
+              out += `<text x="${x + cellW * 0.27}" y="${cellY + 42}" text-anchor="middle" fill="#94A3B8" font-size="10">←</text>`;
+              out += `<text x="${x + cellW * 0.27}" y="${cellY + 60}" text-anchor="middle" fill="#64748B" font-size="11.5" font-family="JetBrains Mono">${aL.toFixed(3)}</text>`;
+              out += `<text x="${x + cellW * 0.73}" y="${cellY + 42}" text-anchor="middle" fill="#83C167" font-size="10">→</text>`;
+              out += `<text x="${x + cellW * 0.73}" y="${cellY + 60}" text-anchor="middle" fill="#83C167" font-size="11.5" font-family="JetBrains Mono" font-weight="700">+${aR.toFixed(3)}</text>`;
+            }
+          }
+          out += `</g>`;
+        }
+
+        // Bottom hint
+        out += `<text x="420" y="234" text-anchor="middle" fill="#64748B" font-size="11" font-family="JetBrains Mono">Click any non-terminal state (1–5) to inspect its transition arcs &amp; Bellman sum</text>`;
+
+        svg.innerHTML = out;
+
+        svg.querySelectorAll('.swf-cell').forEach(g => {
+          const idx = parseInt(g.getAttribute('data-s'), 10);
+          if (idx >= 1 && idx <= 5) {
+            g.addEventListener('click', () => {
+              swfUI.selectedState = idx;
+              renderSwfSandbox();
+            });
+          }
+        });
+
+        // Update live Bellman formula readout
+        const qVal = computeSwfQ(s, act);
+        const rewR = s === 5 ? 1 : 0;
+        const actLabel = act === 'L' ? 'LEFT' : 'RIGHT';
+        document.getElementById('swfInspectTitle').textContent = `INSPECTING STATE s = ${s} · ACTION a = ${actLabel}`;
+        document.getElementById('swfActLeft').classList.toggle('active-pill', act === 'L');
+        document.getElementById('swfActRight').classList.toggle('active-pill', act === 'R');
+
+        const tex = `\\textcolor{#83C167}{Q_\\pi(${s}, \\text{${actLabel}})} = ` +
+          `\\textcolor{#5CD0B3}{${pLeft.toFixed(3)}}(\\textcolor{#F7DC6F}{0} + \\textcolor{#58C4DD}{${swfExactV[s - 1].toFixed(3)}}) + ` +
+          `\\textcolor{#B48EAD}{0.333}(\\textcolor{#F7DC6F}{0} + \\textcolor{#58C4DD}{${swfExactV[s].toFixed(3)}}) + ` +
+          `\\textcolor{#5CD0B3}{${pRight.toFixed(3)}}(\\textcolor{#F7DC6F}{${rewR}} + \\textcolor{#58C4DD}{${swfExactV[s + 1].toFixed(3)}}) = \\textcolor{#83C167}{${qVal.toFixed(3)}}`;
+        renderTex(document.getElementById('swfBellmanMath'), tex, true);
+      }
+
+      document.querySelectorAll('.swf-view-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          swfUI.view = btn.getAttribute('data-view');
+          document.querySelectorAll('.swf-view-btn').forEach(b => b.classList.toggle('active-pill', b === btn));
+          if (swfUI.view !== 'V') swfUI.selectedAction = 'R';
+          renderSwfSandbox();
+        });
+      });
+      document.getElementById('swfActLeft').addEventListener('click', () => { swfUI.selectedAction = 'L'; renderSwfSandbox(); });
+      document.getElementById('swfActRight').addEventListener('click', () => { swfUI.selectedAction = 'R'; renderSwfSandbox(); });
+
+      /* =========================================================================
+         CHAPTER 4: INTERACTIVE MDP SOLVER (POLICY ITERATION vs VALUE ITERATION)
+      ========================================================================= */
+      const ARROWS = { L: '←', D: '↓', R: '→', U: '↑' };
+
+      const dp = {
+        env: 'SWF',     // 'SWF' | 'FL'
+        algo: 'PI',     // 'PI' | 'VI'
+        gamma: 1.0,
+        V: [],
+        policy: [],
+        flipped: new Set(),
+        sweeps: 0,
+        totalFlips: 0,
+        lastDelta: 0,
+        lastAction: 'init', // 'init' | 'eval' | 'improve' | 'vi'
+        converged: false,
+        autoTimer: null
+      };
+
+      // Environment Physics Definitions
+      function getEnvSpec(envName) {
+        if (envName === 'SWF') {
+          return {
+            n: 7,
+            actions: ['L', 'R'],
+            terminals: new Set([0, 6]),
+            holes: new Set([0]),
+            goal: 6,
+            start: 3,
+            initPolicy: () => ['L', 'L', 'L', 'L', 'L', 'L', 'L'],
+            transitions: (s, a) => {
+              if (s === 0 || s === 6) return [{ p: 1, ns: s, r: 0 }];
+              const pL = a === 'L' ? 0.5 : 1/6;
+              const pS = 1/3;
+              const pR = a === 'R' ? 0.5 : 1/6;
+              return [
+                { p: pL, ns: s - 1, r: 0 },
+                { p: pS, ns: s, r: 0 },
+                { p: pR, ns: s + 1, r: (s + 1 === 6 ? 1 : 0) }
+              ];
+            }
+          };
+        } else {
+          // Frozen Lake 4x4 (0..15): Start 0, Holes 5,7,11,12, Goal 15
+          // Slippery: 1/3 intended, 1/3 perp-left, 1/3 perp-right
+          const holes = new Set([5, 7, 11, 12]);
+          const order = ['L', 'D', 'R', 'U'];
+          const move = (s, dir) => {
+            let r = Math.floor(s / 4), c = s % 4;
+            if (dir === 'L') c = Math.max(0, c - 1);
+            if (dir === 'R') c = Math.min(3, c + 1);
+            if (dir === 'U') r = Math.max(0, r - 1);
+            if (dir === 'D') r = Math.min(3, r + 1);
+            return r * 4 + c;
+          };
+          return {
+            n: 16,
+            actions: ['L', 'D', 'R', 'U'],
+            terminals: new Set([5, 7, 11, 12, 15]),
+            holes,
+            goal: 15,
+            start: 0,
+            // Matches Page 20/21 adversarial/initial Frozen Lake policy!
+            initPolicy: () => [
+              'R', 'L', 'D', 'U',
+              'L', 'L', 'R', 'L',
+              'U', 'D', 'U', 'L',
+              'L', 'R', 'D', 'L'
+            ],
+            transitions: (s, a) => {
+              if (holes.has(s) || s === 15) return [{ p: 1, ns: s, r: 0 }];
+              const idx = order.indexOf(a);
+              const dirs = [order[(idx + 3) % 4], a, order[(idx + 1) % 4]];
+              return dirs.map(d => {
+                const ns = move(s, d);
+                return { p: 1 / 3, ns, r: ns === 15 ? 1 : 0 };
+              });
+            }
+          };
+        }
+      }
+
+      function computeQAction(spec, V, s, a) {
+        let sum = 0;
+        for (const tr of spec.transitions(s, a)) {
+          sum += tr.p * (tr.r + dp.gamma * V[tr.ns]);
+        }
+        return sum;
+      }
+
+      function resetDP() {
+        stopDPAuto();
+        const spec = getEnvSpec(dp.env);
+        dp.V = new Array(spec.n).fill(0);
+        dp.policy = spec.initPolicy();
+        dp.flipped = new Set();
+        dp.sweeps = 0;
+        dp.totalFlips = 0;
+        dp.lastDelta = 0;
+        dp.lastAction = 'init';
+        dp.converged = false;
+        renderDP();
+      }
+
+      function dpEvalOneSweep() {
+        const spec = getEnvSpec(dp.env);
+        const newV = [...dp.V];
+        let maxDiff = 0;
+        for (let s = 0; s < spec.n; s++) {
+          if (spec.terminals.has(s)) continue;
+          const val = computeQAction(spec, dp.V, s, dp.policy[s]);
+          maxDiff = Math.max(maxDiff, Math.abs(val - dp.V[s]));
+          newV[s] = val;
+        }
+        dp.V = newV;
+        dp.sweeps += 1;
+        dp.lastDelta = maxDiff;
+        dp.flipped = new Set();
+        dp.lastAction = 'eval';
+        return maxDiff;
+      }
+
+      function dpEvalConverge() {
+        let diff = 1;
+        let guard = 0;
+        while (diff > 1e-6 && guard < 400) {
+          diff = dpEvalOneSweep();
+          guard += 1;
+        }
+        renderDP();
+      }
+
+      function dpImprovePolicy() {
+        const spec = getEnvSpec(dp.env);
+        const flipped = new Set();
+        for (let s = 0; s < spec.n; s++) {
+          if (spec.terminals.has(s)) continue;
+          const curA = dp.policy[s];
+          const curQ = computeQAction(spec, dp.V, s, curA);
+          let bestA = curA;
+          let bestQ = curQ;
+          for (const a of spec.actions) {
+            const q = computeQAction(spec, dp.V, s, a);
+            if (q > bestQ + 1e-9) {
+              bestQ = q;
+              bestA = a;
+            }
+          }
+          if (bestA !== curA) {
+            dp.policy[s] = bestA;
+            flipped.add(s);
+          }
+        }
+        dp.flipped = flipped;
+        dp.totalFlips += flipped.size;
+        dp.lastAction = 'improve';
+        if (flipped.size === 0 && dp.sweeps > 0 && dp.lastDelta < 1e-4) {
+          dp.converged = true;
+        }
+        renderDP();
+        return flipped.size;
+      }
+
+      function dpValueIterationSweep() {
+        const spec = getEnvSpec(dp.env);
+        const newV = [...dp.V];
+        const flipped = new Set();
+        let maxDiff = 0;
+        for (let s = 0; s < spec.n; s++) {
+          if (spec.terminals.has(s)) continue;
+          let bestQ = -Infinity;
+          let bestA = dp.policy[s];
+          for (const a of spec.actions) {
+            const q = computeQAction(spec, dp.V, s, a);
+            if (q > bestQ + 1e-12) {
+              bestQ = q;
+              bestA = a;
+            }
+          }
+          maxDiff = Math.max(maxDiff, Math.abs(bestQ - dp.V[s]));
+          newV[s] = bestQ;
+          if (bestA !== dp.policy[s]) {
+            dp.policy[s] = bestA;
+            flipped.add(s);
+          }
+        }
+        dp.V = newV;
+        dp.sweeps += 1;
+        dp.lastDelta = maxDiff;
+        dp.flipped = flipped;
+        dp.totalFlips += flipped.size;
+        dp.lastAction = 'vi';
+        if (maxDiff < 1e-6) dp.converged = true;
+        renderDP();
+        return maxDiff;
+      }
+
+      function stopDPAuto() {
+        if (dp.autoTimer) {
+          clearInterval(dp.autoTimer);
+          dp.autoTimer = null;
+        }
+        const btn = document.getElementById('dpBtnAuto');
+        if (btn) {
+          btn.textContent = '▶ Auto-Play';
+          btn.classList.remove('active-pill');
+        }
+      }
+
+      function valueToHeatColor(v) {
+        // Smooth Manim deep-blue -> teal -> vibrant green heatmap
+        const t = Math.max(0, Math.min(1, v));
+        if (t < 0.001) return 'rgba(17, 21, 32, 0.95)';
+        if (t < 0.5) {
+          const u = t * 2;
+          const r = Math.round(17 + u * (43 - 17));
+          const g = Math.round(21 + u * (122 - 21));
+          const b = Math.round(32 + u * (140 - 32));
+          return `rgba(${r}, ${g}, ${b}, 0.82)`;
+        } else {
+          const u = (t - 0.5) * 2;
+          const r = Math.round(43 + u * (115 - 43));
+          const g = Math.round(122 + u * (180 - 122));
+          const b = Math.round(140 + u * (95 - 140));
+          return `rgba(${r}, ${g}, ${b}, 0.85)`;
+        }
+      }
+
+      function renderDP() {
+        const spec = getEnvSpec(dp.env);
+
+        // Toggle env/algo pill states
+        document.getElementById('dpEnvSWF').classList.toggle('active-pill', dp.env === 'SWF');
+        document.getElementById('dpEnvFL').classList.toggle('active-pill', dp.env === 'FL');
+        document.getElementById('dpAlgoPI').classList.toggle('active-pill', dp.algo === 'PI');
+        document.getElementById('dpAlgoVI').classList.toggle('active-pill', dp.algo === 'VI');
+
+        // Tailor buttons for PI vs VI
+        const isPI = dp.algo === 'PI';
+        document.getElementById('dpBtnEval1').textContent = isPI ? '1 Eval Sweep' : '1 VI Sweep';
+        document.getElementById('dpBtnEvalConv').style.display = isPI ? 'inline-flex' : 'none';
+        document.getElementById('dpBtnImprove').style.display = isPI ? 'inline-flex' : 'none';
+        document.getElementById('dpBtnFullStep').textContent = isPI ? 'Full PI Iteration' : '+10 VI Sweeps';
+
+        // Stats
+        document.getElementById('dpStatSweeps').textContent = dp.sweeps;
+        document.getElementById('dpStatFlips').textContent = dp.totalFlips;
+        document.getElementById('dpStatDelta').textContent = dp.lastDelta.toFixed(4);
+        const badge = document.getElementById('dpStatusBadge');
+        if (dp.converged) {
+          badge.textContent = '✓ Optimal Policy Found!';
+          badge.className = 'px-3 py-1.5 rounded-lg bg-[#83C167]/20 border border-[#83C167]/50 c-green font-semibold';
+        } else {
+          badge.textContent = dp.sweeps === 0 ? 'Initialized (V=0)' : `V(Start) = ${dp.V[spec.start].toFixed(3)}`;
+          badge.className = 'px-3 py-1.5 rounded-lg bg-[#58C4DD]/15 border border-[#58C4DD]/40 c-blue font-semibold';
+        }
+
+        // Caption
+        document.getElementById('dpEnvCaption').textContent = dp.env === 'SWF'
+          ? 'SLIPPERY WALK FIVE · 50% intended · 33.3% stay · 16.7% backward · Starts "Always LEFT"'
+          : 'FROZEN LAKE 4×4 · 33.3% intended · 33.3% perp-left · 33.3% perp-right · Holes end episode';
+
+        // Formula Highlighting
+        document.getElementById('dpFormulaEval').className = 'formula-box p-4 space-y-2' + (dp.lastAction === 'eval' ? ' active-glow' : '');
+        document.getElementById('dpFormulaImprove').className = 'formula-box p-4 space-y-2' + (dp.lastAction === 'improve' ? ' active-glow-green' : '');
+        document.getElementById('dpFormulaVI').className = 'formula-box p-4 space-y-2' + (dp.lastAction === 'vi' || dp.algo === 'VI' ? ' active-glow-green' : '');
+
+        // Narrator text
+        const nar = document.getElementById('dpNarrator');
+        if (dp.algo === 'PI') {
+          if (dp.lastAction === 'init') {
+            nar.innerHTML = `<strong class="c-blue">Policy Iteration:</strong> Click <strong>"1 Eval Sweep"</strong> repeatedly to watch the <span class="c-gold">+1</span> goal value ripple backward one square at a time—or click <strong>"Converge Eval"</strong> then <strong>"Improve Policy"</strong>.`;
+          } else if (dp.lastAction === 'eval') {
+            nar.innerHTML = `<strong class="c-blue">Evaluating π (Sweep #${dp.sweeps}):</strong> Notice values only propagate one hop per sweep! Waiting for full convergence (100+ sweeps on SWF) is exact, but expensive—try clicking <strong>"Improve Policy"</strong> even after just 1 sweep!`;
+          } else if (dp.lastAction === 'improve') {
+            nar.innerHTML = dp.flipped.size > 0
+              ? `<strong class="c-green">Policy Improved!</strong> <span class="c-green font-mono-code">${dp.flipped.size}</span> arrow(s) just flipped (highlighted in bright green) via greedy 1-step lookahead. Now re-evaluate the new policy!`
+              : `<strong class="c-green">Zero arrows changed!</strong> When Policy Improvement stops flipping arrows on a converged V, you have mathematically reached the optimal policy <span class="c-green font-mono-code">π*</span>.`;
+          }
+        } else {
+          nar.innerHTML = dp.converged
+            ? `<strong class="c-green">Value Iteration Converged in ${dp.sweeps} Sweeps!</strong> Every single sweep merged truncated evaluation (1 sweep) with <span class="c-green font-mono-code">max_a</span> improvement—finding <span class="c-blue">v_*</span> and <span class="c-green">π*</span> directly.`
+            : `<strong class="c-gold">Value Iteration (Sweep #${dp.sweeps}):</strong> Instead of wasting 100 sweeps evaluating a bad policy, VI immediately takes <span class="c-green font-mono-code">max_a</span> on every single sweep. Watch how fast the green optimal arrows race back from the Goal!`;
+        }
+
+        // Render Grid
+        const container = document.getElementById('dpGridContainer');
+        if (dp.env === 'SWF') {
+          let html = `<div class="grid grid-cols-7 gap-2 w-full max-w-2xl">`;
+          for (let s = 0; s < 7; s++) {
+            const isHole = s === 0;
+            const isGoal = s === 6;
+            const isFlipped = dp.flipped.has(s);
+            const bg = isHole ? 'rgba(252,98,85,0.16)' : isGoal ? 'rgba(131,193,103,0.22)' : valueToHeatColor(dp.V[s]);
+            const border = isHole ? 'border-[#FC6255]' : isGoal ? 'border-[#83C167]' : isFlipped ? 'border-[#83C167] ring-2 ring-[#83C167]/50' : 'border-[#2e3852]';
+
+            html += `
+              <div class="rounded-xl border ${border} p-2 sm:p-3 flex flex-col items-center justify-between aspect-square transition-all duration-300 relative" style="background:${bg}">
+                <div class="w-full flex justify-between text-[9px] font-mono-code text-[#94A3B8]">
+                  <span>${s}</span>
+                  ${s === 3 ? '<span class="c-gold font-bold">S</span>' : ''}
+                </div>
+                ${isHole
+                  ? `<div class="text-xl font-bold c-red">H</div><div class="text-[9px] font-mono-code c-red">0.00</div>`
+                  : isGoal
+                    ? `<div class="text-xl font-bold c-green">G</div><div class="text-[9px] font-mono-code c-gold">+1</div>`
+                    : `<div class="text-2xl font-bold ${isFlipped ? 'c-green arrow-flipped' : 'text-[#ECEFF4]'}">${ARROWS[dp.policy[s]]}</div>
+                       <div class="text-[11px] font-mono-code text-[#ECEFF4] bg-[#090b10]/60 px-1.5 py-0.5 rounded">${dp.V[s].toFixed(2)}</div>`
+                }
+              </div>
+            `;
+          }
+          html += `</div>`;
+          container.innerHTML = html;
+        } else {
+          // Frozen Lake 4x4
+          let html = `<div class="grid grid-cols-4 gap-2.5 w-full max-w-sm">`;
+          for (let s = 0; s < 16; s++) {
+            const isHole = spec.holes.has(s);
+            const isGoal = s === 15;
+            const isFlipped = dp.flipped.has(s);
+            const bg = isHole ? 'rgba(252,98,85,0.16)' : isGoal ? 'rgba(131,193,103,0.24)' : valueToHeatColor(dp.V[s]);
+            const border = isHole ? 'border-[#FC6255]' : isGoal ? 'border-[#83C167]' : isFlipped ? 'border-[#83C167] ring-2 ring-[#83C167]/60' : 'border-[#2e3852]';
+
+            html += `
+              <div class="rounded-xl border ${border} p-2 flex flex-col items-center justify-between aspect-square transition-all duration-300" style="background:${bg}">
+                <div class="w-full flex justify-between text-[9.5px] font-mono-code text-[#cbd5e1]/75">
+                  <span>${s}</span>
+                  ${s === 0 ? '<span class="c-gold font-bold">START</span>' : ''}
+                </div>
+                ${isHole
+                  ? `<div class="w-6 h-6 rounded border-2 border-[#FC6255]/80 bg-[#090b10]/70 flex items-center justify-center text-[10px] c-red font-bold">✕</div><div class="text-[9px] font-mono-code c-red">HOLE</div>`
+                  : isGoal
+                    ? `<div class="text-lg font-bold c-green">GOAL</div><div class="text-[10px] font-mono-code c-gold">+1.0</div>`
+                    : `<div class="text-2xl font-bold leading-none ${isFlipped ? 'c-green arrow-flipped' : 'text-[#ECEFF4]'}">${ARROWS[dp.policy[s]]}</div>
+                       <div class="text-[11px] font-mono-code text-[#ECEFF4] bg-[#090b10]/65 px-1.5 py-0.5 rounded">${dp.V[s].toFixed(2)}</div>`
+                }
+              </div>
+            `;
+          }
+          html += `</div>`;
+          container.innerHTML = html;
+        }
+      }
+
+      // Event bindings for Chapter 4
+      document.getElementById('dpEnvSWF').addEventListener('click', () => { dp.env = 'SWF'; resetDP(); });
+      document.getElementById('dpEnvFL').addEventListener('click', () => { dp.env = 'FL'; resetDP(); });
+      document.getElementById('dpAlgoPI').addEventListener('click', () => { dp.algo = 'PI'; resetDP(); });
+      document.getElementById('dpAlgoVI').addEventListener('click', () => { dp.algo = 'VI'; resetDP(); });
+
+      document.getElementById('dpGammaSlider').addEventListener('input', function () {
+        dp.gamma = parseFloat(this.value);
+        document.getElementById('dpGammaVal').textContent = dp.gamma.toFixed(2);
+        resetDP();
+      });
+
+      document.getElementById('dpBtnEval1').addEventListener('click', () => {
+        stopDPAuto();
+        if (dp.algo === 'PI') {
+          dpEvalOneSweep();
+          renderDP();
+        } else {
+          dpValueIterationSweep();
+        }
+      });
+
+      document.getElementById('dpBtnEvalConv').addEventListener('click', () => {
+        stopDPAuto();
+        dpEvalConverge();
+      });
+
+      document.getElementById('dpBtnImprove').addEventListener('click', () => {
+        stopDPAuto();
+        dpImprovePolicy();
+      });
+
+      document.getElementById('dpBtnFullStep').addEventListener('click', () => {
+        stopDPAuto();
+        if (dp.algo === 'PI') {
+          dpEvalConverge();
+          dpImprovePolicy();
+        } else {
+          for (let i = 0; i < 10; i++) {
+            if (dpValueIterationSweep() < 1e-6) break;
+          }
+        }
+      });
+
+      document.getElementById('dpBtnAuto').addEventListener('click', function () {
+        if (dp.autoTimer) {
+          stopDPAuto();
+          return;
+        }
+        if (dp.converged) resetDP();
+        this.textContent = '⏸ Pause';
+        this.classList.add('active-pill');
+
+        let piEvalCount = 0;
+        dp.autoTimer = setInterval(() => {
+          if (dp.converged) {
+            stopDPAuto();
+            return;
+          }
+          if (dp.algo === 'VI') {
+            dpValueIterationSweep();
+          } else {
+            // In PI auto-play: run visible evaluation sweeps, then converge & improve
+            if (piEvalCount < 4) {
+              const d = dpEvalOneSweep();
+              renderDP();
+              piEvalCount += 1;
+              if (d < 1e-5) piEvalCount = 4;
+            } else {
+              dpEvalConverge();
+              const flips = dpImprovePolicy();
+              piEvalCount = 0;
+              if (flips === 0) stopDPAuto();
+            }
+          }
+        }, dp.algo === 'VI' ? 180 : 380);
+      });
+
+      document.getElementById('dpBtnReset').addEventListener('click', resetDP);
+
+      /* =========================================================================
+         INITIALIZATION & RESIZE HANDLING
+      ========================================================================= */
+      function initAll() {
+        renderAllStaticMath();
+        initHeroCanvas();
+        setActiveRLClass('model');
+        updateMarkovUI(null);
+        resetTDEpisode();
+        renderFiniteDataUI();
+        drawFDChart();
+        drawKStepVisuals();
+        drawReturnVisualizer();
+        renderSwfSandbox();
+        resetDP();
+        updateScrollUI();
+      }
+
+      // Redraw all canvases crisply on window resize
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          drawLRPlot();
+          drawFDChart();
+          drawKStepVisuals();
+          drawReturnVisualizer();
+        }, 120);
+      });
+
+      // Wait for DOM + KaTeX script load
+      window.addEventListener('load', () => {
+        initAll();
+        // Second pass in case deferred KaTeX finished right at load
+        setTimeout(() => {
+          renderAllStaticMath();
+          renderSwfSandbox();
+        }, 250);
+      });
+    })();
+  </script>
+</body>
+</html>

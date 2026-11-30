@@ -1,0 +1,2732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OMSCS RL Week 2: Markov Decision Processes — Visual Explainer</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- KaTeX for publication-grade mathematical typography -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+
+  <!-- Google Fonts: Inter (UI), Crimson Pro (Math/Editorial Serif), JetBrains Mono (Python/Gym Code) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            manimBg: '#0b0e14',
+            manimSurface: '#11151f',
+            manimCard: '#151a26',
+            manimBorder: '#232b3e',
+            manimBlue: '#58C4DD',
+            manimYellow: '#F4D03F',
+            manimGreen: '#83C167',
+            manimRed: '#FC6255',
+            manimPurple: '#9A72AC',
+            manimWhite: '#ECEFF4',
+            manimMuted: '#8B95A8'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Crimson Pro', 'Cambria Math', 'Georgia', 'serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #11151f;
+      --card: #151a26;
+      --border: #232b3e;
+      --blue: #58C4DD;
+      --yellow: #F4D03F;
+      --green: #83C167;
+      --red: #FC6255;
+      --purple: #9A72AC;
+      --white: #ECEFF4;
+      --muted: #8B95A8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--white);
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle Manim coordinate grid background */
+    .manim-grid-bg {
+      background-color: #0b0e14;
+      background-image:
+        linear-gradient(to right, rgba(88, 196, 221, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(88, 196, 221, 0.045) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+
+    /* Soft glow helpers */
+    .glow-blue { filter: drop-shadow(0 0 8px rgba(88, 196, 221, 0.55)); }
+    .glow-yellow { filter: drop-shadow(0 0 8px rgba(244, 208, 63, 0.55)); }
+    .glow-green { filter: drop-shadow(0 0 8px rgba(131, 193, 103, 0.55)); }
+    .glow-red { filter: drop-shadow(0 0 8px rgba(252, 98, 85, 0.55)); }
+    .glow-purple { filter: drop-shadow(0 0 8px rgba(154, 114, 172, 0.55)); }
+
+    /* Animated stroke drawing */
+    @keyframes drawDash {
+      to { stroke-dashoffset: -24; }
+    }
+    .flow-dash {
+      stroke-dasharray: 6 6;
+      animation: drawDash 1.1s linear infinite;
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.04); opacity: 1; }
+    }
+
+    /* Custom range sliders matching Manim aesthetic */
+    input[type="range"].manim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #232b3e;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--blue);
+      border: 2px solid #0b0e14;
+      box-shadow: 0 0 10px rgba(88, 196, 221, 0.7);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    input[type="range"].manim-slider.slider-yellow::-webkit-slider-thumb {
+      background: var(--yellow);
+      box-shadow: 0 0 10px rgba(244, 208, 63, 0.7);
+    }
+    input[type="range"].manim-slider.slider-purple::-webkit-slider-thumb {
+      background: var(--purple);
+      box-shadow: 0 0 10px rgba(154, 114, 172, 0.7);
+    }
+    input[type="range"].manim-slider.slider-green::-webkit-slider-thumb {
+      background: var(--green);
+      box-shadow: 0 0 10px rgba(131, 193, 103, 0.7);
+    }
+
+    /* Chapter fade-in */
+    .chapter-panel {
+      display: none;
+      animation: fadeInChapter 0.35s ease;
+    }
+    .chapter-panel.active {
+      display: grid;
+    }
+    @keyframes fadeInChapter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* KaTeX color & font harmony */
+    .katex {
+      font-size: 1.06em;
+    }
+    .math-display .katex {
+      font-size: 1.18em;
+    }
+
+    /* Code line highlight in Gym P viewer */
+    .gym-line {
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+      border-left: 3px solid transparent;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .gym-line:hover, .gym-line.highlighted {
+      background-color: rgba(88, 196, 221, 0.14);
+      border-left-color: #58C4DD;
+    }
+    .gym-line.highlighted-green {
+      background-color: rgba(131, 193, 103, 0.16);
+      border-left-color: #83C167;
+    }
+    .gym-line.highlighted-red {
+      background-color: rgba(252, 98, 85, 0.16);
+      border-left-color: #FC6255;
+    }
+
+    /* Subtle scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232b3e;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #33405c;
+    }
+
+    /* Custom recursive collapse transition */
+    .recursive-tail {
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-manimBg text-manimWhite selection:bg-manimBlue/30 selection:text-white">
+
+  <!-- ==================== TOP NAVIGATION HEADER ==================== -->
+  <header class="sticky top-0 z-40 bg-manimBg/90 backdrop-blur-md border-b border-manimBorder">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
+      <!-- Brand row + Prev/Next controls -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- 3Blue1Brown-inspired iris icon -->
+          <svg class="w-9 h-9 shrink-0" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <circle cx="20" cy="20" r="18" stroke="#58C4DD" stroke-width="2" stroke-opacity="0.4" />
+            <path d="M20 2 A18 18 0 0 1 38 20 L20 20 Z" fill="#58C4DD" fill-opacity="0.85" />
+            <path d="M38 20 A18 18 0 0 1 20 38 L20 20 Z" fill="#9A72AC" fill-opacity="0.75" />
+            <path d="M20 38 A18 18 0 0 1 2 20 L20 20 Z" fill="#58C4DD" fill-opacity="0.35" />
+            <path d="M2 20 A18 18 0 0 1 20 2 L20 20 Z" fill="#83C167" fill-opacity="0.55" />
+            <circle cx="20" cy="20" r="8" fill="#0b0e14" stroke="#F4D03F" stroke-width="1.5" />
+            <circle cx="20" cy="20" r="3" fill="#ECEFF4" />
+          </svg>
+          <div class="truncate">
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-semibold tracking-tight text-manimWhite truncate">
+                Markov Decision Processes &amp; RL Basics
+              </h1>
+              <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-manimBlue/15 text-manimBlue border border-manimBlue/30">
+                OMSCS CS7642 • Week 2
+              </span>
+            </div>
+            <p class="text-xs text-manimMuted truncate">Interactive Visual Mathematics Explainer</p>
+          </div>
+        </div>
+
+        <!-- Chapter Prev / Next controls -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-prev-chapter" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-manimCard hover:bg-manimBorder border border-manimBorder text-manimWhite transition disabled:opacity-35 disabled:cursor-not-allowed flex items-center gap-1.5">
+            <span>&larr;</span><span class="hidden sm:inline">Prev</span>
+          </button>
+          <span id="chapter-counter" class="text-xs font-mono text-manimMuted px-1.5">1 / 5</span>
+          <button id="btn-next-chapter" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-manimBlue/15 hover:bg-manimBlue/25 border border-manimBlue/40 text-manimBlue transition disabled:opacity-35 disabled:cursor-not-allowed flex items-center gap-1.5">
+            <span class="hidden sm:inline">Next</span><span>&rarr;</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 5 Numbered Chapter Tabs -->
+      <nav aria-label="Chapters" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <button data-chapter="1" class="chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold">1</span>
+          <span>RL Interaction Loop</span>
+        </button>
+        <button data-chapter="2" class="chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold">2</span>
+          <span>MDP &amp; Markov Property</span>
+        </button>
+        <button data-chapter="3" class="chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold">3</span>
+          <span>Bandit Walk &amp; Gym <code class="font-mono text-[11px]">env.P</code></span>
+        </button>
+        <button data-chapter="4" class="chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold">4</span>
+          <span>Policies &amp; Evaluation</span>
+        </button>
+        <button data-chapter="5" class="chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold">5</span>
+          <span>Discounting &amp; Recursive <span class="font-serif italic">G<sub>t</sub></span></span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN INTERACTIVE STAGE ==================== -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+
+    <!-- ====================================================================== -->
+    <!-- CHAPTER 1: THE RL INTERACTION LOOP (AGENT VS ENVIRONMENT)              -->
+    <!-- ====================================================================== -->
+    <section id="chapter-1" class="chapter-panel active grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Visual Stage -->
+      <div class="lg:col-span-7 xl:col-span-8 bg-manimSurface border border-manimBorder rounded-2xl overflow-hidden shadow-2xl flex flex-col">
+        <!-- Stage Top Bar -->
+        <div class="px-4 sm:px-5 py-3 border-b border-manimBorder flex flex-wrap items-center justify-between gap-2 bg-manimCard/60">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-manimBlue glow-blue"></span>
+            <h2 class="text-sm font-semibold tracking-wide uppercase text-manimWhite">Chapter 1 • The Interaction Cycle</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="ch1-play-btn" type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-manimBlue text-manimBg hover:bg-manimBlue/90 transition flex items-center gap-1.5">
+              <span id="ch1-play-icon">&#9646;&#9646;</span>
+              <span id="ch1-play-label">Pause Cycle</span>
+            </button>
+            <button id="ch1-step-btn" type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium bg-manimCard hover:bg-manimBorder border border-manimBorder text-manimWhite transition">
+              Step Forward &rarr;
+            </button>
+            <button id="ch1-filter-btn" type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium bg-manimCard hover:bg-manimBorder border border-manimPurple/50 text-manimPurple transition">
+              Observation Filter: <strong id="ch1-filter-status">OFF</strong>
+            </button>
+          </div>
+        </div>
+
+        <!-- Manim Vector SVG Stage -->
+        <div class="relative manim-grid-bg p-3 sm:p-5 flex items-center justify-center">
+          <svg id="ch1-svg" viewBox="0 0 760 470" class="w-full h-auto max-h-[500px] select-none" role="img" aria-label="Reinforcement Learning Agent and Environment interaction cycle">
+            <defs>
+              <filter id="glowBlue" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+              <filter id="glowYellow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+              <filter id="glowPurple" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+              <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#9A72AC" />
+              </marker>
+              <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#58C4DD" />
+              </marker>
+              <marker id="arrowYellow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#F4D03F" />
+              </marker>
+              <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#83C167" />
+              </marker>
+            </defs>
+
+            <!-- Strictly separated boundary dashed line -->
+            <line x1="40" y1="236" x2="720" y2="236" stroke="#2a344c" stroke-width="1.5" stroke-dasharray="6 6" />
+            <text x="52" y="229" fill="#6b7790" font-size="11" font-family="Inter, sans-serif" letter-spacing="1.2">AGENT BOUNDARY (DECISION-MAKER)</text>
+            <text x="52" y="252" fill="#6b7790" font-size="11" font-family="Inter, sans-serif" letter-spacing="1.2">ENVIRONMENT BOUNDARY (EVERYTHING ELSE)</text>
+
+            <!-- OUTER INTERACTION ARCS -->
+            <!-- Right Arc: Action A_t (Agent -> Environment) -->
+            <path id="ch1-path-action" d="M 488 122 C 645 122, 650 348, 512 348"
+              fill="none" stroke="#9A72AC" stroke-width="3" stroke-opacity="0.55" marker-end="url(#arrowPurple)" />
+            <text x="646" y="218" fill="#9A72AC" font-size="15" font-weight="600" text-anchor="middle">Action</text>
+            <text x="646" y="238" fill="#ECEFF4" font-size="15" font-family="Crimson Pro, Georgia, serif" font-style="italic" text-anchor="middle">A<tspan dy="4" font-size="11">t</tspan></text>
+
+            <!-- Left Arc: Observation O_{t+1} (Environment -> Agent) -->
+            <path id="ch1-path-obs" d="M 248 336 C 110 336, 115 118, 272 118"
+              fill="none" stroke="#58C4DD" stroke-width="3" stroke-opacity="0.6" marker-end="url(#arrowBlue)" />
+            <!-- Left Inner Arc: Reward R_{t+1} -->
+            <path id="ch1-path-rew" d="M 248 362 C 150 362, 152 142, 272 142"
+              fill="none" stroke="#F4D03F" stroke-width="2.5" stroke-dasharray="6 4" stroke-opacity="0.7" marker-end="url(#arrowYellow)" />
+
+            <text x="110" y="206" fill="#58C4DD" font-size="14" font-weight="600" text-anchor="middle">Observation</text>
+            <text id="ch1-obs-symbol" x="110" y="224" fill="#ECEFF4" font-size="13" font-family="Crimson Pro, Georgia, serif" font-style="italic" text-anchor="middle">O<tspan dy="3" font-size="10">t+1</tspan><tspan dy="-3" font-style="normal" fill="#8B95A8"> = S</tspan><tspan dy="3" font-size="10" fill="#8B95A8">t+1</tspan></text>
+            <text x="110" y="268" fill="#F4D03F" font-size="14" font-weight="600" text-anchor="middle">Reward</text>
+            <text x="110" y="286" fill="#F4D03F" font-size="14" font-family="Crimson Pro, Georgia, serif" font-style="italic" text-anchor="middle">R<tspan dy="3" font-size="10">t+1</tspan></text>
+
+            <!-- TOP NODE: AGENT -->
+            <g id="ch1-agent-node">
+              <rect x="276" y="22" width="208" height="190" rx="22" fill="#121826" stroke="#58C4DD" stroke-width="2.2" />
+              <text x="380" y="47" fill="#58C4DD" font-size="15" font-weight="700" text-anchor="middle" letter-spacing="0.8">AGENT</text>
+
+              <!-- Internal 3-step loop circle -->
+              <circle cx="380" cy="126" r="56" fill="none" stroke="#2a3650" stroke-width="2" />
+              <!-- Curved internal cycle arrows -->
+              <path d="M 350 82 A 56 56 0 0 1 416 84" fill="none" stroke="#83C167" stroke-width="2" marker-end="url(#arrowGreen)" />
+              <path d="M 432 132 A 56 56 0 0 1 392 180" fill="none" stroke="#9A72AC" stroke-width="2" marker-end="url(#arrowPurple)" />
+              <path d="M 365 179 A 56 56 0 0 1 328 128" fill="none" stroke="#58C4DD" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+              <!-- 3 Internal Agent Steps -->
+              <g id="agent-step-evaluate">
+                <rect x="292" y="84" width="76" height="28" rx="14" fill="#182235" stroke="#58C4DD" stroke-width="1.6" />
+                <text x="330" y="102" fill="#ECEFF4" font-size="11.5" font-weight="600" text-anchor="middle">Evaluate</text>
+              </g>
+              <g id="agent-step-improve">
+                <rect x="392" y="84" width="76" height="28" rx="14" fill="#182235" stroke="#83C167" stroke-width="1.6" />
+                <text x="430" y="102" fill="#ECEFF4" font-size="11.5" font-weight="600" text-anchor="middle">Improve</text>
+              </g>
+              <g id="agent-step-interact">
+                <rect x="342" y="160" width="76" height="28" rx="14" fill="#182235" stroke="#9A72AC" stroke-width="1.6" />
+                <text x="380" y="178" fill="#ECEFF4" font-size="11.5" font-weight="600" text-anchor="middle">Interact</text>
+              </g>
+              <text x="380" y="136" fill="#8B95A8" font-size="10" text-anchor="middle">Policy &#960;</text>
+            </g>
+
+            <!-- BOTTOM NODE: ENVIRONMENT -->
+            <g id="ch1-env-node">
+              <rect x="252" y="264" width="256" height="186" rx="22" fill="#121826" stroke="#83C167" stroke-width="2.2" />
+              <text x="380" y="289" fill="#83C167" font-size="15" font-weight="700" text-anchor="middle" letter-spacing="0.8">ENVIRONMENT</text>
+
+              <!-- Internal State Circle -->
+              <circle id="ch1-state-circle" cx="426" cy="378" r="46" fill="#182235" stroke="#58C4DD" stroke-width="2" />
+              <text x="426" y="373" fill="#58C4DD" font-size="13" font-weight="700" text-anchor="middle">True State</text>
+              <text id="ch1-true-state-label" x="426" y="393" fill="#ECEFF4" font-size="11" font-family="JetBrains Mono, monospace" text-anchor="middle">s = (4,2,80%)</text>
+
+              <!-- Transition Self-Loop inside Environment -->
+              <path id="ch1-path-transition" d="M 406 334 C 386 294, 466 294, 446 334"
+                fill="none" stroke="#9A72AC" stroke-width="2.2" marker-end="url(#arrowPurple)" />
+              <text x="426" y="303" fill="#9A72AC" font-size="11" font-weight="600" text-anchor="middle">Transition T(s,a,s')</text>
+
+              <!-- Internal State -> Filter arrows -->
+              <line x1="380" y1="364" x2="328" y2="364" stroke="#58C4DD" stroke-width="1.8" marker-end="url(#arrowBlue)" />
+              <text x="355" y="357" fill="#8B95A8" font-size="9.5" text-anchor="middle">Next s'</text>
+              <line x1="380" y1="392" x2="328" y2="392" stroke="#F4D03F" stroke-width="1.8" marker-end="url(#arrowYellow)" />
+              <text x="355" y="406" fill="#F4D03F" font-size="9.5" text-anchor="middle">Reward</text>
+
+              <!-- Observation Filter Gate -->
+              <g id="ch1-filter-gate">
+                <rect id="ch1-filter-rect" x="272" y="314" width="48" height="114" rx="8"
+                  fill="#182235" fill-opacity="0.35" stroke="#8B95A8" stroke-width="1.5" stroke-dasharray="4 3" />
+                <text id="ch1-filter-text" x="296" y="371" fill="#8B95A8" font-size="10.5" font-weight="600" text-anchor="middle" transform="rotate(-90 296 371)">
+                  PASS-THROUGH
+                </text>
+              </g>
+            </g>
+
+            <!-- Live data pill showing what Agent actually sees -->
+            <g transform="translate(20, 412)">
+              <rect width="206" height="44" rx="10" fill="#151a26" stroke="#232b3e" stroke-width="1.2" />
+              <text x="12" y="18" fill="#8B95A8" font-size="10" font-weight="600">AGENT PERCEIVES:</text>
+              <text id="ch1-perceived-text" x="12" y="35" fill="#58C4DD" font-size="11" font-family="JetBrains Mono, monospace">o = (4, 2, 80%)  [Full]</text>
+            </g>
+
+            <!-- Animated Glowing Signal Orbs -->
+            <circle id="ch1-orb-action" cx="488" cy="122" r="7.5" fill="#9A72AC" filter="url(#glowPurple)" opacity="0" />
+            <circle id="ch1-orb-obs" cx="248" cy="336" r="7" fill="#58C4DD" filter="url(#glowBlue)" opacity="0" />
+            <circle id="ch1-orb-rew" cx="248" cy="362" r="6" fill="#F4D03F" filter="url(#glowYellow)" opacity="0" />
+            <circle id="ch1-orb-trans" cx="426" cy="306" r="6.5" fill="#83C167" filter="url(#glowBlue)" opacity="0" />
+          </svg>
+        </div>
+
+        <!-- Step Timeline Indicator Bar -->
+        <div class="px-4 py-3 bg-manimCard/80 border-t border-manimBorder grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button data-ch1-step="0" class="ch1-step-pill text-left p-2 rounded-lg border transition">
+            <div class="text-[11px] font-mono text-manimBlue font-bold">STEP 1</div>
+            <div class="text-xs font-medium text-manimWhite">Perceive &amp; Evaluate</div>
+          </button>
+          <button data-ch1-step="1" class="ch1-step-pill text-left p-2 rounded-lg border transition">
+            <div class="text-[11px] font-mono text-manimPurple font-bold">STEP 2</div>
+            <div class="text-xs font-medium text-manimWhite">Improve &amp; Act</div>
+          </button>
+          <button data-ch1-step="2" class="ch1-step-pill text-left p-2 rounded-lg border transition">
+            <div class="text-[11px] font-mono text-manimGreen font-bold">STEP 3</div>
+            <div class="text-xs font-medium text-manimWhite">State Transition</div>
+          </button>
+          <button data-ch1-step="3" class="ch1-step-pill text-left p-2 rounded-lg border transition">
+            <div class="text-[11px] font-mono text-manimYellow font-bold">STEP 4</div>
+            <div class="text-xs font-medium text-manimWhite">Emit Obs &amp; Reward</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Narrator Explanation Card -->
+      <aside class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4">
+        <div class="bg-manimCard border border-manimBorder rounded-2xl p-5 shadow-xl">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-mono uppercase tracking-wider text-manimBlue">Narrator • Live Sync</span>
+            <span id="ch1-narrator-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-manimBlue/15 text-manimBlue border border-manimBlue/30">Step 1 of 4</span>
+          </div>
+          <h3 id="ch1-narrator-title" class="text-lg font-semibold text-manimWhite mb-2">1. Agent Perceives the Environment</h3>
+          <p id="ch1-narrator-body" class="text-sm text-manimMuted leading-relaxed">
+            The agent receives an <span class="text-manimBlue font-medium">observation</span> and a scalar <span class="text-manimYellow font-medium">reward</span>. Internally, it evaluates how well its current behavior performed before updating its strategy.
+          </p>
+        </div>
+
+        <div class="bg-manimCard border border-manimBorder rounded-2xl p-5 space-y-3.5">
+          <h4 class="text-sm font-semibold text-manimWhite">The Strict Separation Rule</h4>
+          <p class="text-sm text-manimMuted leading-relaxed">
+            Think of the <span class="text-manimBlue font-medium">Agent</span> as the decision-making algorithm, and the <span class="text-manimGreen font-medium">Environment</span> as <em>everything else</em>—an API encoding the real-world problem.
+          </p>
+          <div class="p-3 rounded-xl bg-manimBg border border-manimBorder text-xs space-y-1.5">
+            <div class="font-semibold text-manimYellow">Warehouse Robot Example (Lecture)</div>
+            <ul class="list-disc list-inside text-manimMuted space-y-1">
+              <li><span class="text-manimWhite">Objectives:</span> Avoid harming humans, optimize energy consumption, minimize storage bay collisions.</li>
+              <li><span class="text-manimWhite">Environment designs:</span> What sensors to expose, what controls exist, rewards &amp; terminal conditions.</li>
+            </ul>
+          </div>
+          <div class="p-3 rounded-xl bg-manimPurple/10 border border-manimPurple/30 text-xs text-manimMuted leading-relaxed">
+            <strong class="text-manimPurple">State vs. Observation:</strong> Toggle the <em>Observation Filter</em> above! Often in basic MDPs the agent sees the full true state (<span class="math-inline" data-tex="O_t = S_t"></span>), so people use the words interchangeably—but real sensors can obscure the true internal state.
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- CHAPTER 2: ANATOMY OF AN MDP & THE MARKOV PROPERTY                     -->
+    <!-- ====================================================================== -->
+    <section id="chapter-2" class="chapter-panel grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Visual Stage -->
+      <div class="lg:col-span-7 xl:col-span-8 bg-manimSurface border border-manimBorder rounded-2xl overflow-hidden shadow-2xl flex flex-col">
+        <!-- Segmented Sub-tabs -->
+        <div class="px-4 sm:px-5 py-3 border-b border-manimBorder flex flex-wrap items-center justify-between gap-2 bg-manimCard/60">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-manimPurple glow-purple"></span>
+            <h2 class="text-sm font-semibold tracking-wide uppercase text-manimWhite">Chapter 2 • Anatomy of an MDP</h2>
+          </div>
+          <div class="inline-flex rounded-xl bg-manimBg p-1 border border-manimBorder">
+            <button data-ch2-tab="states" class="ch2-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">1. State Space &amp; Special States</button>
+            <button data-ch2-tab="markov" class="ch2-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">2. Markov Property</button>
+            <button data-ch2-tab="model" class="ch2-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">3. Transition &amp; Reward Model</button>
+          </div>
+        </div>
+
+        <!-- TAB 1: STATE SPACE S ("A SET OF SETS") & SPECIAL STATES -->
+        <div id="ch2-panel-states" class="ch2-subpanel manim-grid-bg p-4 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-semibold text-manimBlue">State Space <span class="math-inline" data-tex="\mathcal{S}"></span>: A Set of Sets</h3>
+              <p class="text-xs text-manimMuted">Inner vector size is always finite &amp; constant; outer set may be finite or infinite.</p>
+            </div>
+            <div class="inline-flex rounded-lg bg-manimCard p-1 border border-manimBorder">
+              <button id="ch2-btn-discrete" type="button" class="px-3 py-1 rounded-md text-xs font-semibold bg-manimBlue text-manimBg transition">Discrete (Frozen Lake)</button>
+              <button id="ch2-btn-continuous" type="button" class="px-3 py-1 rounded-md text-xs font-semibold text-manimMuted hover:text-manimWhite transition">Continuous (Robotics)</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+            <!-- Left visual: Discrete Grid OR Continuous Vector Stream -->
+            <div class="bg-manimCard/90 border border-manimBorder rounded-xl p-4 flex flex-col justify-between">
+              <div id="ch2-discrete-view" class="space-y-3">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-mono text-manimBlue">Outer Set |S| = 16 (Finite)</span>
+                  <span class="font-mono text-manimYellow">Inner Size = 1</span>
+                </div>
+                <div id="ch2-fl-grid" class="grid grid-cols-4 gap-2 max-w-[260px] mx-auto">
+                  <!-- Populated via JS -->
+                </div>
+                <div class="font-mono text-[11px] bg-manimBg p-2.5 rounded-lg border border-manimBorder text-manimMuted overflow-x-auto">
+                  S = [<span class="text-manimGreen">[0]</span>, [1], [2], [3], ..., <span class="text-manimRed">[5]</span>, ..., <span class="text-manimYellow">[15]</span>]
+                </div>
+              </div>
+
+              <div id="ch2-continuous-view" class="hidden space-y-3">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-mono text-manimPurple">Outer Set |S| = &infin; (Infinite)</span>
+                  <span class="font-mono text-manimYellow">Inner Size = 5 (Fixed!)</span>
+                </div>
+                <div class="font-mono text-xs bg-manimBg p-3 rounded-lg border border-manimBorder space-y-1.5">
+                  <div class="text-manimMuted">S = [</div>
+                  <div class="pl-3 flex items-center gap-1 flex-wrap">
+                    <span class="text-manimBlue">[</span>
+                    <span class="px-1.5 py-0.5 rounded bg-manimYellow/15 text-manimYellow">0.12</span>,
+                    <span class="px-1.5 py-0.5 rounded bg-manimBlue/15 text-manimBlue">-1.24</span>,
+                    <span class="px-1.5 py-0.5 rounded bg-manimGreen/15 text-manimGreen">0</span>,
+                    <span class="px-1.5 py-0.5 rounded bg-manimRed/15 text-manimRed">-1</span>,
+                    <span class="px-1.5 py-0.5 rounded bg-manimPurple/15 text-manimPurple">1.44</span>
+                    <span class="text-manimBlue">],</span>
+                  </div>
+                  <div class="pl-3 text-manimWhite/90">[0.121, -1.24, 0, -1, 1.44],</div>
+                  <div class="pl-3 text-manimWhite/75">[0.1211, -1.24, 0, -1, 1.44],</div>
+                  <div class="pl-3 text-manimWhite/55">[0.12111, -1.24, 0, -1, 1.44],</div>
+                  <div class="pl-3 text-manimPurple italic">... uncountably many states</div>
+                  <div class="text-manimMuted">]</div>
+                </div>
+                <p class="text-[11px] text-manimMuted">Even though real numbers create infinitely many states, every single state still has exactly <strong>5</strong> variables.</p>
+              </div>
+            </div>
+
+            <!-- Right visual: Special States & Absorbing Terminal State -->
+            <div class="bg-manimCard/90 border border-manimBorder rounded-xl p-4 flex flex-col justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold text-manimWhite mb-2">Special State Subsets</div>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <div class="p-2 rounded-lg bg-manimBg border border-manimBlue/35">
+                    <span class="font-mono font-bold text-manimBlue">S&#8314;</span>
+                    <div class="text-manimMuted text-[11px]">All states (incl. terminal)</div>
+                  </div>
+                  <div class="p-2 rounded-lg bg-manimBg border border-manimGreen/35">
+                    <span class="font-mono font-bold text-manimGreen">S&#8320;</span>
+                    <div class="text-manimMuted text-[11px]">Initial states (fixed dist.)</div>
+                  </div>
+                  <div class="p-2 rounded-lg bg-manimBg border border-manimPurple/35">
+                    <span class="font-mono font-bold text-manimPurple">S</span>
+                    <div class="text-manimMuted text-[11px]">Non-terminal states</div>
+                  </div>
+                  <div class="p-2 rounded-lg bg-manimBg border border-manimRed/45">
+                    <span class="font-mono font-bold text-manimRed">Terminal</span>
+                    <div class="text-manimMuted text-[11px]">Absorbing state</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Animated Absorbing State Diagram -->
+              <div class="bg-manimBg rounded-xl border border-manimBorder p-3">
+                <div class="text-[11px] font-semibold text-manimRed mb-1">Absorbing / Terminal State Rule</div>
+                <svg viewBox="0 0 310 115" class="w-full h-auto">
+                  <defs>
+                    <marker id="arrTerm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#FC6255" />
+                    </marker>
+                    <marker id="arrEnter" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#83C167" />
+                    </marker>
+                  </defs>
+                  <!-- Non-terminal entering -->
+                  <circle cx="44" cy="60" r="22" fill="#182235" stroke="#58C4DD" stroke-width="2" />
+                  <text x="44" y="64" fill="#58C4DD" font-size="12" font-weight="700" text-anchor="middle">s &isin; S</text>
+                  <line x1="68" y1="60" x2="146" y2="60" stroke="#83C167" stroke-width="2.2" marker-end="url(#arrEnter)" />
+                  <text x="107" y="50" fill="#83C167" font-size="10.5" font-weight="600" text-anchor="middle">r = +1 ok!</text>
+
+                  <!-- Terminal state square -->
+                  <rect x="152" y="36" width="48" height="48" rx="8" fill="#28161a" stroke="#FC6255" stroke-width="2.2" />
+                  <text x="176" y="64" fill="#FC6255" font-size="12" font-weight="700" text-anchor="middle">Term</text>
+
+                  <!-- Self loop for all actions -->
+                  <path d="M 202 46 C 258 10, 266 110, 202 74" fill="none" stroke="#FC6255" stroke-width="2.2" class="flow-dash" marker-end="url(#arrTerm)" />
+                  <text x="266" y="47" fill="#ECEFF4" font-size="10.5" font-weight="600" text-anchor="middle">&forall; a &isin; A</text>
+                  <text x="266" y="63" fill="#9A72AC" font-size="10.5" font-weight="600" text-anchor="middle">p = 1.0</text>
+                  <text x="266" y="79" fill="#F4D03F" font-size="10.5" font-weight="600" text-anchor="middle">r = 0.0</text>
+                </svg>
+                <p class="text-[11px] text-manimMuted mt-1">
+                  You can earn reward <em>entering</em> a terminal state, but once inside, every action loops back with <strong class="text-manimPurple">p = 1</strong> and <strong class="text-manimYellow">r = 0</strong>.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: THE MARKOV PROPERTY VISUALIZER -->
+        <div id="ch2-panel-markov" class="ch2-subpanel hidden manim-grid-bg p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-semibold text-manimBlue">The Markov Property ("Memorylessness")</h3>
+              <p class="text-xs text-manimMuted">The future depends only on the present state &amp; action—never on how you got here.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="ch2-randomize-past" type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-medium bg-manimCard hover:bg-manimBorder border border-manimBorder text-manimWhite transition">
+                Mutate Past History
+              </button>
+              <button id="ch2-cut-history" type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-manimRed/15 hover:bg-manimRed/25 border border-manimRed/50 text-manimRed transition">
+                &#9986; Cut / Hide Past History
+              </button>
+            </div>
+          </div>
+
+          <!-- Animated Markov Chain SVG -->
+          <div class="bg-manimCard/85 border border-manimBorder rounded-xl p-3 sm:p-4">
+            <svg id="ch2-markov-svg" viewBox="0 0 720 220" class="w-full h-auto select-none">
+              <defs>
+                <marker id="arrMkBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#58C4DD" />
+                </marker>
+                <marker id="arrMkPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#9A72AC" />
+                </marker>
+              </defs>
+
+              <!-- PAST HISTORY GROUP (fades out when cut) -->
+              <g id="ch2-past-group" style="transition: opacity 0.45s ease;">
+                <rect x="14" y="18" width="276" height="178" rx="14" fill="#181d2c" fill-opacity="0.55" stroke="#36415c" stroke-dasharray="5 5" />
+                <text x="152" y="38" fill="#8B95A8" font-size="11" font-weight="600" text-anchor="middle" letter-spacing="0.8">PAST HISTORY (IRRELEVANT)</text>
+
+                <!-- S_{t-2} -->
+                <circle cx="64" cy="112" r="28" fill="#141b2d" stroke="#8B95A8" stroke-width="2" />
+                <text x="64" y="109" fill="#ECEFF4" font-size="14" font-family="Crimson Pro, serif" font-style="italic" text-anchor="middle">S<tspan dy="4" font-size="10">t-2</tspan></text>
+                <text id="ch2-past-val-1" x="64" y="128" fill="#8B95A8" font-size="10" font-family="JetBrains Mono, monospace" text-anchor="middle">pos=0</text>
+
+                <!-- A_{t-2} -->
+                <line x1="94" y1="112" x2="154" y2="112" stroke="#8B95A8" stroke-width="2" marker-end="url(#arrMkBlue)" />
+                <text id="ch2-past-act-1" x="124" y="102" fill="#9A72AC" font-size="11" font-family="JetBrains Mono, monospace" text-anchor="middle">A=Right</text>
+
+                <!-- S_{t-1} -->
+                <circle cx="188" cy="112" r="28" fill="#141b2d" stroke="#8B95A8" stroke-width="2" />
+                <text x="188" y="109" fill="#ECEFF4" font-size="14" font-family="Crimson Pro, serif" font-style="italic" text-anchor="middle">S<tspan dy="4" font-size="10">t-1</tspan></text>
+                <text id="ch2-past-val-2" x="188" y="128" fill="#8B95A8" font-size="10" font-family="JetBrains Mono, monospace" text-anchor="middle">pos=1</text>
+
+                <!-- A_{t-1} -->
+                <line x1="218" y1="112" x2="314" y2="112" stroke="#8B95A8" stroke-width="2" marker-end="url(#arrMkBlue)" />
+                <text id="ch2-past-act-2" x="260" y="102" fill="#9A72AC" font-size="11" font-family="JetBrains Mono, monospace" text-anchor="middle">A=Right</text>
+              </g>
+
+              <!-- Scissor Cut Barrier Line -->
+              <g id="ch2-cut-line" opacity="0" style="transition: opacity 0.35s ease;">
+                <line x1="302" y1="14" x2="302" y2="202" stroke="#FC6255" stroke-width="3" stroke-dasharray="7 5" />
+                <rect x="262" y="182" width="80" height="22" rx="6" fill="#2c1418" stroke="#FC6255" />
+                <text x="302" y="197" fill="#FC6255" font-size="10.5" font-weight="700" text-anchor="middle">HISTORY CUT</text>
+              </g>
+
+              <!-- PRESENT STATE S_t & ACTION A_t -->
+              <rect x="316" y="18" width="166" height="178" rx="14" fill="#122130" fill-opacity="0.65" stroke="#58C4DD" stroke-width="1.8" />
+              <text x="399" y="38" fill="#58C4DD" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="0.8">PRESENT (SUFFICIENT)</text>
+
+              <circle cx="364" cy="112" r="32" fill="#132638" stroke="#58C4DD" stroke-width="2.6" />
+              <text x="364" y="109" fill="#58C4DD" font-size="17" font-family="Crimson Pro, serif" font-style="italic" font-weight="700" text-anchor="middle">S<tspan dy="4" font-size="11">t</tspan></text>
+              <text x="364" y="130" fill="#ECEFF4" font-size="10.5" font-family="JetBrains Mono, monospace" text-anchor="middle">pos=2</text>
+
+              <!-- Action A_t pill -->
+              <line x1="398" y1="112" x2="494" y2="112" stroke="#9A72AC" stroke-width="2.8" marker-end="url(#arrMkPurple)" />
+              <rect x="415" y="92" width="56" height="22" rx="11" fill="#221933" stroke="#9A72AC" stroke-width="1.5" />
+              <text x="443" y="107" fill="#ECEFF4" font-size="11" font-weight="700" text-anchor="middle">A<tspan dy="2" font-size="8">t</tspan>=East</text>
+
+              <!-- NEXT STATE DISTRIBUTION S_{t+1} -->
+              <rect x="500" y="18" width="206" height="178" rx="14" fill="#12241d" fill-opacity="0.55" stroke="#83C167" stroke-width="1.8" />
+              <text x="603" y="38" fill="#83C167" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="0.8">NEXT STATE P(S<tspan dy="2" font-size="8">t+1</tspan><tspan dy="-2"> | S</tspan><tspan dy="2" font-size="8">t</tspan><tspan dy="-2">, A</tspan><tspan dy="2" font-size="8">t</tspan><tspan dy="-2">)</tspan></text>
+
+              <!-- Distribution bars (invariant!) -->
+              <g id="ch2-dist-bars">
+                <!-- Bar 1 -->
+                <text x="516" y="76" fill="#ECEFF4" font-size="11" font-family="JetBrains Mono, monospace">s'=3</text>
+                <rect x="556" y="64" width="130" height="16" rx="4" fill="#1b2434" />
+                <rect x="556" y="64" width="91" height="16" rx="4" fill="#83C167" />
+                <text x="653" y="76" fill="#83C167" font-size="11" font-family="JetBrains Mono, monospace" font-weight="700">0.70</text>
+
+                <!-- Bar 2 -->
+                <text x="516" y="116" fill="#ECEFF4" font-size="11" font-family="JetBrains Mono, monospace">s'=2</text>
+                <rect x="556" y="104" width="130" height="16" rx="4" fill="#1b2434" />
+                <rect x="556" y="104" width="26" height="16" rx="4" fill="#58C4DD" />
+                <text x="588" y="116" fill="#58C4DD" font-size="11" font-family="JetBrains Mono, monospace" font-weight="700">0.20</text>
+
+                <!-- Bar 3 -->
+                <text x="516" y="156" fill="#ECEFF4" font-size="11" font-family="JetBrains Mono, monospace">s'=1</text>
+                <rect x="556" y="144" width="130" height="16" rx="4" fill="#1b2434" />
+                <rect x="556" y="144" width="13" height="16" rx="4" fill="#FC6255" />
+                <text x="576" y="156" fill="#FC6255" font-size="11" font-family="JetBrains Mono, monospace" font-weight="700">0.10</text>
+
+                <text id="ch2-invariant-badge" x="603" y="185" fill="#F4D03F" font-size="10.5" font-weight="600" text-anchor="middle">UNCHANGED! (Sum = 1.00)</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Equation Box -->
+          <div class="p-4 rounded-xl bg-manimCard border border-manimBlue/35 text-center">
+            <div class="math-display" data-tex="P(S_{t+1} \mid S_t, A_t) \;=\; P(S_{t+1} \mid S_t, A_t, \textcolor{#8B95A8}{S_{t-1}, A_{t-1}, \dots})"></div>
+            <p id="ch2-markov-status" class="text-xs text-manimMuted mt-2">
+              Click <strong>Mutate Past History</strong> or <strong>Cut Past History</strong>—notice the probability bars for <span class="text-manimGreen font-semibold">S<sub>t+1</sub></span> never budge.
+            </p>
+          </div>
+        </div>
+
+        <!-- TAB 3: ENVIRONMENT MODEL (TRANSITION & REWARD FUNCTIONS) -->
+        <div id="ch2-panel-model" class="ch2-subpanel hidden manim-grid-bg p-4 sm:p-6 space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Transition Function Auto-normalizing Sliders -->
+            <div class="bg-manimCard border border-manimBorder rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-manimPurple">Transition Function <span class="math-inline" data-tex="p(s' \mid s, a)"></span></h3>
+                <span class="px-2 py-0.5 rounded bg-manimPurple/15 text-manimPurple font-mono text-[11px] font-bold">&Sigma; = 1.00</span>
+              </div>
+              <p class="text-xs text-manimMuted">Drag any slider—the other probabilities automatically normalize so all outcomes sum to 1.</p>
+
+              <!-- SVG Fan showing transition arrows -->
+              <svg viewBox="0 0 320 138" class="w-full h-auto bg-manimBg rounded-lg border border-manimBorder">
+                <circle cx="48" cy="69" r="22" fill="#142334" stroke="#58C4DD" stroke-width="2" />
+                <text x="48" y="73" fill="#58C4DD" font-size="12" font-weight="700" text-anchor="middle">(s, a)</text>
+
+                <line id="ch2-tline-0" x1="72" y1="62" x2="232" y2="26" stroke="#83C167" stroke-width="4" />
+                <line id="ch2-tline-1" x1="72" y1="69" x2="232" y2="69" stroke="#58C4DD" stroke-width="2" />
+                <line id="ch2-tline-2" x1="72" y1="76" x2="232" y2="112" stroke="#FC6255" stroke-width="1.5" />
+
+                <rect x="234" y="12" width="72" height="28" rx="6" fill="#15281e" stroke="#83C167" />
+                <text id="ch2-tlabel-0" x="270" y="30" fill="#83C167" font-size="11" font-family="JetBrains Mono, monospace" text-anchor="middle">s'₁: 0.70</text>
+
+                <rect x="234" y="55" width="72" height="28" rx="6" fill="#142334" stroke="#58C4DD" />
+                <text id="ch2-tlabel-1" x="270" y="73" fill="#58C4DD" font-size="11" font-family="JetBrains Mono, monospace" text-anchor="middle">s'₂: 0.20</text>
+
+                <rect x="234" y="98" width="72" height="28" rx="6" fill="#2c1518" stroke="#FC6255" />
+                <text id="ch2-tlabel-2" x="270" y="116" fill="#FC6255" font-size="11" font-family="JetBrains Mono, monospace" text-anchor="middle">s'₃: 0.10</text>
+              </svg>
+
+              <div class="space-y-2.5 text-xs">
+                <div>
+                  <div class="flex justify-between mb-1"><span class="text-manimGreen">Goal <span class="font-mono">s'₁</span></span><span id="ch2-p0-val" class="font-mono font-bold text-manimGreen">0.70</span></div>
+                  <input id="ch2-p0" type="range" min="0" max="100" value="70" class="w-full manim-slider slider-green" />
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1"><span class="text-manimBlue">Stay <span class="font-mono">s'₂</span></span><span id="ch2-p1-val" class="font-mono font-bold text-manimBlue">0.20</span></div>
+                  <input id="ch2-p1" type="range" min="0" max="100" value="20" class="w-full manim-slider" />
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1"><span class="text-manimRed">Hole <span class="font-mono">s'₃</span></span><span id="ch2-p2-val" class="font-mono font-bold text-manimRed">0.10</span></div>
+                  <input id="ch2-p2" type="range" min="0" max="100" value="10" class="w-full manim-slider slider-purple" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Reward Function Expressiveness -->
+            <div class="bg-manimCard border border-manimBorder rounded-xl p-4 flex flex-col justify-between gap-3">
+              <div class="space-y-2">
+                <h3 class="text-sm font-semibold text-manimYellow">Reward Function <span class="math-inline" data-tex="R(s, a, s')"></span></h3>
+                <p class="text-xs text-manimMuted">Compare reward signatures. Notice why <code class="text-manimYellow font-mono">R(s,a,s')</code> is the most expressive:</p>
+
+                <div class="inline-flex rounded-lg bg-manimBg p-1 border border-manimBorder w-full">
+                  <button data-rew-mode="sas" class="ch2-rew-btn flex-1 py-1.5 rounded-md text-xs font-mono font-semibold transition">R(s, a, s')</button>
+                  <button data-rew-mode="sa" class="ch2-rew-btn flex-1 py-1.5 rounded-md text-xs font-mono font-semibold transition">R(s, a)</button>
+                  <button data-rew-mode="s" class="ch2-rew-btn flex-1 py-1.5 rounded-md text-xs font-mono font-semibold transition">R(s)</button>
+                </div>
+
+                <div id="ch2-rew-detail" class="p-3 rounded-lg bg-manimBg border border-manimBorder text-xs space-y-2">
+                  <!-- Populated via JS -->
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-manimYellow/10 border border-manimYellow/30 text-xs text-manimMuted">
+                <strong class="text-manimYellow">"RL folks are happy folks":</strong> Whether positive (<span class="text-manimGreen">+1.0 goal</span>) or negative (<span class="text-manimRed">-0.1 time-step penalty</span>), every scalar signal from <span class="font-mono text-manimYellow">R</span> is called a <strong>reward</strong>. Together, <span class="text-manimPurple font-semibold">T</span> + <span class="text-manimYellow font-semibold">R</span> = the <strong>Model</strong> of the environment.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chapter 2 Narrator Card -->
+      <aside class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4">
+        <div class="bg-manimCard border border-manimBorder rounded-2xl p-5 shadow-xl space-y-3">
+          <span class="text-xs font-mono uppercase tracking-wider text-manimPurple">Mathematical Foundations</span>
+          <h3 id="ch2-narrator-title" class="text-lg font-semibold text-manimWhite">State Spaces &amp; Absorbing Terminals</h3>
+          <p id="ch2-narrator-body" class="text-sm text-manimMuted leading-relaxed">
+            A state must be a self-contained snapshot of every variable needed for optimal decision-making. Even when continuous numbers make the outer set <span class="text-manimBlue font-semibold">S</span> infinite, every single state contains the exact same finite number of variables.
+          </p>
+          <div class="pt-2 border-t border-manimBorder space-y-2">
+            <div class="text-xs font-semibold text-manimWhite">Key Equations from Week 2</div>
+            <div class="p-2.5 rounded-lg bg-manimBg border border-manimBorder overflow-x-auto">
+              <div class="math-inline text-xs" data-tex="\sum_{s' \in S} p(s' \mid s, a) = 1, \quad \forall s \in S,\, \forall a \in A(s)"></div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-manimBg border border-manimBorder overflow-x-auto">
+              <div class="math-inline text-xs" data-tex="r(s, a, s') = \mathbb{E}[R_t \mid S_{t-1}=s, A_{t-1}=a, S_t=s']"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-manimCard border border-manimBorder rounded-2xl p-5 space-y-2.5">
+          <h4 class="text-sm font-semibold text-manimWhite">Why Action Space is Written <span class="math-inline" data-tex="A(s)"></span></h4>
+          <p class="text-xs text-manimMuted leading-relaxed">
+            Actions can technically depend on which state you are in (like legal chess moves). For simplicity, most Gym environments give the same actions in every state—and notice that both the <strong>agent's policy</strong> and the <strong>environment's transitions</strong> can be either deterministic or stochastic!
+          </p>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- CHAPTER 3: BANDIT WALK VS SLIPPERY CORRIDOR & GYM env.P                -->
+    <!-- ====================================================================== -->
+    <section id="chapter-3" class="chapter-panel grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Visual Stage: Graph + Gym P Side-by-Side -->
+      <div class="lg:col-span-8 bg-manimSurface border border-manimBorder rounded-2xl overflow-hidden shadow-2xl flex flex-col">
+        <!-- Controls Bar -->
+        <div class="px-4 sm:px-5 py-3 border-b border-manimBorder flex flex-wrap items-center justify-between gap-3 bg-manimCard/60">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-manimGreen glow-green"></span>
+            <h2 class="text-sm font-semibold tracking-wide uppercase text-manimWhite">Chapter 3 • Bandit Walk &amp; Gym <code class="font-mono text-manimBlue">env.P</code></h2>
+          </div>
+
+          <div class="inline-flex rounded-lg bg-manimBg p-1 border border-manimBorder">
+            <button id="ch3-mode-bw" type="button" class="px-3 py-1 rounded-md text-xs font-semibold transition">Bandit Walk (100%)</button>
+            <button id="ch3-mode-bsc" type="button" class="px-3 py-1 rounded-md text-xs font-semibold transition">Slippery Corridor (80/20)</button>
+          </div>
+        </div>
+
+        <!-- Corridor SVG Graph -->
+        <div class="manim-grid-bg p-4 relative">
+          <!-- Probability Slider & Action Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3 bg-manimCard/80 border border-manimBorder rounded-xl px-3.5 py-2.5">
+            <div class="flex items-center gap-3 flex-1 min-w-[210px]">
+              <label for="ch3-prob-slider" class="text-xs font-medium text-manimMuted whitespace-nowrap">
+                Forward Prob <span class="font-mono text-manimPurple font-bold" id="ch3-prob-readout">0.80</span>
+                <span class="text-[11px] text-manimMuted">(Slip: <span id="ch3-slip-readout" class="font-mono text-manimRed">0.20</span>)</span>
+              </label>
+              <input id="ch3-prob-slider" type="range" min="50" max="100" value="80" class="w-full max-w-[180px] manim-slider slider-purple" />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="ch3-act-left" type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-manimRed/15 hover:bg-manimRed/25 border border-manimRed/45 text-manimRed transition">
+                &larr; Action 0 (Left)
+              </button>
+              <button id="ch3-act-right" type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-manimGreen/15 hover:bg-manimGreen/25 border border-manimGreen/45 text-manimGreen transition">
+                Action 1 (Right) &rarr;
+              </button>
+              <button id="ch3-sim-100" type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-manimBlue text-manimBg hover:bg-manimBlue/90 transition">
+                Simulate 100 Episodes
+              </button>
+              <button id="ch3-reset-stats" type="button"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-manimBg hover:bg-manimBorder border border-manimBorder text-manimMuted transition">
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <!-- Manim Corridor Graph SVG -->
+          <svg id="ch3-svg" viewBox="0 0 760 275" class="w-full h-auto select-none">
+            <defs>
+              <marker id="ch3ArrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#FC6255" />
+              </marker>
+              <marker id="ch3ArrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#83C167" />
+              </marker>
+              <marker id="ch3ArrPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#9A72AC" />
+              </marker>
+              <marker id="ch3ArrMuted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+              </marker>
+            </defs>
+
+            <!-- Terminal Self-loops on State 0 (Hole) -->
+            <g id="ch3-edge-s0-a0" class="cursor-pointer">
+              <path d="M 102 104 C 44 48, 36 124, 96 124" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#ch3ArrMuted)" />
+              <text x="52" y="70" fill="#8B95A8" font-size="10.5" font-family="JetBrains Mono, monospace">a=0: 1.0</text>
+            </g>
+            <g id="ch3-edge-s0-a1" class="cursor-pointer">
+              <path d="M 102 174 C 44 230, 36 154, 96 154" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#ch3ArrMuted)" />
+              <text x="52" y="216" fill="#8B95A8" font-size="10.5" font-family="JetBrains Mono, monospace">a=1: 1.0</text>
+            </g>
+
+            <!-- Terminal Self-loops on State 2 (Goal) -->
+            <g id="ch3-edge-s2-a0" class="cursor-pointer">
+              <path d="M 658 104 C 716 48, 724 124, 664 124" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#ch3ArrMuted)" />
+              <text x="706" y="70" fill="#8B95A8" font-size="10.5" font-family="JetBrains Mono, monospace" text-anchor="end">a=0: 1.0</text>
+            </g>
+            <g id="ch3-edge-s2-a1" class="cursor-pointer">
+              <path d="M 658 174 C 716 230, 724 154, 664 154" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#ch3ArrMuted)" />
+              <text x="706" y="216" fill="#8B95A8" font-size="10.5" font-family="JetBrains Mono, monospace" text-anchor="end">a=1: 1.0</text>
+            </g>
+
+            <!-- Action 0 (Left) stem from State 1 -->
+            <line x1="336" y1="139" x2="262" y2="139" stroke="#FC6255" stroke-width="2.5" />
+            <circle cx="262" cy="139" r="6" fill="#FC6255" />
+            <text x="262" y="124" fill="#FC6255" font-size="12" font-weight="700" text-anchor="middle">a = 0</text>
+
+            <!-- Action 0 -> State 0 (Intended Left) -->
+            <g id="ch3-edge-s1-a0-left">
+              <path id="ch3-path-1-0-0" d="M 256 139 L 178 139" fill="none" stroke="#FC6255" stroke-width="3" marker-end="url(#ch3ArrRed)" />
+              <text id="ch3-lbl-1-0-0" x="218" y="128" fill="#ECEFF4" font-size="12" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle">0.80</text>
+            </g>
+
+            <!-- Action 0 -> State 2 (Slip backward to Goal!) -->
+            <g id="ch3-edge-s1-a0-slip">
+              <path id="ch3-path-1-0-2" d="M 262 145 C 330 245, 520 245, 588 164" fill="none" stroke="#9A72AC" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#ch3ArrPurple)" />
+              <text id="ch3-lbl-1-0-2" x="425" y="232" fill="#9A72AC" font-size="12" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle">slip: 0.20 (+1)</text>
+            </g>
+
+            <!-- Action 1 (Right) stem from State 1 -->
+            <line x1="424" y1="139" x2="498" y2="139" stroke="#83C167" stroke-width="2.5" />
+            <circle cx="498" cy="139" r="6" fill="#83C167" />
+            <text x="498" y="124" fill="#83C167" font-size="12" font-weight="700" text-anchor="middle">a = 1</text>
+
+            <!-- Action 1 -> State 2 (Intended Right to Goal!) -->
+            <g id="ch3-edge-s1-a1-right">
+              <path id="ch3-path-1-1-2" d="M 504 139 L 582 139" fill="none" stroke="#83C167" stroke-width="3" marker-end="url(#ch3ArrGreen)" />
+              <text id="ch3-lbl-1-1-2" x="542" y="128" fill="#83C167" font-size="12" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle">0.80</text>
+              <text x="568" y="114" fill="#F4D03F" font-size="12" font-family="JetBrains Mono, monospace" font-weight="700">+1.0</text>
+            </g>
+
+            <!-- Action 1 -> State 0 (Slip backward to Hole!) -->
+            <g id="ch3-edge-s1-a1-slip">
+              <path id="ch3-path-1-1-0" d="M 498 133 C 430 33, 240 33, 172 114" fill="none" stroke="#9A72AC" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#ch3ArrPurple)" />
+              <text id="ch3-lbl-1-1-0" x="335" y="54" fill="#9A72AC" font-size="12" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle">slip: 0.20 (0.0)</text>
+            </g>
+
+            <!-- STATE 0: HOLE -->
+            <g id="ch3-node-0" class="cursor-pointer">
+              <rect x="98" y="102" width="74" height="74" rx="10" fill="#2b1418" stroke="#FC6255" stroke-width="2.8" />
+              <text x="135" y="143" fill="#FC6255" font-size="24" font-weight="700" text-anchor="middle">0</text>
+              <text x="135" y="164" fill="#FC6255" font-size="10.5" font-weight="600" text-anchor="middle">HOLE</text>
+            </g>
+
+            <!-- STATE 1: START -->
+            <g id="ch3-node-1" class="cursor-pointer">
+              <circle cx="380" cy="139" r="44" fill="#132538" stroke="#58C4DD" stroke-width="3" />
+              <text x="380" y="144" fill="#58C4DD" font-size="26" font-weight="700" text-anchor="middle">1</text>
+              <text x="380" y="165" fill="#ECEFF4" font-size="10.5" font-weight="600" text-anchor="middle">START</text>
+            </g>
+
+            <!-- STATE 2: GOAL -->
+            <g id="ch3-node-2" class="cursor-pointer">
+              <rect x="588" y="102" width="74" height="74" rx="10" fill="#15291d" stroke="#83C167" stroke-width="2.8" />
+              <text x="625" y="143" fill="#83C167" font-size="24" font-weight="700" text-anchor="middle">2</text>
+              <text x="625" y="164" fill="#F4D03F" font-size="10.5" font-weight="700" text-anchor="middle">GOAL (+1)</text>
+            </g>
+
+            <!-- Particle Burst Layer -->
+            <g id="ch3-particles"></g>
+          </svg>
+
+          <!-- Live Simulation Metrics Bar -->
+          <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div class="bg-manimCard border border-manimBorder rounded-xl p-2.5">
+              <div class="text-manimMuted text-[11px]">Selected Policy</div>
+              <div id="ch3-stat-action" class="font-mono font-bold text-manimGreen mt-0.5">Action 1 (Right)</div>
+            </div>
+            <div class="bg-manimCard border border-manimBorder rounded-xl p-2.5">
+              <div class="text-manimMuted text-[11px]">Episodes Run</div>
+              <div id="ch3-stat-eps" class="font-mono font-bold text-manimWhite mt-0.5">0</div>
+            </div>
+            <div class="bg-manimCard border border-manimBorder rounded-xl p-2.5">
+              <div class="text-manimMuted text-[11px]">Empirical Avg Return</div>
+              <div id="ch3-stat-emp" class="font-mono font-bold text-manimYellow mt-0.5">&mdash;</div>
+            </div>
+            <div class="bg-manimCard border border-manimBorder rounded-xl p-2.5">
+              <div class="text-manimMuted text-[11px]">Theoretical <span class="font-serif italic">E[R]</span></div>
+              <div id="ch3-stat-theo" class="font-mono font-bold text-manimBlue mt-0.5">0.800</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Synced OpenAI Gym env.P Dictionary Viewer -->
+      <aside class="lg:col-span-4 flex flex-col gap-4">
+        <div class="bg-manimCard border border-manimBorder rounded-2xl overflow-hidden shadow-xl">
+          <div class="px-4 py-3 border-b border-manimBorder flex items-center justify-between bg-manimBg/70">
+            <span class="text-xs font-mono font-semibold text-manimBlue">env.P — Python Dictionary</span>
+            <span class="text-[11px] text-manimMuted">Hover lines to sync graph</span>
+          </div>
+          <div class="p-3.5 font-mono text-[11.5px] leading-relaxed bg-[#0c1018] overflow-x-auto">
+            <div class="text-manimMuted mb-1.5"># Tuple: (prob, next_s, reward, terminal)</div>
+            <div id="ch3-gym-code" class="space-y-0.5">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+          <div class="px-4 py-3 border-t border-manimBorder bg-manimCard text-xs space-y-1.5">
+            <div class="font-semibold text-manimWhite">Reading Gym's <code class="text-manimBlue">env.P</code> Structure</div>
+            <ul class="text-manimMuted space-y-1 text-[11.5px]">
+              <li><span class="text-manimBlue font-semibold">1. Outer key:</span> Current state <code class="font-mono">s</code> (0, 1, or 2)</li>
+              <li><span class="text-manimPurple font-semibold">2. Inner key:</span> Action <code class="font-mono">a</code> (0=Left, 1=Right)</li>
+              <li><span class="text-manimYellow font-semibold">3. Value:</span> List of 4-tuples <code class="font-mono">(p, s', r, done)</code></li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- CHAPTER 4: BEHAVIOR STRUCTURES, POLICY EVALUATION & LEARNERS           -->
+    <!-- ====================================================================== -->
+    <section id="chapter-4" class="chapter-panel grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Visual Stage -->
+      <div class="lg:col-span-7 xl:col-span-8 bg-manimSurface border border-manimBorder rounded-2xl overflow-hidden shadow-2xl flex flex-col">
+        <!-- Sub-tabs -->
+        <div class="px-4 sm:px-5 py-3 border-b border-manimBorder flex flex-wrap items-center justify-between gap-2 bg-manimCard/60">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-manimYellow glow-yellow"></span>
+            <h2 class="text-sm font-semibold tracking-wide uppercase text-manimWhite">Chapter 4 • Policies &amp; Evaluation</h2>
+          </div>
+          <div class="inline-flex rounded-xl bg-manimBg p-1 border border-manimBorder">
+            <button data-ch4-tab="behaviors" class="ch4-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">A. Behavior Structures</button>
+            <button data-ch4-tab="eval" class="ch4-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">B. 4-Step Policy Eval</button>
+            <button data-ch4-tab="learners" class="ch4-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">C. Evaluating Learners</button>
+          </div>
+        </div>
+
+        <!-- PART A: BEHAVIOR STRUCTURES -->
+        <div id="ch4-panel-behaviors" class="ch4-subpanel manim-grid-bg p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-semibold text-manimBlue">Fixed Plan vs. Conditional Plan vs. Stationary Policy</h3>
+              <p class="text-xs text-manimMuted">Toggle a slippery floor and watch why MDPs rely on stationary policies <span class="math-inline" data-tex="\pi(s) \to a"></span>.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="ch4-slip-toggle" type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-manimPurple/20 border border-manimPurple/50 text-manimPurple transition">
+                Floor: <strong id="ch4-slip-label">Slippery (40% slip)</strong>
+              </button>
+              <button id="ch4-run-behaviors" type="button"
+                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-manimGreen text-manimBg hover:bg-manimGreen/90 transition">
+                &#9654; Run Race
+              </button>
+            </div>
+          </div>
+
+          <!-- Two-track Corridor Race SVG -->
+          <div class="space-y-3">
+            <!-- Track 1: Fixed Plan -->
+            <div class="bg-manimCard border border-manimBorder rounded-xl p-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-manimRed/15 text-manimRed text-[11px] font-bold">FIXED PLAN</span>
+                  <span class="font-mono text-xs text-manimMuted">[Right, Right, Right] (3 steps hardcoded)</span>
+                </div>
+                <span id="ch4-plan-status" class="text-xs font-mono text-manimMuted">Ready</span>
+              </div>
+              <svg viewBox="0 0 600 76" class="w-full h-auto">
+                <rect x="20" y="16" width="120" height="44" rx="8" fill="#141e30" stroke="#58C4DD" stroke-width="1.6" />
+                <text x="80" y="42" fill="#58C4DD" font-size="12" font-weight="600" text-anchor="middle">State 0 (Start)</text>
+                <rect x="166" y="16" width="120" height="44" rx="8" fill="#141e30" stroke="#36415c" stroke-width="1.6" />
+                <text x="226" y="42" fill="#8B95A8" font-size="12" text-anchor="middle">State 1</text>
+                <rect x="312" y="16" width="120" height="44" rx="8" fill="#141e30" stroke="#36415c" stroke-width="1.6" />
+                <text x="372" y="42" fill="#8B95A8" font-size="12" text-anchor="middle">State 2</text>
+                <rect x="458" y="16" width="120" height="44" rx="8" fill="#15281e" stroke="#83C167" stroke-width="2" />
+                <text x="518" y="42" fill="#83C167" font-size="12" font-weight="700" text-anchor="middle">State 3 (Goal)</text>
+                <!-- Agent Orb 1 -->
+                <circle id="ch4-orb-plan" cx="80" cy="38" r="12" fill="#FC6255" stroke="#0b0e14" stroke-width="2" style="transition: cx 0.38s cubic-bezier(.22,1,.36,1);" />
+              </svg>
+            </div>
+
+            <!-- Track 2: Stationary Policy -->
+            <div class="bg-manimCard border border-manimBorder rounded-xl p-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-manimGreen/15 text-manimGreen text-[11px] font-bold">STATIONARY POLICY &pi;(s)</span>
+                  <span class="font-mono text-xs text-manimMuted">Every state maps directly &rarr; Right until Goal</span>
+                </div>
+                <span id="ch4-policy-status" class="text-xs font-mono text-manimMuted">Ready</span>
+              </div>
+              <svg viewBox="0 0 600 76" class="w-full h-auto">
+                <rect x="20" y="16" width="120" height="44" rx="8" fill="#141e30" stroke="#58C4DD" stroke-width="1.6" />
+                <text x="80" y="34" fill="#58C4DD" font-size="11" font-weight="600" text-anchor="middle">State 0</text>
+                <text x="80" y="51" fill="#83C167" font-size="11" font-family="JetBrains Mono, monospace" text-anchor="middle">&pi;(0)=Right &rarr;</text>
+
+                <rect x="166" y="16" width="120" height="44" rx="8" fill="#141e30" stroke="#36415c" stroke-width="1.6" />
+                <text x="226" y="34" fill="#8B95A8" font-size="11" text-anchor="middle">State 1</text>
+                <text x="226" y="51" fill="#83C167" font-size="11" font-family="JetBrains Mono, monospace" text-anchor="middle">&pi;(1)=Right &rarr;</text>
+
+                <rect x="312" y="16" width="120" height="44" rx="8" fill="#141e30" stroke="#36415c" stroke-width="1.6" />
+                <text x="372" y="34" fill="#8B95A8" font-size="11" text-anchor="middle">State 2</text>
+                <text x="372" y="51" fill="#83C167" font-size="11" font-family="JetBrains Mono, monospace" text-anchor="middle">&pi;(2)=Right &rarr;</text>
+
+                <rect x="458" y="16" width="120" height="44" rx="8" fill="#15281e" stroke="#83C167" stroke-width="2" />
+                <text x="518" y="42" fill="#83C167" font-size="12" font-weight="700" text-anchor="middle">State 3 (Goal)</text>
+                <!-- Agent Orb 2 -->
+                <circle id="ch4-orb-policy" cx="80" cy="38" r="12" fill="#83C167" stroke="#0b0e14" stroke-width="2" style="transition: cx 0.38s cubic-bezier(.22,1,.36,1);" />
+              </svg>
+            </div>
+
+            <!-- Compact comparison table including Conditional Plan -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+              <div class="p-3 rounded-xl bg-manimBg border border-manimRed/35">
+                <div class="font-semibold text-manimRed mb-1">1. Fixed Plan</div>
+                <p class="text-manimMuted text-[11.5px]">Fixed action sequence. Fast, but breaks immediately under stochasticity.</p>
+              </div>
+              <div class="p-3 rounded-xl bg-manimBg border border-manimYellow/35">
+                <div class="font-semibold text-manimYellow mb-1">2. Conditional Plan</div>
+                <p class="text-manimMuted text-[11.5px]">Program with nested <code class="font-mono">if/else</code> branches. Grows exponentially with horizon.</p>
+              </div>
+              <div class="p-3 rounded-xl bg-manimBg border border-manimGreen/35">
+                <div class="font-semibold text-manimGreen mb-1">3. Stationary Policy</div>
+                <p class="text-manimMuted text-[11.5px]">Same rule at every state (<code class="font-mono">&pi;(s)&rarr;a</code>). Handles slips automatically; optimal one always exists!</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PART B: 4-STEP POLICY EVALUATION PIPELINE -->
+        <div id="ch4-panel-eval" class="ch4-subpanel hidden manim-grid-bg p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-semibold text-manimYellow">4 Steps to Turn a Policy into One Scalar Number</h3>
+              <p class="text-xs text-manimMuted">Matches the lecture whiteboard: 3 stochastic trajectories collapsing into a single expected return.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="text-xs text-manimMuted flex items-center gap-2">
+                Horizon <span id="ch4-horizon-val" class="font-mono text-manimBlue font-bold">T=5</span>
+                <input id="ch4-horizon-slider" type="range" min="2" max="5" value="5" class="w-20 manim-slider" />
+              </label>
+              <label class="text-xs text-manimMuted flex items-center gap-2">
+                <span class="font-serif italic text-manimYellow">&gamma;=</span><span id="ch4-gamma-val" class="font-mono text-manimYellow font-bold">0.80</span>
+                <input id="ch4-gamma-slider" type="range" min="20" max="99" value="80" class="w-20 manim-slider slider-yellow" />
+              </label>
+            </div>
+          </div>
+
+          <!-- 4-Step Pipeline Selector -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button data-eval-step="1" class="ch4-eval-btn p-2 rounded-lg border text-left transition">
+              <div class="text-[10.5px] font-mono text-manimBlue font-bold">STEP 1</div>
+              <div class="text-xs font-semibold">State &rarr; Rewards</div>
+            </button>
+            <button data-eval-step="2" class="ch4-eval-btn p-2 rounded-lg border text-left transition">
+              <div class="text-[10.5px] font-mono text-manimRed font-bold">STEP 2</div>
+              <div class="text-xs font-semibold">Truncate at T</div>
+            </button>
+            <button data-eval-step="3" class="ch4-eval-btn p-2 rounded-lg border text-left transition">
+              <div class="text-[10.5px] font-mono text-manimYellow font-bold">STEP 3</div>
+              <div class="text-xs font-semibold">Discount Return</div>
+            </button>
+            <button data-eval-step="4" class="ch4-eval-btn p-2 rounded-lg border text-left transition">
+              <div class="text-[10.5px] font-mono text-manimGreen font-bold">STEP 4</div>
+              <div class="text-xs font-semibold">Expectation (Avg)</div>
+            </button>
+          </div>
+
+          <!-- Dynamic Policy Eval Tree SVG -->
+          <div class="bg-manimCard border border-manimBorder rounded-xl p-3">
+            <svg id="ch4-eval-svg" viewBox="0 0 740 245" class="w-full h-auto select-none">
+              <!-- Dynamically rendered by JS so T, gamma, and active step animate cleanly -->
+            </svg>
+          </div>
+        </div>
+
+        <!-- PART C: EVALUATING A LEARNER -->
+        <div id="ch4-panel-learners" class="ch4-subpanel hidden manim-grid-bg p-4 sm:p-6 space-y-4">
+          <div>
+            <h3 class="text-base font-semibold text-manimGreen">Evaluating an RL Learner (Efficiency &amp; Effectiveness)</h3>
+            <p class="text-xs text-manimMuted">Beyond how good the final policy is, we measure the resources an RL algorithm consumes to learn it.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-4 rounded-xl bg-manimCard border border-manimGreen/40 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-semibold text-manimGreen">1. Value of Returned Policy</span>
+                <span class="text-xs font-mono text-manimGreen">Effectiveness</span>
+              </div>
+              <p class="text-xs text-manimMuted">How close is the learned policy <span class="font-serif italic">&pi;</span> to the true optimal policy <span class="font-serif italic">&pi;*</span>?</p>
+            </div>
+            <div class="p-4 rounded-xl bg-manimCard border border-manimBlue/40 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-semibold text-manimBlue">2. Computational Complexity</span>
+                <span class="text-xs font-mono text-manimBlue">CPU Time</span>
+              </div>
+              <p class="text-xs text-manimMuted">How many floating-point operations or wall-clock seconds does the algorithm spend thinking?</p>
+            </div>
+            <div class="p-4 rounded-xl bg-manimCard border border-manimPurple/40 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-semibold text-manimPurple">3. Space Complexity</span>
+                <span class="text-xs font-mono text-manimPurple">Memory</span>
+              </div>
+              <p class="text-xs text-manimMuted">How much RAM is needed to store tables, replay buffers, or models (usually less limiting today).</p>
+            </div>
+            <div class="p-4 rounded-xl bg-manimCard border border-manimYellow/40 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-semibold text-manimYellow">4. Sample / Experience Complexity</span>
+                <span class="text-xs font-mono text-manimYellow">Data Needed</span>
+              </div>
+              <p class="text-xs text-manimMuted">How many environment interactions are needed to learn? Crucial when real-world trials are costly or risky!</p>
+            </div>
+          </div>
+
+          <!-- Interactive Compute vs Sample Complexity Trade-off -->
+          <div class="bg-manimCard border border-manimBorder rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-manimWhite">Interactive Trade-off: Compute Time vs. Sample Complexity</span>
+              <span id="ch4-tradeoff-tag" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-manimBlue/15 text-manimBlue border border-manimBlue/30">Balanced Approach</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-[11px] text-manimYellow font-medium whitespace-nowrap">Low Compute / Many Samples</span>
+              <input id="ch4-tradeoff-slider" type="range" min="10" max="90" value="50" class="w-full manim-slider" />
+              <span class="text-[11px] text-manimBlue font-medium whitespace-nowrap">High Compute / Few Samples</span>
+            </div>
+            <div class="grid grid-cols-2 gap-4 pt-1">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-manimBlue">Compute per Update</span>
+                  <span id="ch4-compute-pct" class="font-mono text-manimBlue font-bold">50%</span>
+                </div>
+                <div class="h-2.5 bg-manimBg rounded-full overflow-hidden border border-manimBorder">
+                  <div id="ch4-compute-bar" class="h-full bg-manimBlue rounded-full transition-all duration-200" style="width: 50%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-manimYellow">Environment Samples Needed</span>
+                  <span id="ch4-sample-pct" class="font-mono text-manimYellow font-bold">50%</span>
+                </div>
+                <div class="h-2.5 bg-manimBg rounded-full overflow-hidden border border-manimBorder">
+                  <div id="ch4-sample-bar" class="h-full bg-manimYellow rounded-full transition-all duration-200" style="width: 50%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chapter 4 Narrator Card -->
+      <aside class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4">
+        <div class="bg-manimCard border border-manimBorder rounded-2xl p-5 shadow-xl space-y-3">
+          <span class="text-xs font-mono uppercase tracking-wider text-manimYellow">Core Intuition</span>
+          <h3 id="ch4-narrator-title" class="text-lg font-semibold text-manimWhite">Why Stationary Policies Win in MDPs</h3>
+          <p id="ch4-narrator-body" class="text-sm text-manimMuted leading-relaxed">
+            In a deterministic world, a simple fixed plan like "go right 3 times" works fine. But add randomness—slipping backward even once—and a fixed plan runs out of steps before reaching the goal. A <span class="text-manimGreen font-semibold">stationary policy</span> maps every state directly to an action, so slipping just drops you into a state that already knows what to do!
+          </p>
+          <div class="p-3 rounded-xl bg-manimBg border border-manimBorder text-xs space-y-1.5">
+            <div class="text-manimYellow font-semibold">Fundamental MDP Theorem</div>
+            <p class="text-manimMuted">
+              For any finite discounted MDP, there is always at least one <strong>optimal stationary policy</strong> <span class="math-inline" data-tex="\pi^*"></span>—even though the space of all policies can be huge (<span class="math-inline" data-tex="|A|^{|S|}"></span>).
+            </p>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- CHAPTER 5: TIME, DISCOUNT FACTOR (GAMMA) & RECURSIVE RETURN (G_t)      -->
+    <!-- ====================================================================== -->
+    <section id="chapter-5" class="chapter-panel grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Visual Stage -->
+      <div class="lg:col-span-7 xl:col-span-8 bg-manimSurface border border-manimBorder rounded-2xl overflow-hidden shadow-2xl flex flex-col">
+        <!-- Controls Bar -->
+        <div class="px-4 sm:px-5 py-3 border-b border-manimBorder flex flex-wrap items-center justify-between gap-3 bg-manimCard/60">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-manimBlue glow-blue"></span>
+            <h2 class="text-sm font-semibold tracking-wide uppercase text-manimWhite">Chapter 5 • Discounting &amp; Recursive Return</h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-lg bg-manimBg p-0.5 border border-manimBorder text-xs">
+              <button id="ch5-mode-episodic" type="button" class="px-2.5 py-1 rounded-md font-semibold transition">Episodic</button>
+              <button id="ch5-mode-continuing" type="button" class="px-2.5 py-1 rounded-md font-semibold transition">Continuing (&infin;)</button>
+            </div>
+            <div class="inline-flex rounded-lg bg-manimBg p-0.5 border border-manimBorder text-xs">
+              <button id="ch5-scale-25" type="button" class="px-2.5 py-1 rounded-md font-mono font-semibold transition">t: 0&ndash;25</button>
+              <button id="ch5-scale-1000" type="button" class="px-2.5 py-1 rounded-md font-mono font-semibold transition">t: 0&ndash;1000</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Canvas + Bars Stage -->
+        <div class="manim-grid-bg p-4 sm:p-5 space-y-4">
+          <!-- Gamma Slider Header -->
+          <div class="bg-manimCard/90 border border-manimBorder rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3 flex-1 min-w-[230px]">
+              <label for="ch5-gamma-slider" class="text-sm font-medium text-manimWhite whitespace-nowrap">
+                Discount Factor <span class="font-serif italic text-manimYellow text-base">&gamma;</span> =
+                <span id="ch5-gamma-readout" class="font-mono font-bold text-manimYellow">0.80</span>
+              </label>
+              <input id="ch5-gamma-slider" type="range" min="0" max="99" value="80" class="w-full manim-slider slider-yellow" />
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-manimBg border border-manimBorder font-mono">
+                <span class="text-manimMuted">t=0:</span> <span class="text-manimGreen font-bold">1.000</span>
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-manimBg border border-manimBorder font-mono">
+                <span class="text-manimMuted">t=10:</span> <span id="ch5-val-t10" class="text-manimBlue font-bold">0.107</span>
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-manimBg border border-manimBorder font-mono">
+                <span class="text-manimMuted">t=1000:</span> <span id="ch5-val-t1000" class="text-manimRed font-bold">~0</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- HTML5 Canvas: 3Blue1Brown Coordinate Plot of y = gamma^t -->
+          <div class="relative bg-[#0a0d13] border border-manimBorder rounded-xl p-2 overflow-hidden">
+            <canvas id="ch5-canvas" class="w-full block rounded-lg" style="height: 220px;"></canvas>
+          </div>
+
+          <!-- Editable Reward Timeline & Visual Bar Decomposition -->
+          <div class="bg-manimCard border border-manimBorder rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-semibold text-manimWhite">
+                Reward Sequence Contribution to Return <span class="math-inline text-manimGreen" data-tex="G_0 = \sum_{k=0}^{T-1} \gamma^k R_{k+1}"></span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button data-preset="lecture" class="ch5-preset px-2.5 py-1 rounded-md text-[11px] font-medium bg-manimBg hover:bg-manimBorder border border-manimBorder text-manimWhite transition">Lecture Mix</button>
+                <button data-preset="delayed" class="ch5-preset px-2.5 py-1 rounded-md text-[11px] font-medium bg-manimBg hover:bg-manimBorder border border-manimBorder text-manimYellow transition">Now (+1) vs Later (+3)</button>
+                <button data-preset="const" class="ch5-preset px-2.5 py-1 rounded-md text-[11px] font-medium bg-manimBg hover:bg-manimBorder border border-manimBorder text-manimBlue transition">Constant +1</button>
+              </div>
+            </div>
+
+            <!-- 5 Interactive Bar Columns -->
+            <div id="ch5-bars-grid" class="grid grid-cols-5 gap-2 sm:gap-3 pt-1">
+              <!-- Populated dynamically via JS -->
+            </div>
+
+            <!-- Total Return Summary Strip -->
+            <div class="pt-2 border-t border-manimBorder flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="text-manimMuted">
+                <span id="ch5-task-summary">Episodic (T = 5 timesteps)</span>
+              </div>
+              <div class="flex items-center gap-4">
+                <span class="font-mono text-manimMuted">Raw Sum: <strong id="ch5-raw-sum" class="text-manimWhite">0.00</strong></span>
+                <span class="px-3 py-1 rounded-lg bg-manimGreen/15 border border-manimGreen/40 font-mono text-sm font-bold text-manimGreen">
+                  G&#8320; = <span id="ch5-discounted-sum">0.00</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chapter 5 Narrator & Animated Recursive Equivalence Box -->
+      <aside class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4">
+        <!-- Animated Recursive Return Equivalence -->
+        <div class="bg-manimCard border border-manimBorder rounded-2xl p-5 shadow-xl space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-mono uppercase tracking-wider text-manimBlue">Recursive Magic</span>
+            <button id="ch5-recurse-btn" type="button"
+              class="px-3 py-1 rounded-lg text-xs font-semibold bg-manimBlue/15 hover:bg-manimBlue/25 border border-manimBlue/50 text-manimBlue transition">
+              Highlight Substitution
+            </button>
+          </div>
+          <h3 class="text-base font-semibold text-manimWhite">The Recursive Return Equation</h3>
+
+          <!-- 3-Line Algebraic Transformation -->
+          <div class="space-y-2.5 bg-[#0a0d13] border border-manimBorder rounded-xl p-3.5 font-serif">
+            <!-- Line 1 -->
+            <div class="text-sm sm:text-base overflow-x-auto py-1">
+              <span class="text-manimGreen font-bold">G<sub>t</sub></span>
+              <span class="text-manimMuted"> = </span>
+              <span class="text-manimYellow font-semibold">R<sub>t+1</sub></span>
+              <span> + </span>
+              <span class="text-manimYellow">&gamma;</span><span class="text-manimBlue">R<sub>t+2</sub></span>
+              <span> + </span>
+              <span class="text-manimYellow">&gamma;&sup2;</span><span class="text-manimBlue">R<sub>t+3</sub></span>
+              <span> + </span>
+              <span class="text-manimYellow">&gamma;&sup3;</span><span class="text-manimBlue">R<sub>t+4</sub></span>
+              <span class="text-manimMuted"> + &hellip;</span>
+            </div>
+
+            <!-- Line 2: Factored with interactive glowing bracket -->
+            <div class="text-sm sm:text-base overflow-x-auto py-1 flex items-center flex-wrap gap-1">
+              <span class="text-manimGreen font-bold">G<sub>t</sub></span>
+              <span class="text-manimMuted">=</span>
+              <span class="text-manimYellow font-semibold">R<sub>t+1</sub></span>
+              <span>+</span>
+              <span class="text-manimYellow font-semibold">&gamma;</span>
+              <span id="ch5-tail-bracket" class="recursive-tail inline-flex items-center px-1.5 py-0.5 rounded-lg border border-transparent">
+                <span class="text-manimBlue">( R<sub>t+2</sub> + &gamma;R<sub>t+3</sub> + &gamma;&sup2;R<sub>t+4</sub> + &hellip; )</span>
+              </span>
+            </div>
+
+            <!-- Line 3: Final collapsed Bellman seed -->
+            <div id="ch5-final-eq" class="recursive-tail text-base sm:text-lg py-2 px-3 rounded-lg bg-manimBlue/10 border border-manimBlue/35 text-center">
+              <span class="text-manimGreen font-bold">G<sub>t</sub></span>
+              <span> = </span>
+              <span class="text-manimYellow font-bold">R<sub>t+1</sub></span>
+              <span> + </span>
+              <span class="text-manimYellow font-bold">&gamma;</span>
+              <span class="text-manimBlue font-bold">G<sub>t+1</sub></span>
+            </div>
+          </div>
+
+          <!-- Live Numeric Proof from user's sliders -->
+          <div class="p-3 rounded-xl bg-manimBg border border-manimBorder text-xs font-mono space-y-1">
+            <div class="text-manimMuted text-[11px] font-sans font-semibold">Live Numeric Check (Your Sequence):</div>
+            <div class="text-manimWhite">
+              <span class="text-manimGreen">G&#8320;</span> =
+              <span id="ch5-num-r1" class="text-manimYellow">0.00</span> +
+              <span id="ch5-num-g" class="text-manimYellow">0.80</span> &times;
+              <span id="ch5-num-g1" class="text-manimBlue">0.00</span> =
+              <span id="ch5-num-total" class="text-manimGreen font-bold">0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Time & Episodic vs Continuing Note -->
+        <div class="bg-manimCard border border-manimBorder rounded-2xl p-5 space-y-2.5 text-xs text-manimMuted leading-relaxed">
+          <h4 class="text-sm font-semibold text-manimWhite">Time, Episodes &amp; Trajectories</h4>
+          <p>
+            <strong class="text-manimWhite">Timestep &ne; Iteration:</strong> A timestep is the global environment clock. A complete run from initial state to terminal state is an <strong class="text-manimBlue">episode</strong>, and the recorded sequence of interactions is a <strong class="text-manimPurple">trajectory</strong>.
+          </p>
+          <p>
+            <strong class="text-manimYellow">Why discount?</strong> A <code class="font-mono">+1</code> reward right now is worth more than <code class="font-mono">+1</code> at step 1,000. In continuing tasks (no terminal state), <span class="math-inline" data-tex="\gamma < 1"></span> guarantees the infinite sum stays finite—and <span class="text-manimBlue font-semibold">G<sub>t</sub> = R<sub>t+1</sub> + &gamma;G<sub>t+1</sub></span> is the exact seed of next week's Bellman Equations!
+          </p>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER HINT ==================== -->
+  <footer class="border-t border-manimBorder/70 py-3 px-4 text-center text-xs text-manimMuted">
+    Tip: Use <kbd class="px-1.5 py-0.5 rounded bg-manimCard border border-manimBorder font-mono text-[11px] text-manimWhite">&larr;</kbd> and <kbd class="px-1.5 py-0.5 rounded bg-manimCard border border-manimBorder font-mono text-[11px] text-manimWhite">&rarr;</kbd> arrow keys to switch chapters • Georgia Tech OMSCS CS7642 RL Week 2
+  </footer>
+
+  <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+       * 0. KATEX MATH RENDERING HELPER (WITH GRACEFUL FALLBACK)
+       * ====================================================================== */
+      function renderAllMath() {
+        const nodes = document.querySelectorAll('.math-inline, .math-display');
+        nodes.forEach((el) => {
+          const tex = el.getAttribute('data-tex');
+          if (!tex) return;
+          const displayMode = el.classList.contains('math-display');
+          if (window.katex && typeof window.katex.render === 'function') {
+            try {
+              window.katex.render(tex, el, { displayMode, throwOnError: false });
+              return;
+            } catch (err) {
+              // Fallback below if KaTeX fails on expression
+            }
+          }
+          // Graceful Unicode/HTML fallback
+          el.textContent = tex
+            .replace(/\\mathcal\{S\}/g, 'S')
+            .replace(/\\mathbb\{E\}/g, 'E')
+            .replace(/\\sum_\{[^}]+\}/g, 'Σ')
+            .replace(/\\forall/g, '∀')
+            .replace(/\\in/g, '∈')
+            .replace(/\\mid/g, '|')
+            .replace(/\\gamma/g, 'γ')
+            .replace(/\\pi/g, 'π')
+            .replace(/\\to/g, '→')
+            .replace(/\\quad|\\;|\\,|\\textcolor\{[^}]+\}/g, ' ')
+            .replace(/[{}]/g, '');
+        });
+      }
+
+      /* ======================================================================
+       * 1. CHAPTER NAVIGATION & KEYBOARD SUPPORT
+       * ====================================================================== */
+      let currentChapter = 1;
+      const totalChapters = 5;
+
+      const chapterTabs = document.querySelectorAll('.chapter-tab');
+      const chapterPanels = document.querySelectorAll('.chapter-panel');
+      const btnPrev = document.getElementById('btn-prev-chapter');
+      const btnNext = document.getElementById('btn-next-chapter');
+      const chapterCounter = document.getElementById('chapter-counter');
+
+      function setChapter(num) {
+        currentChapter = Math.max(1, Math.min(totalChapters, num));
+
+        chapterPanels.forEach((panel, idx) => {
+          panel.classList.toggle('active', idx + 1 === currentChapter);
+        });
+
+        chapterTabs.forEach((tab) => {
+          const ch = Number(tab.dataset.chapter);
+          const badge = tab.querySelector('span');
+          if (ch === currentChapter) {
+            tab.className = 'chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border transition flex items-center gap-2 bg-manimBlue/15 border-manimBlue/60 text-manimWhite';
+            badge.className = 'w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold bg-manimBlue text-manimBg';
+          } else {
+            tab.className = 'chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition flex items-center gap-2 bg-manimCard/60 border-manimBorder text-manimMuted hover:text-manimWhite hover:border-manimBlue/35';
+            badge.className = 'w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold bg-manimBg text-manimMuted';
+          }
+        });
+
+        chapterCounter.textContent = `${currentChapter} / ${totalChapters}`;
+        btnPrev.disabled = currentChapter === 1;
+        btnNext.disabled = currentChapter === totalChapters;
+
+        // Ensure Chapter 5 Canvas resizes cleanly when opened
+        if (currentChapter === 5) {
+          requestAnimationFrame(() => {
+            resizeCh5Canvas();
+            drawCh5Plot(true);
+          });
+        }
+      }
+
+      chapterTabs.forEach((tab) => {
+        tab.addEventListener('click', () => setChapter(Number(tab.dataset.chapter)));
+      });
+      btnPrev.addEventListener('click', () => setChapter(currentChapter - 1));
+      btnNext.addEventListener('click', () => setChapter(currentChapter + 1));
+
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.key === 'ArrowRight') setChapter(currentChapter + 1);
+        if (e.key === 'ArrowLeft') setChapter(currentChapter - 1);
+      });
+
+      /* ======================================================================
+       * CHAPTER 1: RL INTERACTION LOOP ANIMATION
+       * ====================================================================== */
+      const ch1StepsInfo = [
+        {
+          badge: 'Step 1 of 4',
+          title: '1. Agent Perceives & Evaluates',
+          body: 'The agent receives the latest <span class="text-manimBlue font-medium">observation</span> and <span class="text-manimYellow font-medium">reward</span> from the environment. Inside its brain, it runs <strong>Evaluate</strong> to judge how well its current behavior performed.',
+          agentHighlight: 'evaluate'
+        },
+        {
+          badge: 'Step 2 of 4',
+          title: '2. Agent Improves & Takes an Action',
+          body: 'Using what it learned, the agent runs <strong>Improve</strong> to refine its policy, then enters <strong>Interact</strong> to send an action <span class="text-manimPurple font-semibold">A<sub>t</sub></span> to the environment.',
+          agentHighlight: 'improve'
+        },
+        {
+          badge: 'Step 3 of 4',
+          title: '3. Environment Transitions Internal State',
+          body: 'Receiving <span class="text-manimPurple font-semibold">A<sub>t</sub></span>, the environment combines it with its current true internal state to compute a stochastic or deterministic transition <span class="text-manimPurple font-mono">T(s, a, s\')</span> to a new state.',
+          agentHighlight: 'interact'
+        },
+        {
+          badge: 'Step 4 of 4',
+          title: '4. Environment Emits Observation & Reward',
+          body: 'The environment emits a new <span class="text-manimYellow font-medium">reward R<sub>t+1</sub></span> and <span class="text-manimBlue font-medium">observation O<sub>t+1</sub></span>. If partial observability is active, the observation filter masks parts of the true state!',
+          agentHighlight: 'evaluate'
+        }
+      ];
+
+      const ch1StatesSample = [
+        { trueStr: 's=(4,2,80%)', partialStr: 'o=(lidar:1.2m)' },
+        { trueStr: 's=(5,2,78%)', partialStr: 'o=(lidar:0.8m)' },
+        { trueStr: 's=(5,3,76%)', partialStr: 'o=(lidar:2.4m)' },
+        { trueStr: 's=(6,3,74%)', partialStr: 'o=(lidar:0.5m)' }
+      ];
+
+      let ch1Playing = true;
+      let ch1Step = 0; // 0..3
+      let ch1Progress = 0; // 0..1 within current step
+      let ch1FilterOn = false;
+      let ch1StateIdx = 0;
+      let ch1LastTs = 0;
+
+      const ch1PathAction = document.getElementById('ch1-path-action');
+      const ch1PathObs = document.getElementById('ch1-path-obs');
+      const ch1PathRew = document.getElementById('ch1-path-rew');
+      const ch1PathTrans = document.getElementById('ch1-path-transition');
+      const ch1OrbAction = document.getElementById('ch1-orb-action');
+      const ch1OrbObs = document.getElementById('ch1-orb-obs');
+      const ch1OrbRew = document.getElementById('ch1-orb-rew');
+      const ch1OrbTrans = document.getElementById('ch1-orb-trans');
+
+      function updateCh1UI() {
+        const info = ch1StepsInfo[ch1Step];
+        document.getElementById('ch1-narrator-badge').textContent = info.badge;
+        document.getElementById('ch1-narrator-title').textContent = info.title;
+        document.getElementById('ch1-narrator-body').innerHTML = info.body;
+
+        // Highlight step pills
+        document.querySelectorAll('.ch1-step-pill').forEach((pill) => {
+          const s = Number(pill.dataset.ch1Step);
+          if (s === ch1Step) {
+            pill.className = 'ch1-step-pill text-left p-2 rounded-lg border transition bg-manimBlue/15 border-manimBlue/60';
+          } else {
+            pill.className = 'ch1-step-pill text-left p-2 rounded-lg border transition bg-manimBg border-manimBorder opacity-70 hover:opacity-100';
+          }
+        });
+
+        // Highlight Agent internal node
+        const mapNodes = {
+          evaluate: document.getElementById('agent-step-evaluate').querySelector('rect'),
+          improve: document.getElementById('agent-step-improve').querySelector('rect'),
+          interact: document.getElementById('agent-step-interact').querySelector('rect')
+        };
+        Object.entries(mapNodes).forEach(([key, rect]) => {
+          if (key === info.agentHighlight) {
+            rect.setAttribute('fill', '#233554');
+            rect.setAttribute('stroke-width', '2.8');
+          } else {
+            rect.setAttribute('fill', '#182235');
+            rect.setAttribute('stroke-width', '1.4');
+          }
+        });
+
+        // Update state/observation text
+        const sample = ch1StatesSample[ch1StateIdx % ch1StatesSample.length];
+        document.getElementById('ch1-true-state-label').textContent = sample.trueStr;
+        const percEl = document.getElementById('ch1-perceived-text');
+        if (ch1FilterOn) {
+          percEl.textContent = `${sample.partialStr} [Filtered]`;
+          percEl.setAttribute('fill', '#9A72AC');
+        } else {
+          percEl.textContent = `${sample.trueStr.replace('s=', 'o=')} [Full]`;
+          percEl.setAttribute('fill', '#58C4DD');
+        }
+      }
+
+      function positionOrbAlongPath(orb, pathEl, t) {
+        if (!pathEl || typeof pathEl.getTotalLength !== 'function') return;
+        const len = pathEl.getTotalLength();
+        const pt = pathEl.getPointAtLength(Math.max(0, Math.min(1, t)) * len);
+        orb.setAttribute('cx', pt.x.toFixed(1));
+        orb.setAttribute('cy', pt.y.toFixed(1));
+      }
+
+      function renderCh1Orbs() {
+        ch1OrbAction.setAttribute('opacity', '0');
+        ch1OrbObs.setAttribute('opacity', '0');
+        ch1OrbRew.setAttribute('opacity', '0');
+        ch1OrbTrans.setAttribute('opacity', '0');
+
+        const stateCircle = document.getElementById('ch1-state-circle');
+        stateCircle.setAttribute('stroke-width', '2');
+
+        if (ch1Step === 0) {
+          // Step 1: Arriving into Agent
+          positionOrbAlongPath(ch1OrbObs, ch1PathObs, 0.72 + ch1Progress * 0.28);
+          positionOrbAlongPath(ch1OrbRew, ch1PathRew, 0.72 + ch1Progress * 0.28);
+          ch1OrbObs.setAttribute('opacity', String(1 - ch1Progress * 0.4));
+          ch1OrbRew.setAttribute('opacity', String(1 - ch1Progress * 0.4));
+        } else if (ch1Step === 1) {
+          // Step 2: Action traveling from Agent -> Environment
+          positionOrbAlongPath(ch1OrbAction, ch1PathAction, ch1Progress);
+          ch1OrbAction.setAttribute('opacity', '1');
+        } else if (ch1Step === 2) {
+          // Step 3: Internal Environment Transition self-loop
+          positionOrbAlongPath(ch1OrbTrans, ch1PathTrans, ch1Progress);
+          ch1OrbTrans.setAttribute('opacity', '1');
+          stateCircle.setAttribute('stroke-width', String(2 + Math.sin(ch1Progress * Math.PI) * 2.5));
+        } else if (ch1Step === 3) {
+          // Step 4: Emitting Observation & Reward from Environment -> Agent
+          positionOrbAlongPath(ch1OrbObs, ch1PathObs, ch1Progress * 0.75);
+          positionOrbAlongPath(ch1OrbRew, ch1PathRew, ch1Progress * 0.75);
+          ch1OrbObs.setAttribute('opacity', '1');
+          ch1OrbRew.setAttribute('opacity', '1');
+        }
+      }
+
+      function animateCh1(ts) {
+        if (!ch1LastTs) ch1LastTs = ts;
+        const dt = (ts - ch1LastTs) / 1000;
+        ch1LastTs = ts;
+
+        if (ch1Playing && currentChapter === 1) {
+          ch1Progress += dt * 0.55; // ~1.8s per step
+          if (ch1Progress >= 1) {
+            ch1Progress = 0;
+            ch1Step = (ch1Step + 1) % 4;
+            if (ch1Step === 2) ch1StateIdx++;
+            updateCh1UI();
+          }
+          renderCh1Orbs();
+        }
+        requestAnimationFrame(animateCh1);
+      }
+
+      document.getElementById('ch1-play-btn').addEventListener('click', () => {
+        ch1Playing = !ch1Playing;
+        document.getElementById('ch1-play-icon').innerHTML = ch1Playing ? '&#9646;&#9646;' : '&#9654;';
+        document.getElementById('ch1-play-label').textContent = ch1Playing ? 'Pause Cycle' : 'Play Cycle';
+      });
+
+      document.getElementById('ch1-step-btn').addEventListener('click', () => {
+        ch1Playing = false;
+        document.getElementById('ch1-play-icon').innerHTML = '&#9654;';
+        document.getElementById('ch1-play-label').textContent = 'Play Cycle';
+        ch1Step = (ch1Step + 1) % 4;
+        if (ch1Step === 2) ch1StateIdx++;
+        ch1Progress = 0.55;
+        updateCh1UI();
+        renderCh1Orbs();
+      });
+
+      document.querySelectorAll('.ch1-step-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          ch1Step = Number(pill.dataset.ch1Step);
+          ch1Progress = 0.5;
+          updateCh1UI();
+          renderCh1Orbs();
+        });
+      });
+
+      document.getElementById('ch1-filter-btn').addEventListener('click', () => {
+        ch1FilterOn = !ch1FilterOn;
+        document.getElementById('ch1-filter-status').textContent = ch1FilterOn ? 'ON (Partial)' : 'OFF';
+        const rect = document.getElementById('ch1-filter-rect');
+        const txt = document.getElementById('ch1-filter-text');
+        const sym = document.getElementById('ch1-obs-symbol');
+        if (ch1FilterOn) {
+          rect.setAttribute('fill', '#9A72AC');
+          rect.setAttribute('fill-opacity', '0.32');
+          rect.setAttribute('stroke', '#9A72AC');
+          rect.removeAttribute('stroke-dasharray');
+          txt.textContent = 'OBS FILTER';
+          txt.setAttribute('fill', '#ECEFF4');
+          sym.innerHTML = 'O<tspan dy="3" font-size="10">t+1</tspan><tspan dy="-3" font-style="normal" fill="#9A72AC"> &ne; S</tspan><tspan dy="3" font-size="10" fill="#9A72AC">t+1</tspan>';
+        } else {
+          rect.setAttribute('fill', '#182235');
+          rect.setAttribute('fill-opacity', '0.35');
+          rect.setAttribute('stroke', '#8B95A8');
+          rect.setAttribute('stroke-dasharray', '4 3');
+          txt.textContent = 'PASS-THROUGH';
+          txt.setAttribute('fill', '#8B95A8');
+          sym.innerHTML = 'O<tspan dy="3" font-size="10">t+1</tspan><tspan dy="-3" font-style="normal" fill="#8B95A8"> = S</tspan><tspan dy="3" font-size="10" fill="#8B95A8">t+1</tspan>';
+        }
+        updateCh1UI();
+      });
+
+      updateCh1UI();
+      renderCh1Orbs();
+      requestAnimationFrame(animateCh1);
+
+      /* ======================================================================
+       * CHAPTER 2: ANATOMY OF AN MDP & MARKOV PROPERTY
+       * ====================================================================== */
+      const ch2NarratorMap = {
+        states: {
+          title: 'State Spaces & Absorbing Terminals',
+          body: 'A state is a unique, self-contained configuration of the world. The state space <span class="text-manimBlue font-semibold">S</span> is a set of sets: the inner vector always has a finite, constant length, while the outer set can be infinite if any variable is continuous.'
+        },
+        markov: {
+          title: 'The Markov Property',
+          body: 'The transition probability to <span class="text-manimGreen font-semibold">S<sub>t+1</sub></span> depends <em>only</em> on the current state <span class="text-manimBlue font-semibold">S<sub>t</sub></span> and action <span class="text-manimPurple font-semibold">A<sub>t</sub></span>. Cutting off the entire history leaves the future distribution untouched!'
+        },
+        model: {
+          title: 'The Environment Model: T and R',
+          body: 'Together, the <span class="text-manimPurple font-semibold">Transition Function</span> and <span class="text-manimYellow font-semibold">Reward Function</span> form the <strong>model</strong> of the environment. Probabilities across all next states must sum to 1, and full <code class="font-mono text-manimYellow">R(s,a,s\')</code> captures the richest feedback.'
+        }
+      };
+
+      function setCh2Tab(tabName) {
+        document.querySelectorAll('.ch2-tab').forEach((btn) => {
+          const active = btn.dataset.ch2Tab === tabName;
+          btn.className = active
+            ? 'ch2-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-manimPurple/25 text-manimWhite border border-manimPurple/50'
+            : 'ch2-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-manimMuted hover:text-manimWhite';
+        });
+        document.querySelectorAll('.ch2-subpanel').forEach((p) => p.classList.add('hidden'));
+        document.getElementById(`ch2-panel-${tabName}`).classList.remove('hidden');
+
+        document.getElementById('ch2-narrator-title').textContent = ch2NarratorMap[tabName].title;
+        document.getElementById('ch2-narrator-body').innerHTML = ch2NarratorMap[tabName].body;
+      }
+
+      document.querySelectorAll('.ch2-tab').forEach((btn) => {
+        btn.addEventListener('click', () => setCh2Tab(btn.dataset.ch2Tab));
+      });
+      setCh2Tab('states');
+
+      // Populate Frozen Lake 4x4 Discrete Grid
+      const flGrid = document.getElementById('ch2-fl-grid');
+      const flHoles = new Set([5, 7, 11, 12]);
+      for (let i = 0; i < 16; i++) {
+        const cell = document.createElement('div');
+        let cls = 'bg-manimBg border-manimBorder text-manimBlue';
+        let tag = '';
+        if (i === 0) { cls = 'bg-manimGreen/15 border-manimGreen text-manimGreen'; tag = 'S₀'; }
+        else if (i === 15) { cls = 'bg-manimYellow/15 border-manimYellow text-manimYellow'; tag = 'G'; }
+        else if (flHoles.has(i)) { cls = 'bg-manimRed/15 border-manimRed text-manimRed'; tag = 'H'; }
+        cell.className = `h-12 rounded-lg border flex flex-col items-center justify-center font-mono text-xs transition hover:scale-105 ${cls}`;
+        cell.innerHTML = `<span class="font-bold">[${i}]</span>${tag ? `<span class="text-[9px] opacity-80">${tag}</span>` : ''}`;
+        flGrid.appendChild(cell);
+      }
+
+      // Toggle Discrete vs Continuous
+      const btnDisc = document.getElementById('ch2-btn-discrete');
+      const btnCont = document.getElementById('ch2-btn-continuous');
+      btnDisc.addEventListener('click', () => {
+        document.getElementById('ch2-discrete-view').classList.remove('hidden');
+        document.getElementById('ch2-continuous-view').classList.add('hidden');
+        btnDisc.className = 'px-3 py-1 rounded-md text-xs font-semibold bg-manimBlue text-manimBg transition';
+        btnCont.className = 'px-3 py-1 rounded-md text-xs font-semibold text-manimMuted hover:text-manimWhite transition';
+      });
+      btnCont.addEventListener('click', () => {
+        document.getElementById('ch2-discrete-view').classList.add('hidden');
+        document.getElementById('ch2-continuous-view').classList.remove('hidden');
+        btnCont.className = 'px-3 py-1 rounded-md text-xs font-semibold bg-manimPurple text-white transition';
+        btnDisc.className = 'px-3 py-1 rounded-md text-xs font-semibold text-manimMuted hover:text-manimWhite transition';
+      });
+
+      // Markov Property Controls
+      let historyCut = false;
+      const pastGroup = document.getElementById('ch2-past-group');
+      const cutLine = document.getElementById('ch2-cut-line');
+      const cutBtn = document.getElementById('ch2-cut-history');
+      const pastScenarios = [
+        { s1: 'pos=0', a1: 'A=Right', s2: 'pos=1', a2: 'A=Right' },
+        { s1: 'pos=9', a1: 'A=West', s2: 'pos=5', a2: 'A=South' },
+        { s1: 'pos=2', a1: 'A=Stay', s2: 'pos=2', a2: 'A=Stay' },
+        { s1: 'pos=4', a1: 'A=North', s2: 'pos=3', a2: 'A=West' }
+      ];
+      let pastIdx = 0;
+
+      cutBtn.addEventListener('click', () => {
+        historyCut = !historyCut;
+        pastGroup.style.opacity = historyCut ? '0.14' : '1';
+        cutLine.style.opacity = historyCut ? '1' : '0';
+        cutBtn.innerHTML = historyCut ? 'Restore Past History' : '&#9986; Cut / Hide Past History';
+        const badge = document.getElementById('ch2-invariant-badge');
+        badge.textContent = historyCut ? 'STILL IDENTICAL! (0.70, 0.20, 0.10)' : 'UNCHANGED! (Sum = 1.00)';
+      });
+
+      document.getElementById('ch2-randomize-past').addEventListener('click', () => {
+        pastIdx = (pastIdx + 1) % pastScenarios.length;
+        const sc = pastScenarios[pastIdx];
+        document.getElementById('ch2-past-val-1').textContent = sc.s1;
+        document.getElementById('ch2-past-act-1').textContent = sc.a1;
+        document.getElementById('ch2-past-val-2').textContent = sc.s2;
+        document.getElementById('ch2-past-act-2').textContent = sc.a2;
+        const badge = document.getElementById('ch2-invariant-badge');
+        badge.textContent = 'PAST CHANGED — FUTURE INVARIANT!';
+      });
+
+      // Transition Function Auto-Normalizing Sliders
+      const pSliders = [
+        document.getElementById('ch2-p0'),
+        document.getElementById('ch2-p1'),
+        document.getElementById('ch2-p2')
+      ];
+      let pVals = [0.7, 0.2, 0.1];
+
+      function renderTransitionModel() {
+        pVals.forEach((p, idx) => {
+          document.getElementById(`ch2-p${idx}-val`).textContent = p.toFixed(2);
+          document.getElementById(`ch2-tlabel-${idx}`).textContent = `s'${idx + 1}: ${p.toFixed(2)}`;
+          const line = document.getElementById(`ch2-tline-${idx}`);
+          line.setAttribute('stroke-width', (1 + p * 6.5).toFixed(1));
+          line.setAttribute('stroke-opacity', (0.25 + p * 0.75).toFixed(2));
+          pSliders[idx].value = Math.round(p * 100);
+        });
+      }
+
+      pSliders.forEach((slider, changedIdx) => {
+        slider.addEventListener('input', () => {
+          const newVal = Number(slider.value) / 100;
+          const remaining = 1 - newVal;
+          const otherIdxs = [0, 1, 2].filter((i) => i !== changedIdx);
+          const otherSum = pVals[otherIdxs[0]] + pVals[otherIdxs[1]];
+
+          pVals[changedIdx] = newVal;
+          if (otherSum > 0.0001) {
+            pVals[otherIdxs[0]] = (pVals[otherIdxs[0]] / otherSum) * remaining;
+            pVals[otherIdxs[1]] = (pVals[otherIdxs[1]] / otherSum) * remaining;
+          } else {
+            pVals[otherIdxs[0]] = remaining / 2;
+            pVals[otherIdxs[1]] = remaining / 2;
+          }
+          renderTransitionModel();
+        });
+      });
+      renderTransitionModel();
+
+      // Reward Signature Comparator
+      const rewModes = {
+        sas: {
+          html: `<div class="text-manimYellow font-semibold">Most Explicit &amp; Complete</div>
+                 <div class="font-mono text-[11px] space-y-1 text-manimWhite">
+                   <div>R(s, East, <span class="text-manimGreen">s'₁=Goal</span>) = <span class="text-manimGreen">+1.0</span></div>
+                   <div>R(s, East, <span class="text-manimBlue">s'₂=Stay</span>) = <span class="text-manimYellow">-0.1</span> (step cost)</div>
+                   <div>R(s, East, <span class="text-manimRed">s'₃=Hole</span>) = <span class="text-manimRed">-5.0</span> (penalty)</div>
+                 </div>
+                 <p class="text-[11px] text-manimMuted">You can always ignore <em>a</em> or <em>s'</em> if unused, but you can't recover them from R(s)!</p>`
+        },
+        sa: {
+          html: `<div class="text-manimBlue font-semibold">State-Action Average</div>
+                 <div class="font-mono text-[11px] text-manimWhite">
+                   R(s, East) = E[R<sub>t</sub> | s, East] = <span class="text-manimBlue">+0.18</span>
+                 </div>
+                 <p class="text-[11px] text-manimMuted">Collapses all stochastic next states <span class="font-mono">s'</span> into one expectation for taking East in state <span class="font-mono">s</span>.</p>`
+        },
+        s: {
+          html: `<div class="text-manimPurple font-semibold">State-Only Reward</div>
+                 <div class="font-mono text-[11px] text-manimWhite">
+                   R(s) = <span class="text-manimPurple">-0.04</span> (living reward)
+                 </div>
+                 <p class="text-[11px] text-manimMuted">Depends solely on being in state <span class="font-mono">s</span>—cannot distinguish whether an expensive action or lucky slip happened.</p>`
+        }
+      };
+
+      function setRewMode(mode) {
+        document.querySelectorAll('.ch2-rew-btn').forEach((b) => {
+          const act = b.dataset.rewMode === mode;
+          b.className = act
+            ? 'ch2-rew-btn flex-1 py-1.5 rounded-md text-xs font-mono font-semibold transition bg-manimYellow text-manimBg'
+            : 'ch2-rew-btn flex-1 py-1.5 rounded-md text-xs font-mono font-semibold transition text-manimMuted hover:text-manimWhite';
+        });
+        document.getElementById('ch2-rew-detail').innerHTML = rewModes[mode].html;
+      }
+      document.querySelectorAll('.ch2-rew-btn').forEach((b) => {
+        b.addEventListener('click', () => setRewMode(b.dataset.rewMode));
+      });
+      setRewMode('sas');
+
+      /* ======================================================================
+       * CHAPTER 3: BANDIT WALK VS SLIPPERY CORRIDOR & GYM env.P
+       * ====================================================================== */
+      let ch3Prob = 0.80; // Forward probability
+      let ch3SelectedAction = 1; // 0 = Left, 1 = Right
+      let ch3TotalEps = 0;
+      let ch3TotalReward = 0;
+
+      const ch3Slider = document.getElementById('ch3-prob-slider');
+      const ch3BtnBW = document.getElementById('ch3-mode-bw');
+      const ch3BtnBSC = document.getElementById('ch3-mode-bsc');
+      const ch3ParticlesLayer = document.getElementById('ch3-particles');
+
+      function updateCh3GraphAndCode() {
+        const p = ch3Prob;
+        const slip = Number((1 - p).toFixed(2));
+        const isDet = slip === 0;
+
+        document.getElementById('ch3-prob-readout').textContent = p.toFixed(2);
+        document.getElementById('ch3-slip-readout').textContent = slip.toFixed(2);
+        ch3Slider.value = Math.round(p * 100);
+
+        // Toggle buttons style
+        ch3BtnBW.className = isDet
+          ? 'px-3 py-1 rounded-md text-xs font-semibold transition bg-manimBlue text-manimBg'
+          : 'px-3 py-1 rounded-md text-xs font-semibold transition text-manimMuted hover:text-manimWhite';
+        ch3BtnBSC.className = !isDet
+          ? 'px-3 py-1 rounded-md text-xs font-semibold transition bg-manimPurple text-white'
+          : 'px-3 py-1 rounded-md text-xs font-semibold transition text-manimMuted hover:text-manimWhite';
+
+        // Update SVG edge labels & visibility
+        document.getElementById('ch3-lbl-1-0-0').textContent = p.toFixed(2);
+        document.getElementById('ch3-lbl-1-1-2').textContent = p.toFixed(2);
+
+        const slip0Group = document.getElementById('ch3-edge-s1-a0-slip');
+        const slip1Group = document.getElementById('ch3-edge-s1-a1-slip');
+        slip0Group.style.opacity = isDet ? '0.08' : '1';
+        slip1Group.style.opacity = isDet ? '0.08' : '1';
+        document.getElementById('ch3-lbl-1-0-2').textContent = `slip: ${slip.toFixed(2)} (+1)`;
+        document.getElementById('ch3-lbl-1-1-0').textContent = `slip: ${slip.toFixed(2)} (0.0)`;
+
+        // Update theoretical expected return
+        const theo = ch3SelectedAction === 1 ? p : slip;
+        document.getElementById('ch3-stat-action').textContent = ch3SelectedAction === 1 ? 'Action 1 (Right)' : 'Action 0 (Left)';
+        document.getElementById('ch3-stat-action').className = ch3SelectedAction === 1
+          ? 'font-mono font-bold text-manimGreen mt-0.5'
+          : 'font-mono font-bold text-manimRed mt-0.5';
+        document.getElementById('ch3-stat-theo').textContent = theo.toFixed(3);
+        document.getElementById('ch3-stat-eps').textContent = String(ch3TotalEps);
+        document.getElementById('ch3-stat-emp').textContent = ch3TotalEps > 0 ? (ch3TotalReward / ch3TotalEps).toFixed(3) : '—';
+
+        // Rebuild synced Gym env.P dictionary
+        const s1a0 = isDet
+          ? `[(<span class="text-manimPurple">${p.toFixed(1)}</span>, <span class="text-manimRed">0</span>, <span class="text-manimYellow">0.0</span>, <span class="text-manimBlue">True</span>)]`
+          : `[(<span class="text-manimPurple">${p.toFixed(2)}</span>, <span class="text-manimRed">0</span>, <span class="text-manimYellow">0.0</span>, <span class="text-manimBlue">True</span>), (<span class="text-manimPurple">${slip.toFixed(2)}</span>, <span class="text-manimGreen">2</span>, <span class="text-manimYellow">1.0</span>, <span class="text-manimBlue">True</span>)]`;
+
+        const s1a1 = isDet
+          ? `[(<span class="text-manimPurple">${p.toFixed(1)}</span>, <span class="text-manimGreen">2</span>, <span class="text-manimYellow">1.0</span>, <span class="text-manimBlue">True</span>)]`
+          : `[(<span class="text-manimPurple">${p.toFixed(2)}</span>, <span class="text-manimGreen">2</span>, <span class="text-manimYellow">1.0</span>, <span class="text-manimBlue">True</span>), (<span class="text-manimPurple">${slip.toFixed(2)}</span>, <span class="text-manimRed">0</span>, <span class="text-manimYellow">0.0</span>, <span class="text-manimBlue">True</span>)]`;
+
+        const envName = isDet ? 'BanditWalk-v0' : 'BanditSlipperyWalk-v0';
+        const codeEl = document.getElementById('ch3-gym-code');
+        codeEl.innerHTML = `
+          <div class="text-manimWhite">P = {</div>
+          <div class="pl-3 text-manimRed font-bold">0: { <span class="text-manimMuted font-normal"># Hole (Terminal)</span></div>
+          <div class="gym-line pl-6 cursor-pointer" data-sync="s0a0"><span class="text-manimMuted">0:</span> [(1.0, 0, 0.0, True)],</div>
+          <div class="gym-line pl-6 cursor-pointer" data-sync="s0a1"><span class="text-manimMuted">1:</span> [(1.0, 0, 0.0, True)]</div>
+          <div class="pl-3 text-manimWhite">},</div>
+          <div class="pl-3 text-manimBlue font-bold">1: { <span class="text-manimMuted font-normal"># Start State</span></div>
+          <div class="gym-line pl-6 cursor-pointer ${ch3SelectedAction === 0 ? 'highlighted-red' : ''}" data-sync="s1a0"><span class="text-manimRed font-bold">0:</span> ${s1a0},</div>
+          <div class="gym-line pl-6 cursor-pointer ${ch3SelectedAction === 1 ? 'highlighted-green' : ''}" data-sync="s1a1"><span class="text-manimGreen font-bold">1:</span> ${s1a1}</div>
+          <div class="pl-3 text-manimWhite">},</div>
+          <div class="pl-3 text-manimGreen font-bold">2: { <span class="text-manimMuted font-normal"># Goal (Terminal)</span></div>
+          <div class="gym-line pl-6 cursor-pointer" data-sync="s2a0"><span class="text-manimMuted">0:</span> [(1.0, 2, 0.0, True)],</div>
+          <div class="gym-line pl-6 cursor-pointer" data-sync="s2a1"><span class="text-manimMuted">1:</span> [(1.0, 2, 0.0, True)]</div>
+          <div class="pl-3 text-manimWhite">}</div>
+          <div class="text-manimWhite">}</div>
+          <div class="mt-2 pt-2 border-t border-manimBorder/60 text-manimMuted text-[11px]"># P = gym.make('${envName}').env.P</div>
+        `;
+
+        // Attach hover sync between Gym P rows and SVG edges
+        codeEl.querySelectorAll('.gym-line').forEach((line) => {
+          line.addEventListener('mouseenter', () => highlightCh3Edge(line.dataset.sync, true));
+          line.addEventListener('mouseleave', () => highlightCh3Edge(line.dataset.sync, false));
+          line.addEventListener('click', () => {
+            if (line.dataset.sync === 's1a0') runSingleCh3Episode(0);
+            if (line.dataset.sync === 's1a1') runSingleCh3Episode(1);
+          });
+        });
+      }
+
+      function highlightCh3Edge(key, on) {
+        const edgeMap = {
+          s0a0: ['ch3-edge-s0-a0'],
+          s0a1: ['ch3-edge-s0-a1'],
+          s1a0: ['ch3-edge-s1-a0-left', 'ch3-edge-s1-a0-slip'],
+          s1a1: ['ch3-edge-s1-a1-right', 'ch3-edge-s1-a1-slip'],
+          s2a0: ['ch3-edge-s2-a0'],
+          s2a1: ['ch3-edge-s2-a1']
+        };
+        const ids = edgeMap[key] || [];
+        ids.forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.style.filter = on ? 'drop-shadow(0 0 9px rgba(244, 208, 63, 0.9))' : '';
+        });
+      }
+
+      function spawnCh3Particle(pathId, color, delayMs = 0) {
+        const pathEl = document.getElementById(pathId);
+        if (!pathEl) return;
+        const len = pathEl.getTotalLength();
+
+        setTimeout(() => {
+          const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          dot.setAttribute('r', '5.5');
+          dot.setAttribute('fill', color);
+          dot.setAttribute('filter', color === '#83C167' ? 'url(#glowYellow)' : 'url(#glowPurple)');
+          ch3ParticlesLayer.appendChild(dot);
+
+          const start = performance.now();
+          const dur = 520;
+          function tick(now) {
+            const t = Math.min(1, (now - start) / dur);
+            const pt = pathEl.getPointAtLength(t * len);
+            dot.setAttribute('cx', pt.x.toFixed(1));
+            dot.setAttribute('cy', pt.y.toFixed(1));
+            dot.setAttribute('opacity', String(1 - t * 0.35));
+            if (t < 1) {
+              requestAnimationFrame(tick);
+            } else {
+              dot.remove();
+            }
+          }
+          requestAnimationFrame(tick);
+        }, delayMs);
+      }
+
+      function sampleCh3Outcome(action) {
+        const forward = Math.random() < ch3Prob;
+        if (action === 1) {
+          // Right intended -> Goal (2) if forward, Hole (0) if slip
+          return forward
+            ? { path: 'ch3-path-1-1-2', reward: 1, color: '#83C167' }
+            : { path: 'ch3-path-1-1-0', reward: 0, color: '#FC6255' };
+        } else {
+          // Left intended -> Hole (0) if forward, Goal (2) if slip
+          return forward
+            ? { path: 'ch3-path-1-0-0', reward: 0, color: '#FC6255' }
+            : { path: 'ch3-path-1-0-2', reward: 1, color: '#F4D03F' };
+        }
+      }
+
+      function runSingleCh3Episode(action) {
+        if (ch3SelectedAction !== action) {
+          ch3SelectedAction = action;
+          ch3TotalEps = 0;
+          ch3TotalReward = 0;
+        }
+        const res = sampleCh3Outcome(action);
+        ch3TotalEps += 1;
+        ch3TotalReward += res.reward;
+        spawnCh3Particle(res.path, res.color, 0);
+        updateCh3GraphAndCode();
+      }
+
+      ch3Slider.addEventListener('input', () => {
+        ch3Prob = Number(ch3Slider.value) / 100;
+        ch3TotalEps = 0;
+        ch3TotalReward = 0;
+        updateCh3GraphAndCode();
+      });
+
+      ch3BtnBW.addEventListener('click', () => {
+        ch3Prob = 1.0;
+        ch3TotalEps = 0;
+        ch3TotalReward = 0;
+        updateCh3GraphAndCode();
+      });
+
+      ch3BtnBSC.addEventListener('click', () => {
+        ch3Prob = 0.8;
+        ch3TotalEps = 0;
+        ch3TotalReward = 0;
+        updateCh3GraphAndCode();
+      });
+
+      document.getElementById('ch3-act-left').addEventListener('click', () => runSingleCh3Episode(0));
+      document.getElementById('ch3-act-right').addEventListener('click', () => runSingleCh3Episode(1));
+
+      document.getElementById('ch3-sim-100').addEventListener('click', () => {
+        for (let i = 0; i < 100; i++) {
+          const res = sampleCh3Outcome(ch3SelectedAction);
+          ch3TotalEps += 1;
+          ch3TotalReward += res.reward;
+          if (i < 24) {
+            spawnCh3Particle(res.path, res.color, i * 22);
+          }
+        }
+        updateCh3GraphAndCode();
+      });
+
+      document.getElementById('ch3-reset-stats').addEventListener('click', () => {
+        ch3TotalEps = 0;
+        ch3TotalReward = 0;
+        updateCh3GraphAndCode();
+      });
+
+      updateCh3GraphAndCode();
+
+      /* ======================================================================
+       * CHAPTER 4: BEHAVIOR STRUCTURES, 4-STEP POLICY EVAL & LEARNERS
+       * ====================================================================== */
+      const ch4Narrator = {
+        behaviors: {
+          title: 'Why Stationary Policies Win in MDPs',
+          body: 'A <span class="text-manimRed font-semibold">Fixed Plan</span> blindly executes a preset sequence of actions. On a slippery floor, a single slip leaves it stranded! A <span class="text-manimGreen font-semibold">Stationary Policy</span> maps every state directly to an action (<code class="font-mono">&pi;(s)&rarr;a</code>), automatically recovering from any slip.'
+        },
+        eval: {
+          title: 'Evaluating a Policy in 4 Steps',
+          body: 'Because stochastic environments produce many possible trajectories under the same policy, we evaluate a policy by: (1) turning transitions into immediate rewards, (2) truncating at horizon <span class="text-manimBlue font-mono">T</span>, (3) discounting each sequence with <span class="text-manimYellow font-serif italic">&gamma;</span>, and (4) taking the <span class="text-manimGreen font-semibold">expectation (weighted average)</span>.'
+        },
+        learners: {
+          title: 'Evaluating Learners: Compute vs. Samples',
+          body: 'In RL, we don\'t just ask if an algorithm finds a good policy—we also measure <strong>sample (experience) complexity</strong>: how many interactions with the world it needs. Often you can spend more CPU compute per step to dramatically cut down required real-world data.'
+        }
+      };
+
+      function setCh4Tab(tabName) {
+        document.querySelectorAll('.ch4-tab').forEach((btn) => {
+          const act = btn.dataset.ch4Tab === tabName;
+          btn.className = act
+            ? 'ch4-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-manimYellow/20 text-manimYellow border border-manimYellow/50'
+            : 'ch4-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-manimMuted hover:text-manimWhite';
+        });
+        document.querySelectorAll('.ch4-subpanel').forEach((p) => p.classList.add('hidden'));
+        document.getElementById(`ch4-panel-${tabName}`).classList.remove('hidden');
+
+        document.getElementById('ch4-narrator-title').textContent = ch4Narrator[tabName].title;
+        document.getElementById('ch4-narrator-body').innerHTML = ch4Narrator[tabName].body;
+      }
+
+      document.querySelectorAll('.ch4-tab').forEach((btn) => {
+        btn.addEventListener('click', () => setCh4Tab(btn.dataset.ch4Tab));
+      });
+      setCh4Tab('behaviors');
+
+      // Part A: Behavior Structures Race
+      let ch4Slippery = true;
+      let ch4RaceTimer = null;
+      const ch4CellX = [80, 226, 372, 518];
+
+      document.getElementById('ch4-slip-toggle').addEventListener('click', () => {
+        ch4Slippery = !ch4Slippery;
+        document.getElementById('ch4-slip-label').textContent = ch4Slippery ? 'Slippery (40% slip)' : 'Deterministic (0% slip)';
+      });
+
+      document.getElementById('ch4-run-behaviors').addEventListener('click', () => {
+        if (ch4RaceTimer) clearInterval(ch4RaceTimer);
+        let planPos = 0, planStep = 0;
+        let polPos = 0, polStep = 0;
+
+        const orbPlan = document.getElementById('ch4-orb-plan');
+        const orbPol = document.getElementById('ch4-orb-policy');
+        const stPlan = document.getElementById('ch4-plan-status');
+        const stPol = document.getElementById('ch4-policy-status');
+
+        orbPlan.setAttribute('cx', ch4CellX[0]);
+        orbPol.setAttribute('cx', ch4CellX[0]);
+        stPlan.textContent = 'Running...';
+        stPlan.className = 'text-xs font-mono text-manimYellow';
+        stPol.textContent = 'Running...';
+        stPol.className = 'text-xs font-mono text-manimYellow';
+
+        // Guarantee at least one slip on step 1 if slippery so demo is crystal clear
+        ch4RaceTimer = setInterval(() => {
+          const slipped = ch4Slippery && (planStep === 1 ? true : Math.random() < 0.35);
+
+          // Fixed Plan: only 3 hardcoded moves
+          if (planStep < 3) {
+            planStep++;
+            if (!slipped) planPos = Math.min(3, planPos + 1);
+            orbPlan.setAttribute('cx', ch4CellX[planPos]);
+            if (planStep === 3) {
+              if (planPos === 3) {
+                stPlan.textContent = 'Reached Goal (3 steps)';
+                stPlan.className = 'text-xs font-mono text-manimGreen font-bold';
+              } else {
+                stPlan.textContent = `FAILED! Out of moves at State ${planPos}`;
+                stPlan.className = 'text-xs font-mono text-manimRed font-bold';
+              }
+            }
+          }
+
+          // Stationary Policy: keeps reading pi(s) until reaching Goal 3
+          if (polPos < 3) {
+            polStep++;
+            if (!slipped) polPos = Math.min(3, polPos + 1);
+            orbPol.setAttribute('cx', ch4CellX[polPos]);
+            if (polPos === 3) {
+              stPol.textContent = `RECOVERED & WON! (${polStep} steps)`;
+              stPol.className = 'text-xs font-mono text-manimGreen font-bold';
+            } else if (slipped) {
+              stPol.textContent = `Slipped at s=${polPos} — retrying pi(${polPos})`;
+              stPol.className = 'text-xs font-mono text-manimBlue';
+            }
+          }
+
+          if (planStep >= 3 && polPos === 3) {
+            clearInterval(ch4RaceTimer);
+            ch4RaceTimer = null;
+          }
+        }, 460);
+      });
+
+      // Part B: 4-Step Policy Evaluation Pipeline
+      let ch4EvalStep = 4;
+      let ch4Horizon = 5;
+      let ch4Gamma = 0.80;
+
+      const ch4Trajectories = [
+        { prob: 0.6, color: '#58C4DD', rewards: [0.0, 0.5, 1.0, 0.5, -0.2] },
+        { prob: 0.1, color: '#F4D03F', rewards: [0.0, -0.2, 0.0, 1.0, 1.0] },
+        { prob: 0.3, color: '#9A72AC', rewards: [0.5, 0.5, 0.5, 0.0, -0.2] }
+      ];
+
+      function renderCh4EvalPipeline() {
+        document.getElementById('ch4-horizon-val').textContent = `T=${ch4Horizon}`;
+        document.getElementById('ch4-gamma-val').textContent = ch4Gamma.toFixed(2);
+
+        document.querySelectorAll('.ch4-eval-btn').forEach((btn) => {
+          const s = Number(btn.dataset.evalStep);
+          btn.className = s === ch4EvalStep
+            ? 'ch4-eval-btn p-2 rounded-lg border text-left transition bg-manimYellow/15 border-manimYellow/60 text-manimWhite'
+            : 'ch4-eval-btn p-2 rounded-lg border text-left transition bg-manimBg border-manimBorder text-manimMuted hover:text-manimWhite';
+        });
+
+        const svg = document.getElementById('ch4-eval-svg');
+        const yRows = [48, 122, 196];
+        let expectedVal = 0;
+        let html = '';
+
+        // Start Node
+        html += `<circle cx="38" cy="122" r="22" fill="#132638" stroke="#58C4DD" stroke-width="2.2" />`;
+        html += `<text x="38" y="126" fill="#58C4DD" font-size="13" font-weight="700" text-anchor="middle">&pi;(s₀)</text>`;
+
+        // Compute returns and draw each trajectory
+        const returns = ch4Trajectories.map((tr) => {
+          let g = 0;
+          for (let i = 0; i < ch4Horizon; i++) {
+            g += Math.pow(ch4Gamma, i) * tr.rewards[i];
+          }
+          expectedVal += tr.prob * g;
+          return g;
+        });
+
+        ch4Trajectories.forEach((tr, rowIdx) => {
+          const y = yRows[rowIdx];
+          // Branch from start node
+          html += `<path d="M 60 122 C 88 122, 88 ${y}, 118 ${y}" fill="none" stroke="${tr.color}" stroke-width="2.2" />`;
+          html += `<rect x="76" y="${y - 11}" width="36" height="20" rx="6" fill="#0b0e14" stroke="${tr.color}" stroke-width="1.2" />`;
+          html += `<text x="94" y="${y + 3}" fill="${tr.color}" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle">${tr.prob.toFixed(1)}</text>`;
+
+          // 5 reward step boxes
+          for (let k = 0; k < 5; k++) {
+            const x = 128 + k * 66;
+            const truncated = ch4EvalStep >= 2 && k >= ch4Horizon;
+            const op = truncated ? '0.2' : '1';
+            const rVal = tr.rewards[k];
+            const boxStroke = truncated ? '#FC6255' : (rVal >= 0 ? '#36415c' : '#FC6255');
+            const valColor = rVal > 0 ? '#83C167' : (rVal < 0 ? '#FC6255' : '#8B95A8');
+
+            html += `<g opacity="${op}">`;
+            html += `<rect x="${x}" y="${y - 17}" width="54" height="34" rx="7" fill="#111622" stroke="${boxStroke}" stroke-width="1.4" />`;
+            html += `<text x="${x + 27}" y="${y - 3}" fill="${valColor}" font-size="11.5" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle">${rVal >= 0 ? '+' : ''}${rVal.toFixed(1)}</text>`;
+            if (ch4EvalStep >= 3 && !truncated) {
+              html += `<text x="${x + 27}" y="${y + 11}" fill="#F4D03F" font-size="9" font-family="JetBrains Mono, monospace" text-anchor="middle">&times;&gamma;${k === 0 ? '⁰' : k === 1 ? '¹' : k === 2 ? '²' : k === 3 ? '³' : '⁴'}</text>`;
+            } else {
+              html += `<text x="${x + 27}" y="${y + 11}" fill="#64748b" font-size="9" font-family="JetBrains Mono, monospace" text-anchor="middle">t=${k + 1}</text>`;
+            }
+            html += `</g>`;
+          }
+
+          // Step 3: Individual Return Box
+          const op3 = ch4EvalStep >= 3 ? '1' : '0.22';
+          html += `<g opacity="${op3}">`;
+          html += `<line x1="454" y1="${y}" x2="484" y2="${y}" stroke="#F4D03F" stroke-width="2" />`;
+          html += `<rect x="486" y="${y - 18}" width="84" height="36" rx="8" fill="#1d1b12" stroke="#F4D03F" stroke-width="1.6" />`;
+          html += `<text x="528" y="${y - 2}" fill="#8B95A8" font-size="9.5" text-anchor="middle">Return G${rowIdx + 1}</text>`;
+          html += `<text x="528" y="${y + 12}" fill="#F4D03F" font-size="12" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle">${returns[rowIdx].toFixed(3)}</text>`;
+          html += `</g>`;
+
+          // Step 4: Funnel into Expectation Scalar
+          const op4 = ch4EvalStep >= 4 ? '1' : '0.18';
+          html += `<path d="M 572 ${y} C 602 ${y}, 602 122, 628 122" fill="none" stroke="#83C167" stroke-width="2.2" opacity="${op4}" />`;
+        });
+
+        // Horizon Cut vertical dashed line
+        if (ch4EvalStep >= 2 && ch4Horizon < 5) {
+          const cutX = 128 + ch4Horizon * 66 - 6;
+          html += `<line x1="${cutX}" y1="16" x2="${cutX}" y2="230" stroke="#FC6255" stroke-width="2" stroke-dasharray="5 5" />`;
+          html += `<text x="${cutX}" y="12" fill="#FC6255" font-size="10" font-weight="700" text-anchor="middle">T=${ch4Horizon} CUT</text>`;
+        }
+
+        // Final Expectation Node
+        const opFinal = ch4EvalStep >= 4 ? '1' : '0.2';
+        html += `<g opacity="${opFinal}">`;
+        html += `<rect x="630" y="88" width="98" height="68" rx="14" fill="#13291d" stroke="#83C167" stroke-width="2.6" />`;
+        html += `<text x="679" y="109" fill="#83C167" font-size="10.5" font-weight="700" text-anchor="middle">E[Return]</text>`;
+        html += `<text x="679" y="132" fill="#ECEFF4" font-size="17" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle">${expectedVal.toFixed(3)}</text>`;
+        html += `<text x="679" y="148" fill="#8B95A8" font-size="9" text-anchor="middle">1 Scalar Value</text>`;
+        html += `</g>`;
+
+        svg.innerHTML = html;
+      }
+
+      document.querySelectorAll('.ch4-eval-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          ch4EvalStep = Number(btn.dataset.evalStep);
+          renderCh4EvalPipeline();
+        });
+      });
+      document.getElementById('ch4-horizon-slider').addEventListener('input', (e) => {
+        ch4Horizon = Number(e.target.value);
+        renderCh4EvalPipeline();
+      });
+      document.getElementById('ch4-gamma-slider').addEventListener('input', (e) => {
+        ch4Gamma = Number(e.target.value) / 100;
+        renderCh4EvalPipeline();
+      });
+      renderCh4EvalPipeline();
+
+      // Part C: Compute vs Sample Trade-off Slider
+      const tradeSlider = document.getElementById('ch4-tradeoff-slider');
+      tradeSlider.addEventListener('input', () => {
+        const compute = Number(tradeSlider.value);
+        const samples = 100 - compute;
+        document.getElementById('ch4-compute-pct').textContent = `${compute}%`;
+        document.getElementById('ch4-sample-pct').textContent = `${samples}%`;
+        document.getElementById('ch4-compute-bar').style.width = `${compute}%`;
+        document.getElementById('ch4-sample-bar').style.width = `${samples}%`;
+        const tag = document.getElementById('ch4-tradeoff-tag');
+        if (compute < 35) {
+          tag.textContent = 'Model-Free Style (Fast updates, lots of data)';
+        } else if (compute > 65) {
+          tag.textContent = 'Model-Based / Planning Style (Sample efficient, heavy compute)';
+        } else {
+          tag.textContent = 'Balanced Compute / Sample Trade-off';
+        }
+      });
+
+      /* ======================================================================
+       * CHAPTER 5: DISCOUNT FACTOR CANVAS PLOT & RECURSIVE RETURN G_t
+       * ====================================================================== */
+      let ch5Gamma = 0.80;
+      let ch5Continuing = false;
+      let ch5MaxT = 25;
+      let ch5Rewards = [-0.2, 0.0, 0.5, 1.0, -0.2];
+      let ch5RecursiveActive = false;
+      let ch5DrawAnim = 1; // 0..1 curve draw progress
+
+      const ch5Canvas = document.getElementById('ch5-canvas');
+      const ch5Ctx = ch5Canvas.getContext('2d');
+
+      function resizeCh5Canvas() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = ch5Canvas.getBoundingClientRect();
+        if (rect.width === 0) return;
+        ch5Canvas.width = Math.round(rect.width * dpr);
+        ch5Canvas.height = Math.round(rect.height * dpr);
+        ch5Ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawCh5Plot(animate = false) {
+        if (animate) {
+          ch5DrawAnim = 0;
+          const start = performance.now();
+          const stepAnim = (now) => {
+            ch5DrawAnim = Math.min(1, (now - start) / 480);
+            renderCh5CanvasFrame();
+            if (ch5DrawAnim < 1) requestAnimationFrame(stepAnim);
+          };
+          requestAnimationFrame(stepAnim);
+        } else {
+          ch5DrawAnim = 1;
+          renderCh5CanvasFrame();
+        }
+      }
+
+      function renderCh5CanvasFrame() {
+        const rect = ch5Canvas.getBoundingClientRect();
+        const W = rect.width;
+        const H = rect.height;
+        if (W <= 0 || H <= 0) return;
+
+        const ctx = ch5Ctx;
+        ctx.clearRect(0, 0, W, H);
+
+        const padL = 56, padR = 26, padT = 24, padB = 38;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        // Subtle grid lines
+        ctx.strokeStyle = 'rgba(88, 196, 221, 0.08)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + (plotH * i) / 4;
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(W - padR, y);
+          ctx.stroke();
+        }
+
+        // Axes
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, H - padB);
+        ctx.lineTo(W - padR, H - padB);
+        ctx.stroke();
+
+        // Axis labels
+        ctx.fillStyle = '#8B95A8';
+        ctx.font = '11px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('1.0', padL - 8, padT + 4);
+        ctx.fillText('0.5', padL - 8, padT + plotH / 2 + 4);
+        ctx.fillText('0.0', padL - 8, H - padB + 4);
+
+        ctx.textAlign = 'center';
+        ctx.fillText('0', padL, H - padB + 16);
+        ctx.fillText(String(Math.round(ch5MaxT / 2)), padL + plotW / 2, H - padB + 16);
+        ctx.fillText(String(ch5MaxT), W - padR, H - padB + 16);
+
+        ctx.fillStyle = '#ECEFF4';
+        ctx.font = '600 11.5px Inter, sans-serif';
+        ctx.fillText('Time step (t)', padL + plotW / 2, H - 6);
+
+        ctx.save();
+        ctx.translate(15, padT + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = '#F4D03F';
+        ctx.fillText('Value of +1 Reward', 0, 0);
+        ctx.restore();
+
+        // Draw shaded area under gamma^t curve
+        const steps = 160;
+        const limitSteps = Math.max(1, Math.floor(steps * ch5DrawAnim));
+
+        const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+        grad.addColorStop(0, 'rgba(88, 196, 221, 0.28)');
+        grad.addColorStop(1, 'rgba(88, 196, 221, 0.0)');
+
+        ctx.beginPath();
+        ctx.moveTo(padL, H - padB);
+        for (let i = 0; i <= limitSteps; i++) {
+          const frac = i / steps;
+          const t = frac * ch5MaxT;
+          const val = t === 0 ? 1 : Math.pow(ch5Gamma, t);
+          const x = padL + frac * plotW;
+          const y = H - padB - val * plotH;
+          ctx.lineTo(x, y);
+        }
+        const lastX = padL + (limitSteps / steps) * plotW;
+        ctx.lineTo(lastX, H - padB);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Draw glowing exponential decay curve
+        ctx.save();
+        ctx.strokeStyle = '#58C4DD';
+        ctx.lineWidth = 2.8;
+        ctx.shadowColor = 'rgba(88, 196, 221, 0.75)';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        for (let i = 0; i <= limitSteps; i++) {
+          const frac = i / steps;
+          const t = frac * ch5MaxT;
+          const val = t === 0 ? 1 : Math.pow(ch5Gamma, t);
+          const x = padL + frac * plotW;
+          const y = H - padB - val * plotH;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Highlight discrete points for t = 0..4 when on 0-25 scale
+        if (ch5MaxT === 25) {
+          for (let k = 0; k < 5; k++) {
+            const frac = k / ch5MaxT;
+            if (frac > ch5DrawAnim) continue;
+            const val = Math.pow(ch5Gamma, k);
+            const x = padL + frac * plotW;
+            const y = H - padB - val * plotH;
+            ctx.beginPath();
+            ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#F4D03F';
+            ctx.fill();
+            ctx.strokeStyle = '#0b0e14';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+        }
+
+        // Equation annotation inside top-right of plot
+        ctx.fillStyle = '#ECEFF4';
+        ctx.font = 'italic 14px "Crimson Pro", Georgia, serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(`y = (${ch5Gamma.toFixed(2)})^t`, W - padR - 6, padT + 14);
+      }
+
+      function updateCh5UI() {
+        document.getElementById('ch5-gamma-readout').textContent = ch5Gamma.toFixed(2);
+        const v10 = Math.pow(ch5Gamma, 10);
+        const v1000 = Math.pow(ch5Gamma, 1000);
+        document.getElementById('ch5-val-t10').textContent = v10.toFixed(3);
+        document.getElementById('ch5-val-t1000').textContent = v1000 < 0.0001 ? '~0.000' : v1000.toFixed(4);
+
+        // Mode & Scale pill states
+        const btnEp = document.getElementById('ch5-mode-episodic');
+        const btnCont = document.getElementById('ch5-mode-continuing');
+        btnEp.className = !ch5Continuing
+          ? 'px-2.5 py-1 rounded-md font-semibold transition bg-manimBlue text-manimBg'
+          : 'px-2.5 py-1 rounded-md font-semibold transition text-manimMuted hover:text-manimWhite';
+        btnCont.className = ch5Continuing
+          ? 'px-2.5 py-1 rounded-md font-semibold transition bg-manimPurple text-white'
+          : 'px-2.5 py-1 rounded-md font-semibold transition text-manimMuted hover:text-manimWhite';
+
+        const btn25 = document.getElementById('ch5-scale-25');
+        const btn1000 = document.getElementById('ch5-scale-1000');
+        btn25.className = ch5MaxT === 25
+          ? 'px-2.5 py-1 rounded-md font-mono font-semibold transition bg-manimYellow text-manimBg'
+          : 'px-2.5 py-1 rounded-md font-mono font-semibold transition text-manimMuted hover:text-manimWhite';
+        btn1000.className = ch5MaxT === 1000
+          ? 'px-2.5 py-1 rounded-md font-mono font-semibold transition bg-manimYellow text-manimBg'
+          : 'px-2.5 py-1 rounded-md font-mono font-semibold transition text-manimMuted hover:text-manimWhite';
+
+        // Compute Bars & Sums
+        const grid = document.getElementById('ch5-bars-grid');
+        grid.innerHTML = '';
+
+        let rawSum = 0;
+        let discSum = 0;
+        let g1 = 0;
+
+        ch5Rewards.forEach((r, k) => {
+          const weight = Math.pow(ch5Gamma, k);
+          const contrib = weight * r;
+          rawSum += r;
+          discSum += contrib;
+          if (k >= 1) {
+            g1 += Math.pow(ch5Gamma, k - 1) * r;
+          }
+
+          const maxAbs = 3.0;
+          const rawPct = Math.min(100, (Math.abs(r) / maxAbs) * 100);
+          const discPct = Math.min(100, (Math.abs(contrib) / maxAbs) * 100);
+          const pos = r >= 0;
+
+          const col = document.createElement('div');
+          col.className = 'bg-manimBg border border-manimBorder rounded-xl p-2 flex flex-col items-center gap-1.5';
+          col.innerHTML = `
+            <div class="text-[10.5px] font-mono text-manimMuted">R<sub>${k + 1}</sub> (&gamma;<sup>${k}</sup>)</div>
+            <div class="w-full h-24 flex items-end justify-center gap-1.5 px-1">
+              <!-- Raw bar -->
+              <div class="w-4 sm:w-5 h-full flex items-end">
+                <div class="w-full rounded-t border border-dashed ${pos ? 'border-manimMuted/60 bg-manimMuted/15' : 'border-manimRed/60 bg-manimRed/15'}"
+                  style="height: ${Math.max(6, rawPct)}%;" title="Raw reward: ${r}"></div>
+              </div>
+              <!-- Discounted contribution bar -->
+              <div class="w-4 sm:w-5 h-full flex items-end">
+                <div class="w-full rounded-t transition-all duration-200 ${pos ? 'bg-manimGreen' : 'bg-manimRed'}"
+                  style="height: ${Math.max(4, discPct)}%;" title="Discounted: ${contrib.toFixed(2)}"></div>
+              </div>
+            </div>
+            <div class="text-[11px] font-mono font-bold ${pos ? 'text-manimGreen' : 'text-manimRed'}">
+              ${contrib >= 0 ? '+' : ''}${contrib.toFixed(2)}
+            </div>
+            <input type="number" step="0.2" min="-3" max="3" value="${r}" data-ridx="${k}"
+              aria-label="Reward at step ${k + 1}"
+              class="ch5-r-input w-full text-center font-mono text-[11px] bg-manimCard border border-manimBorder rounded py-0.5 text-manimWhite focus:outline-none focus:border-manimBlue" />
+          `;
+          grid.appendChild(col);
+        });
+
+        grid.querySelectorAll('.ch5-r-input').forEach((inp) => {
+          inp.addEventListener('change', () => {
+            const idx = Number(inp.dataset.ridx);
+            const val = parseFloat(inp.value);
+            ch5Rewards[idx] = Number.isFinite(val) ? Math.max(-3, Math.min(3, val)) : 0;
+            updateCh5UI();
+          });
+        });
+
+        // Continuing task note (infinite geometric series when repeating last reward or constant)
+        const allSame = ch5Rewards.every((v) => v === ch5Rewards[0]);
+        if (ch5Continuing) {
+          const tailNote = allSame && ch5Gamma < 1
+            ? `Continuing (&infin;): Geometric sum r/(1-&gamma;) = ${(ch5Rewards[0] / (1 - ch5Gamma)).toFixed(2)}`
+            : `Continuing (&infin;): Showing first 5 steps; tail decays by &gamma;⁵ = ${Math.pow(ch5Gamma, 5).toFixed(3)}`;
+          document.getElementById('ch5-task-summary').innerHTML = tailNote;
+        } else {
+          document.getElementById('ch5-task-summary').textContent = 'Episodic (Finite horizon T = 5 timesteps)';
+        }
+
+        document.getElementById('ch5-raw-sum').textContent = rawSum.toFixed(2);
+        document.getElementById('ch5-discounted-sum').textContent = discSum.toFixed(3);
+
+        // Update live recursive proof: G_0 = R_1 + gamma * G_1
+        document.getElementById('ch5-num-r1').textContent = ch5Rewards[0].toFixed(2);
+        document.getElementById('ch5-num-g').textContent = ch5Gamma.toFixed(2);
+        document.getElementById('ch5-num-g1').textContent = g1.toFixed(3);
+        document.getElementById('ch5-num-total').textContent = (ch5Rewards[0] + ch5Gamma * g1).toFixed(3);
+
+        renderCh5CanvasFrame();
+      }
+
+      document.getElementById('ch5-gamma-slider').addEventListener('input', (e) => {
+        ch5Gamma = Number(e.target.value) / 100;
+        updateCh5UI();
+      });
+
+      document.getElementById('ch5-mode-episodic').addEventListener('click', () => {
+        ch5Continuing = false;
+        updateCh5UI();
+      });
+      document.getElementById('ch5-mode-continuing').addEventListener('click', () => {
+        ch5Continuing = true;
+        updateCh5UI();
+      });
+      document.getElementById('ch5-scale-25').addEventListener('click', () => {
+        ch5MaxT = 25;
+        updateCh5UI();
+        drawCh5Plot(true);
+      });
+      document.getElementById('ch5-scale-1000').addEventListener('click', () => {
+        ch5MaxT = 1000;
+        updateCh5UI();
+        drawCh5Plot(true);
+      });
+
+      document.querySelectorAll('.ch5-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.preset;
+          if (p === 'lecture') ch5Rewards = [-0.2, 0.0, 0.5, 1.0, -0.2];
+          if (p === 'delayed') ch5Rewards = [1.0, 0.0, 0.0, 0.0, 3.0];
+          if (p === 'const') ch5Rewards = [1.0, 1.0, 1.0, 1.0, 1.0];
+          updateCh5UI();
+        });
+      });
+
+      // Highlight Recursive Substitution button
+      document.getElementById('ch5-recurse-btn').addEventListener('click', () => {
+        ch5RecursiveActive = !ch5RecursiveActive;
+        const tail = document.getElementById('ch5-tail-bracket');
+        const finalEq = document.getElementById('ch5-final-eq');
+        const btn = document.getElementById('ch5-recurse-btn');
+
+        if (ch5RecursiveActive) {
+          tail.className = 'recursive-tail inline-flex items-center px-2 py-0.5 rounded-lg border border-manimBlue bg-manimBlue/20 shadow-[0_0_14px_rgba(88,196,221,0.45)]';
+          tail.innerHTML = '<span class="text-manimBlue font-bold">G<sub>t+1</sub></span>';
+          finalEq.className = 'recursive-tail text-base sm:text-lg py-2 px-3 rounded-lg bg-manimBlue/20 border-2 border-manimBlue text-center shadow-[0_0_18px_rgba(88,196,221,0.35)] scale-[1.03]';
+          btn.textContent = 'Expand Tail Terms';
+        } else {
+          tail.className = 'recursive-tail inline-flex items-center px-1.5 py-0.5 rounded-lg border border-transparent';
+          tail.innerHTML = '<span class="text-manimBlue">( R<sub>t+2</sub> + &gamma;R<sub>t+3</sub> + &gamma;&sup2;R<sub>t+4</sub> + &hellip; )</span>';
+          finalEq.className = 'recursive-tail text-base sm:text-lg py-2 px-3 rounded-lg bg-manimBlue/10 border border-manimBlue/35 text-center';
+          btn.textContent = 'Highlight Substitution';
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (currentChapter === 5) {
+          resizeCh5Canvas();
+          renderCh5CanvasFrame();
+        }
+      });
+
+      /* ======================================================================
+       * INITIALIZE ON LOAD
+       * ====================================================================== */
+      window.addEventListener('load', () => {
+        renderAllMath();
+        setChapter(1);
+        updateCh5UI();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,3086 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Optimism in the Face of Uncertainty — PAC-MDP &amp; R_max (CS 7642 Week 7)</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Crimson Pro (Manim/LaTeX serif feel), Inter (UI), JetBrains Mono (readouts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for crisp 3Blue1Brown-style mathematical typesetting -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0b0d14',
+            slatepanel: '#111520',
+            slateborder: '#1e2738',
+            manimBlue: '#58C4DD',
+            manimGold: '#F0AC5F',
+            manimYellow: '#FFFF00',
+            manimGreen: '#83C167',
+            manimRed: '#FC6255',
+            manimPurple: '#9A72AC',
+            manimText: '#ECEFF4',
+            manimMuted: '#8E9BAE',
+          },
+          fontFamily: {
+            serif: ['"Crimson Pro"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-obsidian: #0b0d14;
+      --bg-panel: #111520;
+      --grid-line: rgba(88, 196, 221, 0.045);
+      --manim-blue: #58C4DD;
+      --manim-gold: #F0AC5F;
+      --manim-yellow: #FFFF00;
+      --manim-green: #83C167;
+      --manim-red: #FC6255;
+      --manim-purple: #9A72AC;
+      --text-main: #ECEFF4;
+      --text-muted: #8E9BAE;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      color: var(--text-main);
+      font-family: 'Crimson Pro', Georgia, serif;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 44px 44px;
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* Subtle radial vignette for authentic Manim black-canvas depth */
+    .vignette-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 25%, transparent 35%, rgba(6, 8, 13, 0.78) 100%);
+      z-index: 0;
+    }
+
+    /* Manim Panel Cards */
+    .manim-card {
+      background: linear-gradient(180deg, rgba(17, 21, 32, 0.94) 0%, rgba(12, 15, 24, 0.97) 100%);
+      border: 1px solid rgba(88, 196, 221, 0.16);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      border-radius: 16px;
+    }
+
+    .manim-canvas-wrap {
+      position: relative;
+      background: #080a10;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.75);
+    }
+
+    .manim-canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      touch-action: manipulation;
+    }
+
+    /* Theorem Callout Box */
+    .theorem-box {
+      background: linear-gradient(135deg, rgba(88, 196, 221, 0.08) 0%, rgba(154, 114, 172, 0.07) 100%);
+      border-left: 3px solid var(--manim-blue);
+      border-top: 1px solid rgba(88, 196, 221, 0.18);
+      border-right: 1px solid rgba(88, 196, 221, 0.1);
+      border-bottom: 1px solid rgba(88, 196, 221, 0.1);
+      border-radius: 0 12px 12px 0;
+    }
+
+    .theorem-box-gold {
+      background: linear-gradient(135deg, rgba(240, 172, 95, 0.09) 0%, rgba(255, 255, 0, 0.04) 100%);
+      border-left: 3px solid var(--manim-gold);
+      border-top: 1px solid rgba(240, 172, 95, 0.22);
+      border-right: 1px solid rgba(240, 172, 95, 0.12);
+      border-bottom: 1px solid rgba(240, 172, 95, 0.12);
+      border-radius: 0 12px 12px 0;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(142, 155, 174, 0.2);
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #58C4DD;
+      border: 2px solid #0b0d14;
+      box-shadow: 0 0 10px rgba(88, 196, 221, 0.7);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    input[type="range"].gold-slider::-webkit-slider-thumb {
+      background: #F0AC5F;
+      box-shadow: 0 0 10px rgba(240, 172, 95, 0.75);
+    }
+    input[type="range"].red-slider::-webkit-slider-thumb {
+      background: #FC6255;
+      box-shadow: 0 0 10px rgba(252, 98, 85, 0.75);
+    }
+    input[type="range"].purple-slider::-webkit-slider-thumb {
+      background: #9A72AC;
+      box-shadow: 0 0 10px rgba(154, 114, 172, 0.75);
+    }
+
+    /* Interactive Buttons */
+    .btn-manim {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 500;
+      padding: 0.48rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid rgba(88, 196, 221, 0.35);
+      background: rgba(88, 196, 221, 0.1);
+      color: #ECEFF4;
+      transition: all 0.18s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .btn-manim:hover {
+      background: rgba(88, 196, 221, 0.22);
+      border-color: #58C4DD;
+      box-shadow: 0 0 14px rgba(88, 196, 221, 0.25);
+    }
+    .btn-manim.active {
+      background: #58C4DD;
+      color: #0b0d14;
+      font-weight: 600;
+      border-color: #58C4DD;
+      box-shadow: 0 0 16px rgba(88, 196, 221, 0.45);
+    }
+    .btn-gold {
+      border-color: rgba(240, 172, 95, 0.4);
+      background: rgba(240, 172, 95, 0.12);
+    }
+    .btn-gold:hover {
+      background: rgba(240, 172, 95, 0.25);
+      border-color: #F0AC5F;
+      box-shadow: 0 0 14px rgba(240, 172, 95, 0.3);
+    }
+    .btn-gold.active {
+      background: #F0AC5F;
+      color: #0b0d14;
+      border-color: #F0AC5F;
+    }
+    .btn-muted {
+      border-color: rgba(142, 155, 174, 0.25);
+      background: rgba(142, 155, 174, 0.08);
+      color: #cbd5e1;
+    }
+    .btn-muted:hover {
+      border-color: rgba(236, 239, 244, 0.45);
+      background: rgba(142, 155, 174, 0.18);
+    }
+
+    /* Sidebar Navigation Active State */
+    .nav-link {
+      transition: all 0.2s ease;
+      border-left: 2px solid transparent;
+    }
+    .nav-link.active {
+      color: #58C4DD;
+      border-left-color: #58C4DD;
+      background: rgba(88, 196, 221, 0.08);
+    }
+
+    /* KaTeX Sizing Harmony */
+    .katex {
+      font-size: 1.04em;
+      color: #ECEFF4;
+    }
+    .katex-display {
+      margin: 0.9rem 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.25rem 0;
+    }
+
+    /* Glowing Divider */
+    .manim-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(88, 196, 221, 0.4), rgba(240, 172, 95, 0.35), transparent);
+    }
+
+    /* Prose Sizing */
+    .essay-p {
+      font-size: 1.18rem;
+      line-height: 1.72;
+      color: #d7dee9;
+    }
+
+    /* SVG PAC Circle Animation */
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -36;
+      }
+    }
+    .animated-arc {
+      stroke-dasharray: 8 6;
+      animation: dashFlow 1.4s linear infinite;
+    }
+    .pac-node {
+      cursor: pointer;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+    .pac-node:hover {
+      filter: drop-shadow(0 0 12px rgba(88, 196, 221, 0.65));
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-manimBlue/30 selection:text-white">
+  <div class="vignette-overlay"></div>
+
+  <!-- Mobile / Tablet Sticky Top Chapter Bar -->
+  <header class="lg:hidden sticky top-0 z-40 backdrop-blur-md bg-[#0b0d14]/90 border-b border-slateborder">
+    <div class="px-4 py-2.5 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-manimGold shadow-[0_0_10px_#F0AC5F]"></span>
+        <span class="font-sans text-xs font-semibold tracking-wider uppercase text-manimText">CS 7642 &middot; Week 7</span>
+      </div>
+      <span class="font-mono text-[11px] text-manimBlue">PAC-MDP &amp; R_max</span>
+    </div>
+    <nav class="flex overflow-x-auto gap-1.5 px-3 pb-2.5 font-sans text-xs no-scrollbar">
+      <a href="#hook" class="shrink-0 px-2.5 py-1 rounded-md bg-slatepanel border border-slateborder text-manimMuted hover:text-white">0. Lock Race</a>
+      <a href="#act1" class="shrink-0 px-2.5 py-1 rounded-md bg-slatepanel border border-slateborder text-manimMuted hover:text-white">I. Bandits &amp; PAC</a>
+      <a href="#act2" class="shrink-0 px-2.5 py-1 rounded-md bg-slatepanel border border-slateborder text-manimMuted hover:text-white">II. R_max MDP</a>
+      <a href="#act3" class="shrink-0 px-2.5 py-1 rounded-md bg-slatepanel border border-slateborder text-manimMuted hover:text-white">III. Stochastic</a>
+      <a href="#act4" class="shrink-0 px-2.5 py-1 rounded-md bg-slatepanel border border-slateborder text-manimMuted hover:text-white">IV. Deep RL &amp; Exam</a>
+    </nav>
+  </header>
+
+  <div class="relative z-10 max-w-7xl mx-auto flex flex-col lg:flex-row">
+    <!-- Desktop Sticky Left Chapter Navigation -->
+    <aside class="hidden lg:flex flex-col w-64 shrink-0 sticky top-0 h-screen border-r border-slateborder/80 bg-[#0b0d14]/75 backdrop-blur-md px-5 py-8 justify-between">
+      <div>
+        <div class="mb-7">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-manimBlue shadow-[0_0_12px_#58C4DD]"></span>
+            <span class="font-sans text-[11px] font-semibold tracking-widest uppercase text-manimBlue">Georgia Tech CS 7642</span>
+          </div>
+          <h2 class="font-serif text-xl font-semibold text-white leading-snug">PAC-MDP &amp; $R_{\max}$</h2>
+          <p class="font-sans text-xs text-manimMuted mt-1">Week 7 Visual Essay &middot; Isbell &amp; Littman</p>
+        </div>
+
+        <nav id="desktop-nav" class="space-y-1 font-sans text-sm">
+          <a href="#hook" class="nav-link active block px-3 py-2 rounded-r-lg text-manimMuted hover:text-white">
+            <span class="font-mono text-[11px] text-manimGold mr-1.5">00</span> The Exploration Dilemma
+          </a>
+          <a href="#act1" class="nav-link block px-3 py-2 rounded-r-lg text-manimMuted hover:text-white">
+            <span class="font-mono text-[11px] text-manimBlue mr-1.5">01</span> Act I: Bandits &amp; PAC
+          </a>
+          <a href="#hoeffding" class="nav-link block pl-7 pr-3 py-1.5 text-xs rounded-r-lg text-manimMuted/80 hover:text-white">
+            &bull; Hoeffding &amp; Union Bound
+          </a>
+          <a href="#act2" class="nav-link block px-3 py-2 rounded-r-lg text-manimMuted hover:text-white">
+            <span class="font-mono text-[11px] text-manimGold mr-1.5">02</span> Act II: Deterministic $R_{\max}$
+          </a>
+          <a href="#lock-bound" class="nav-link block pl-7 pr-3 py-1.5 text-xs rounded-r-lg text-manimMuted/80 hover:text-white">
+            &bull; Tight $\mathcal{O}(n^2 k)$ Bound
+          </a>
+          <a href="#act3" class="nav-link block px-3 py-2 rounded-r-lg text-manimMuted hover:text-white">
+            <span class="font-mono text-[11px] text-manimPurple mr-1.5">03</span> Act III: Stochastic MDPs
+          </a>
+          <a href="#sim-lemma" class="nav-link block pl-7 pr-3 py-1.5 text-xs rounded-r-lg text-manimMuted/80 hover:text-white">
+            &bull; Simulation &amp; E-or-E Lemmas
+          </a>
+          <a href="#act4" class="nav-link block px-3 py-2 rounded-r-lg text-manimMuted hover:text-white">
+            <span class="font-mono text-[11px] text-manimGreen mr-1.5">04</span> Act IV: Deep RL &amp; Guide
+          </a>
+        </nav>
+      </div>
+
+      <!-- Progress Indicator -->
+      <div class="pt-4 border-t border-slateborder/70">
+        <div class="flex justify-between font-mono text-[11px] text-manimMuted mb-1.5">
+          <span>LECTURE PROGRESS</span>
+          <span id="scroll-pct">0%</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-slatepanel overflow-hidden">
+          <div id="scroll-bar" class="h-full w-0 bg-gradient-to-r from-manimBlue via-manimGold to-manimGreen transition-all duration-150"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Essay Column -->
+    <main class="flex-1 px-4 sm:px-8 lg:px-12 py-10 lg:py-14 max-w-4xl mx-auto space-y-20">
+
+      <!-- ========================================================= -->
+      <!-- OPENING HERO & HOOK: THE COMBINATION LOCK RACE            -->
+      <!-- ========================================================= -->
+      <section id="hook" class="scroll-mt-20">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-manimGold/10 border border-manimGold/30 font-sans text-xs font-medium text-manimGold mb-5">
+          <span>CS 7642: Reinforcement Learning</span>
+          <span class="opacity-40">&bull;</span>
+          <span>Week 7 Interactive Visual Explainer</span>
+        </div>
+
+        <h1 class="font-serif text-4xl sm:text-5xl lg:text-[3.4rem] font-bold tracking-tight text-white leading-[1.12] mb-5">
+          Optimism in the Face of <span class="text-transparent bg-clip-text bg-gradient-to-r from-manimGold via-yellow-300 to-manimBlue">Uncertainty</span>
+        </h1>
+
+        <p class="font-serif text-xl sm:text-2xl text-manimMuted italic mb-7 leading-relaxed">
+          How do we explore an unknown world efficiently — with ironclad mathematical guarantees?
+        </p>
+
+        <p class="essay-p mb-5">
+          In standard reinforcement learning, we often hand-wave exploration with <span class="text-manimRed font-semibold">$\epsilon$-greedy</span>: flip a biased coin, and occasionally stumble in a random direction. On a tiny toy grid, wandering randomly eventually bumps into the goal.
+        </p>
+        <p class="essay-p mb-8">
+          But what if the world behaves like a <span class="text-manimGold font-semibold">Combination Lock</span>? Imagine a chain of $n$ states where one action advances you forward, while any wrong action resets you all the way back to State $0$. To stumble onto the final treasure by random chance takes $\mathcal{O}(k^n)$ — an <strong class="text-manimRed font-semibold">exponential</strong> catastrophe. Hit Play below and watch random exploration collide with an optimistic, systematic agent (<span class="text-manimBlue font-semibold">$R_{\max}$</span>).
+        </p>
+
+        <!-- Interactive Lab 0: Combination Lock Race -->
+        <div class="manim-card p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <span class="font-mono text-[11px] uppercase tracking-widest text-manimGold">Interactive Lab 0.1</span>
+              <h3 class="font-serif text-2xl font-semibold text-white">The Combination Lock Race</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="lock-play" class="btn-manim active">&#9654; Play Race</button>
+              <button id="lock-step" class="btn-manim">Step</button>
+              <button id="lock-reset" class="btn-manim btn-muted">Reset</button>
+            </div>
+          </div>
+
+          <div class="manim-canvas-wrap mb-4">
+            <canvas id="canvas-lock-race" style="height: 310px;"></canvas>
+          </div>
+
+          <!-- Sliders & Live Telemetry -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center pt-1">
+            <div class="space-y-3 bg-[#0b0e17] p-3.5 rounded-xl border border-slateborder/70">
+              <div class="flex items-center justify-between font-sans text-xs">
+                <label for="lock-n" class="text-manimMuted">Chain Length ($n$ states)</label>
+                <span id="lock-n-val" class="font-mono text-manimGold font-semibold">n = 7</span>
+              </div>
+              <input id="lock-n" type="range" min="4" max="12" value="7" class="w-full gold-slider" />
+
+              <div class="flex items-center justify-between font-sans text-xs pt-1">
+                <label for="lock-speed" class="text-manimMuted">Simulation Speed</label>
+                <span id="lock-speed-val" class="font-mono text-manimBlue font-semibold">4x</span>
+              </div>
+              <input id="lock-speed" type="range" min="1" max="10" value="4" class="w-full" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 font-mono text-xs">
+              <div class="bg-[#0b0e17] p-3 rounded-xl border border-manimRed/30">
+                <div class="text-manimRed text-[11px] uppercase mb-1">Random / $\epsilon$-Greedy</div>
+                <div class="text-xl font-bold text-white" id="lock-rand-steps">0</div>
+                <div class="text-[11px] text-manimMuted mt-1">Expected: <span id="lock-rand-exp" class="text-manimRed">~254</span></div>
+              </div>
+              <div class="bg-[#0b0e17] p-3 rounded-xl border border-manimBlue/35">
+                <div class="text-manimBlue text-[11px] uppercase mb-1">Optimistic ($R_{\max}$)</div>
+                <div class="text-xl font-bold text-white" id="lock-rmax-steps">0</div>
+                <div class="text-[11px] text-manimMuted mt-1">Bound: <span id="lock-rmax-exp" class="text-manimGreen">&le; 56</span></div>
+              </div>
+            </div>
+          </div>
+          <p class="font-sans text-xs text-manimMuted mt-3 leading-relaxed">
+            <strong class="text-manimText">Notice the contrast:</strong> Whenever the optimistic agent hits a trap action (red reset arc), it remembers that edge is bad and never wastes time on it again. Drag $n$ up to $11$ or $12$ — the random agent effectively freezes in exponential purgatory while $R_{\max}$ glides straight to the goal in polynomial time $\mathcal{O}(n^2 k)$.
+          </p>
+        </div>
+      </section>
+
+      <div class="manim-divider"></div>
+
+      <!-- ========================================================= -->
+      <!-- ACT I: THE MULTI-ARMED BANDIT & PAC LEARNING              -->
+      <!-- ========================================================= -->
+      <section id="act1" class="scroll-mt-20 space-y-12">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-manimBlue">Act I &middot; Pages 1&ndash;5</span>
+          <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white mt-1 mb-4">The Multi-Armed Bandit &amp; PAC Learning</h2>
+          <p class="essay-p">
+            Before tackling full worlds with states and transitions, strip the problem down to its purest core: <strong class="text-white">one state, $k$ actions</strong>. Each arm $i$ of a slot machine pays off $1$ with unknown probability $\mu_i$, and $0$ otherwise. How should we pull arms? As Dr. Littman and Dr. Isbell show, every naive heuristic falls into a classic trap.
+          </p>
+        </div>
+
+        <!-- Lab 1.1: 4-Armed Bandit Lab -->
+        <div class="manim-card p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <span class="font-mono text-[11px] uppercase tracking-widest text-manimBlue">Interactive Lab 1.1</span>
+              <h3 class="font-serif text-2xl font-semibold text-white">Why Naive Exploration Fails</h3>
+            </div>
+            <button id="bandit-xray" class="btn-manim btn-gold">
+              <span>&#128065;</span> X-Ray Mode (Reveal True $\mu_i$)
+            </button>
+          </div>
+
+          <!-- Strategy Selector Pills -->
+          <div class="flex flex-wrap gap-2 mb-4" id="bandit-mode-group">
+            <button data-mode="manual" class="btn-manim active">Manual Click</button>
+            <button data-mode="greedy" class="btn-manim">Greedy (Max Likelihood)</button>
+            <button data-mode="maxconf" class="btn-manim">Max Confidence</button>
+            <button data-mode="minconf" class="btn-manim">Min Confidence</button>
+            <button data-mode="pac" class="btn-manim">Optimistic / PAC</button>
+          </div>
+
+          <div class="manim-canvas-wrap mb-4">
+            <canvas id="canvas-bandit" style="height: 315px; cursor: pointer;"></canvas>
+          </div>
+
+          <!-- Playback & Diagnosis Banner -->
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div class="flex items-center gap-2">
+              <button id="bandit-play" class="btn-manim">&#9654; Auto-Pull</button>
+              <button id="bandit-step" class="btn-manim">Pull Once</button>
+              <button id="bandit-reset" class="btn-manim btn-muted">Reset Bandits</button>
+            </div>
+            <div class="flex items-center gap-4 font-mono text-xs">
+              <span class="text-manimMuted">Pulls: <strong id="bandit-pulls" class="text-white">0</strong></span>
+              <span class="text-manimMuted">Avg Reward: <strong id="bandit-avg" class="text-manimBlue">0.00</strong></span>
+              <span class="text-manimMuted">Optimal $\mu^*$: <strong id="bandit-opt" class="text-manimGreen">???</strong></span>
+            </div>
+          </div>
+
+          <div id="bandit-diagnosis" class="p-3.5 rounded-xl bg-[#0b0e17] border border-slateborder font-sans text-xs sm:text-sm text-manimText leading-relaxed">
+            <span class="text-manimBlue font-semibold">Manual Mode:</span> Click directly on any of the 4 bandit columns above to pull its lever, or select one of the automated strategies to witness its exact failure (or triumph!).
+          </div>
+        </div>
+
+        <!-- Lab 1.2: The PAC Equivalence Circle -->
+        <div class="space-y-4">
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-white">Defining Success: The PAC Equivalence Circle</h3>
+          <p class="essay-p">
+            In a stochastic world, you can never be 100% certain you didn't just suffer an unlucky streak of coin flips. So we aim for <strong class="text-manimPurple">PAC (Probably Approximately Correct)</strong> guarantees: with probability at least $1 - \delta$, our performance is within $\epsilon$ of optimal. Surprisingly, three seemingly distinct definitions of "solving" a bandit turn out to be mathematically <strong class="text-white">equivalent</strong>. Click any node or glowing arrow below to trace each reduction.
+          </p>
+
+          <div class="manim-card p-4 sm:p-6">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+              <!-- Interactive SVG Cycle -->
+              <div class="md:col-span-6 flex justify-center">
+                <svg id="svg-pac-circle" viewBox="0 0 380 330" class="w-full max-w-[380px] h-auto select-none">
+                  <defs>
+                    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#58C4DD" />
+                    </marker>
+                    <marker id="arrow-gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#F0AC5F" />
+                    </marker>
+                    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#83C167" />
+                    </marker>
+                    <filter id="glow-soft" x="-30%" y="-30%" width="160%" height="160%">
+                      <feGaussianBlur stdDeviation="4" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
+
+                  <!-- Center Badge -->
+                  <circle cx="190" cy="175" r="38" fill="#0d111b" stroke="rgba(154,114,172,0.35)" stroke-width="1.5" />
+                  <text x="190" y="172" text-anchor="middle" fill="#9A72AC" font-family="Inter, sans-serif" font-size="11" font-weight="700">PAC</text>
+                  <text x="190" y="187" text-anchor="middle" fill="#8E9BAE" font-family="Inter, sans-serif" font-size="9.5">EQUIVALENT</text>
+
+                  <!-- Arc 1: Find Best -> Few Mistakes -->
+                  <g class="pac-edge cursor-pointer" data-pac="fb-fm">
+                    <path d="M 238 82 Q 312 118 308 202" fill="none" stroke="rgba(88,196,221,0.18)" stroke-width="14" />
+                    <path id="arc-fb-fm" d="M 238 82 Q 312 118 308 202" fill="none" stroke="#58C4DD" stroke-width="3" class="animated-arc" marker-end="url(#arrow-blue)" />
+                    <rect x="275" y="114" width="90" height="22" rx="6" fill="#0b0d14" stroke="#58C4DD" stroke-width="1" />
+                    <text x="320" y="129" text-anchor="middle" fill="#58C4DD" font-family="Inter, sans-serif" font-size="10" font-weight="600">Pull Forever</text>
+                  </g>
+
+                  <!-- Arc 2: Few Mistakes -> Do Well -->
+                  <g class="pac-edge cursor-pointer" data-pac="fm-dw">
+                    <path d="M 255 268 Q 190 308 125 268" fill="none" stroke="rgba(240,172,95,0.18)" stroke-width="14" />
+                    <path id="arc-fm-dw" d="M 255 268 Q 190 308 125 268" fill="none" stroke="#F0AC5F" stroke-width="3" class="animated-arc" marker-end="url(#arrow-gold)" />
+                    <rect x="145" y="284" width="90" height="22" rx="6" fill="#0b0d14" stroke="#F0AC5F" stroke-width="1" />
+                    <text x="190" y="299" text-anchor="middle" fill="#F0AC5F" font-family="Inter, sans-serif" font-size="10" font-weight="600">Dilute by m/n</text>
+                  </g>
+
+                  <!-- Arc 3: Do Well -> Find Best -->
+                  <g class="pac-edge cursor-pointer" data-pac="dw-fb">
+                    <path d="M 72 202 Q 68 118 142 82" fill="none" stroke="rgba(131,193,103,0.18)" stroke-width="14" />
+                    <path id="arc-dw-fb" d="M 72 202 Q 68 118 142 82" fill="none" stroke="#83C167" stroke-width="3" class="animated-arc" marker-end="url(#arrow-green)" />
+                    <rect x="14" y="114" width="94" height="22" rx="6" fill="#0b0d14" stroke="#83C167" stroke-width="1" />
+                    <text x="61" y="129" text-anchor="middle" fill="#83C167" font-family="Inter, sans-serif" font-size="10" font-weight="600">Plurality Arm</text>
+                  </g>
+
+                  <!-- Node 1: Find Best (Top) -->
+                  <g class="pac-node" data-pac="node-fb">
+                    <rect x="122" y="26" width="136" height="58" rx="12" fill="#111927" stroke="#58C4DD" stroke-width="2.2" filter="url(#glow-soft)" />
+                    <text x="190" y="51" text-anchor="middle" fill="#ECEFF4" font-family="Crimson Pro, serif" font-size="17" font-weight="700">1. Find Best</text>
+                    <text x="190" y="70" text-anchor="middle" fill="#58C4DD" font-family="JetBrains Mono, monospace" font-size="10">Identify &epsilon;-opt in &le;&tau;</text>
+                  </g>
+
+                  <!-- Node 2: Few Mistakes (Bottom Right) -->
+                  <g class="pac-node" data-pac="node-fm">
+                    <rect x="234" y="210" width="136" height="58" rx="12" fill="#1a1712" stroke="#F0AC5F" stroke-width="2.2" />
+                    <text x="302" y="235" text-anchor="middle" fill="#ECEFF4" font-family="Crimson Pro, serif" font-size="17" font-weight="700">2. Few Mistakes</text>
+                    <text x="302" y="254" text-anchor="middle" fill="#F0AC5F" font-family="JetBrains Mono, monospace" font-size="10">Subopt pulls &le;&tau;</text>
+                  </g>
+
+                  <!-- Node 3: Do Well (Bottom Left) -->
+                  <g class="pac-node" data-pac="node-dw">
+                    <rect x="10" y="210" width="136" height="58" rx="12" fill="#121b15" stroke="#83C167" stroke-width="2.2" />
+                    <text x="78" y="235" text-anchor="middle" fill="#ECEFF4" font-family="Crimson Pro, serif" font-size="17" font-weight="700">3. Do Well</text>
+                    <text x="78" y="254" text-anchor="middle" fill="#83C167" font-family="JetBrains Mono, monospace" font-size="10">Avg reward &ge; &mu;*&minus;&epsilon;</text>
+                  </g>
+                </svg>
+              </div>
+
+              <!-- Interactive Reduction Proof Panel -->
+              <div class="md:col-span-6 space-y-3">
+                <div class="flex flex-wrap gap-1.5 font-sans text-xs">
+                  <button class="pac-tab btn-manim active" data-pac="fb-fm">Find Best &rarr; Few Mistakes</button>
+                  <button class="pac-tab btn-manim" data-pac="fm-dw">Few Mistakes &rarr; Do Well</button>
+                  <button class="pac-tab btn-manim" data-pac="dw-fb">Do Well &rarr; Find Best</button>
+                </div>
+                <div id="pac-proof-box" class="theorem-box p-4 sm:p-5 min-h-[205px] flex flex-col justify-between">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lab 1.3: Hoeffding's Inequality & Union Bound -->
+        <div id="hoeffding" class="scroll-mt-20 space-y-4">
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-white">How Many Pulls? Hoeffding's Inequality &amp; The Union Bound</h3>
+          <p class="essay-p">
+            Suppose we want every arm's empirical mean $\hat{\mu}_i$ to lie within $\epsilon/2$ of its true mean $\mu_i$ — because if all estimates are off by at most $\epsilon/2$, picking the highest empirical arm can lose at most $\epsilon/2 + \epsilon/2 = \epsilon$ compared to the true best arm! <strong class="text-manimBlue">Hoeffding's Inequality</strong> bounds the red failure tails exponentially fast in the pull count $c$:
+          </p>
+
+          <div class="theorem-box px-5 py-3 text-center">
+            $$\Pr\left(|\hat{\mu} - \mu| \ge \frac{\epsilon}{2}\right) \le 2e^{-2c(\epsilon/2)^2} = 2e^{-c\epsilon^2 / 2}$$
+          </div>
+
+          <p class="essay-p">
+            With $k$ arms, any single arm suffering a freak unlucky streak could fool us. By the <strong class="text-manimPurple">Union Bound</strong>, we divide our total failure budget $\delta$ evenly across all $k$ arms — giving each arm a failure tolerance of $\delta/k$ — and solve for $c$:
+          </p>
+
+          <div class="manim-card p-4 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <span class="font-mono text-[11px] uppercase tracking-widest text-manimPurple">Interactive Lab 1.2</span>
+                <h4 class="font-serif text-xl sm:text-2xl font-semibold text-white">Concentration Curves &amp; Union Bound Budget</h4>
+              </div>
+              <div class="font-mono text-xs px-3 py-1.5 rounded-lg bg-manimPurple/15 border border-manimPurple/40 text-manimText">
+                $c \ge \frac{2}{\epsilon^2}\ln\left(\frac{2k}{\delta}\right)$
+              </div>
+            </div>
+
+            <div class="manim-canvas-wrap mb-4">
+              <canvas id="canvas-hoeffding" style="height: 310px;"></canvas>
+            </div>
+
+            <!-- Controls -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-[#0b0e17] p-4 rounded-xl border border-slateborder/70 mb-4">
+              <div>
+                <div class="flex justify-between font-sans text-xs mb-1.5">
+                  <span class="text-manimMuted">Accuracy Tolerance $\epsilon$</span>
+                  <span id="hoeff-eps-val" class="font-mono text-manimGreen font-semibold">0.15</span>
+                </div>
+                <input id="hoeff-eps" type="range" min="0.05" max="0.40" step="0.01" value="0.15" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between font-sans text-xs mb-1.5">
+                  <span class="text-manimMuted">Failure Probability $\delta$</span>
+                  <span id="hoeff-del-val" class="font-mono text-manimRed font-semibold">0.05</span>
+                </div>
+                <input id="hoeff-del" type="range" min="0.01" max="0.25" step="0.01" value="0.05" class="w-full red-slider" />
+              </div>
+              <div>
+                <div class="flex justify-between font-sans text-xs mb-1.5">
+                  <span class="text-manimMuted">Number of Arms $k$</span>
+                  <span id="hoeff-k-val" class="font-mono text-manimPurple font-semibold">6</span>
+                </div>
+                <input id="hoeff-k" type="range" min="2" max="20" step="1" value="6" class="w-full purple-slider" />
+              </div>
+            </div>
+
+            <!-- Live Computed Stats -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
+              <div class="p-3 rounded-xl bg-[#0b0e17] border border-slateborder">
+                <div class="text-manimMuted text-[10px] uppercase">Per-Arm Risk ($\delta/k$)</div>
+                <div id="hoeff-risk" class="text-base font-bold text-manimRed mt-0.5">0.0083</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#0b0e17] border border-slateborder">
+                <div class="text-manimMuted text-[10px] uppercase">Pulls Per Arm ($c$)</div>
+                <div id="hoeff-c" class="text-base font-bold text-manimBlue mt-0.5">487</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#0b0e17] border border-slateborder">
+                <div class="text-manimMuted text-[10px] uppercase">Total Pulls ($k \cdot c$)</div>
+                <div id="hoeff-total" class="text-base font-bold text-manimGold mt-0.5">2,922</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#0b0e17] border border-slateborder">
+                <div class="text-manimMuted text-[10px] uppercase">Confidence ($1-\delta$)</div>
+                <div id="hoeff-conf" class="text-base font-bold text-manimGreen mt-0.5">95.0%</div>
+              </div>
+            </div>
+            <p class="font-sans text-xs text-manimMuted mt-3 leading-relaxed">
+              <strong class="text-manimText">Notice the scaling miracle:</strong> Slide $k$ from $2$ to $20$ and watch $c$ barely nudge — because $k$ and $1/\delta$ sit inside a <strong class="text-manimBlue">logarithm</strong>. By contrast, halving $\epsilon$ quadruples $c$ because of the $1/\epsilon^2$ factor. Total sample complexity: $\mathcal{O}\left(\frac{k}{\epsilon^2}\ln\frac{k}{\delta}\right)$.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <div class="manim-divider"></div>
+
+      <!-- ========================================================= -->
+      <!-- ACT II: DETERMINISTIC MDPs & THE R_MAX ALGORITHM          -->
+      <!-- ========================================================= -->
+      <section id="act2" class="scroll-mt-20 space-y-12">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-manimGold">Act II &middot; Pages 6&ndash;8</span>
+          <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white mt-1 mb-4">Deterministic MDPs &amp; The $R_{\max}$ Algorithm</h2>
+          <p class="essay-p mb-4">
+            Now actions change your state. You can no longer simply "try arm 4" from anywhere — you might have to navigate a labyrinth just to reach the state where an unexplored action lives. How do you make an agent intentionally plan routes toward the unknown?
+          </p>
+          <div class="theorem-box-gold p-4 sm:p-5">
+            <p class="font-serif text-xl text-white font-semibold mb-1">The $R_{\max}$ Principle: Optimism in the Face of Uncertainty</p>
+            <p class="font-sans text-sm text-manimText/90 leading-relaxed">
+              Initialize every unknown state-action pair $(s,a)$ as a golden highway straight into a mythical <strong>Garden of Eden</strong> state that awards the maximum possible reward $R_{\max}$ forever! Then simply run Value Iteration and act greedily on this optimistic hallucination.
+            </p>
+          </div>
+        </div>
+
+        <!-- Lab 2.1: Interactive R_max Graph Explorer -->
+        <div class="manim-card p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <span class="font-mono text-[11px] uppercase tracking-widest text-manimGold">Interactive Lab 2.1</span>
+              <h3 class="font-serif text-2xl font-semibold text-white">$R_{\max}$ Graph Explorer &amp; The Win-Win Dilemma</h3>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="rmax-scen-explore" class="btn-manim btn-gold active">Scenario A: Explore All</button>
+              <button id="rmax-scen-exploit" class="btn-manim btn-gold">Scenario B: Early Exploit</button>
+            </div>
+          </div>
+
+          <!-- Win-Win Status Banner -->
+          <div id="rmax-banner" class="mb-3 px-4 py-2.5 rounded-xl border border-manimGold/40 bg-manimGold/10 flex flex-wrap items-center justify-between gap-2 font-sans text-xs sm:text-sm">
+            <div class="flex items-center gap-2">
+              <span id="rmax-badge" class="px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-manimGold text-obsidian">CASE 1: EXPLORING</span>
+              <span id="rmax-narration" class="text-manimText">Optimistic policy $\pi^*$ routes toward an unknown edge expecting $R_{\max}$.</span>
+            </div>
+            <span class="font-mono text-xs text-manimMuted">Known edges: <strong id="rmax-known-count" class="text-manimBlue">0 / 12</strong></span>
+          </div>
+
+          <div class="manim-canvas-wrap mb-4">
+            <canvas id="canvas-rmax-graph" style="height: 390px;"></canvas>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="rmax-step" class="btn-manim active">Step Agent</button>
+              <button id="rmax-play" class="btn-manim">&#9654; Auto-Play</button>
+              <button id="rmax-reset" class="btn-manim btn-muted">Reset World</button>
+            </div>
+            <div class="flex items-center gap-3 bg-[#0b0e17] px-3.5 py-2 rounded-xl border border-slateborder">
+              <label for="rmax-gamma" class="font-sans text-xs text-manimMuted whitespace-nowrap">Discount $\gamma$:</label>
+              <input id="rmax-gamma" type="range" min="0.50" max="0.95" step="0.05" value="0.80" class="w-28" />
+              <span id="rmax-gamma-val" class="font-mono text-xs text-manimBlue font-semibold">0.80</span>
+            </div>
+          </div>
+
+          <!-- Win-Win Legend -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 font-sans text-xs">
+            <div class="p-3 rounded-xl bg-manimGold/5 border border-manimGold/25">
+              <strong class="text-manimGold">Case 1 (Exploring):</strong> The agent heads for a glowing dashed golden edge expecting $R_{\max}$. Upon taking it, the mirage shatters into the true blue edge — and the agent permanently <em>learns</em> something new.
+            </div>
+            <div class="p-3 rounded-xl bg-manimGreen/5 border border-manimGreen/25">
+              <strong class="text-manimGreen">Case 2 (Exploiting — Try Scenario B!):</strong> If the agent discovers a known cycle whose real discounted reward beats the discounted trip to distant unknown edges, it stays put. It ignores the unknown only when it is <em>already doing better</em> than the unknown could offer!
+            </div>
+          </div>
+        </div>
+
+        <!-- Lab 2.2: Complexity & Tight O(n^2 k) Lower Bound -->
+        <div id="lock-bound" class="scroll-mt-20 space-y-4">
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-white">Complexity Proof: Why $\mathcal{O}(n^2 k)$ Is Optimal</h3>
+          <p class="essay-p">
+            In a deterministic MDP with $n$ states and $k$ actions, there are exactly $n \cdot k$ state-action edges. Because the shortest path to any reachable unknown edge takes at most $n$ steps, the agent can take at most $n \cdot (n \cdot k) = \mathcal{O}(n^2 k)$ exploration steps before every reachable transition is known. Can any algorithm beat $\Omega(n^2)$? No! The Combination Lock forces any agent to walk $1 + 2 + \dots + n = \frac{n(n+1)}{2} = \Omega(n^2)$ steps — literally the area of a triangle.
+          </p>
+
+          <div class="manim-card p-4 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <span class="font-mono text-[11px] uppercase tracking-widest text-manimBlue">Interactive Lab 2.2</span>
+                <h4 class="font-serif text-xl sm:text-2xl font-semibold text-white">Triangular Area Proof: $\sum_{i=1}^n i = \frac{n(n+1)}{2} = \Omega(n^2)$</h4>
+              </div>
+              <button id="tri-replay" class="btn-manim active">&#8635; Replay Walk</button>
+            </div>
+
+            <div class="manim-canvas-wrap mb-4">
+              <canvas id="canvas-triangle" style="height: 280px;"></canvas>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+              <div class="bg-[#0b0e17] p-3 rounded-xl border border-slateborder">
+                <div class="flex justify-between font-sans text-xs mb-1">
+                  <span class="text-manimMuted">States ($n$)</span>
+                  <span id="tri-n-val" class="font-mono text-manimGold font-semibold">8</span>
+                </div>
+                <input id="tri-n" type="range" min="3" max="12" value="8" class="w-full gold-slider" />
+              </div>
+              <div class="bg-[#0b0e17] p-3 rounded-xl border border-slateborder">
+                <div class="flex justify-between font-sans text-xs mb-1">
+                  <span class="text-manimMuted">Actions ($k$)</span>
+                  <span id="tri-k-val" class="font-mono text-manimBlue font-semibold">3</span>
+                </div>
+                <input id="tri-k" type="range" min="2" max="5" value="3" class="w-full" />
+              </div>
+              <div class="bg-[#0b0e17] p-3 rounded-xl border border-slateborder font-mono text-xs flex justify-between items-center">
+                <div>
+                  <div class="text-[10px] text-manimMuted uppercase">Lower Bound</div>
+                  <div id="tri-lb" class="text-manimGold font-bold text-sm">72 steps</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[10px] text-manimMuted uppercase">Upper ($n^2 k$)</div>
+                  <div id="tri-ub" class="text-manimBlue font-bold text-sm">192 steps</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="manim-divider"></div>
+
+      <!-- ========================================================= -->
+      <!-- ACT III: GENERAL STOCHASTIC MDPs & THE GRAND THEOREMS     -->
+      <!-- ========================================================= -->
+      <section id="act3" class="scroll-mt-20 space-y-12">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-manimPurple">Act III &middot; Pages 9&ndash;11</span>
+          <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white mt-1 mb-4">General Stochastic MDPs &amp; The Grand Theorems</h2>
+          <p class="essay-p">
+            Real MDPs are noisy: pulling action $a$ in state $s$ might toss you to $s_1$ 65% of the time, $s_2$ 25% of the time, and $s_3$ 10% of the time. Seeing $(s,a)$ once is no longer enough. How do we generalize $R_{\max}$? Simply combine <strong class="text-manimBlue">Act I (Hoeffding visit counts)</strong> with <strong class="text-manimGold">Act II (Optimism)</strong>: keep $(s,a)$ marked <em>unknown</em> until we have visited it at least $C$ times!
+          </p>
+        </div>
+
+        <!-- Lab 3.1: Stochastic R_max Visit Counter C -->
+        <div class="manim-card p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <span class="font-mono text-[11px] uppercase tracking-widest text-manimGold">Interactive Lab 3.1</span>
+              <h3 class="font-serif text-2xl font-semibold text-white">Stochastic $R_{\max}$: Filling the Visit Counter $C$</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="stoch-sample" class="btn-manim btn-gold active">Sample $(s,a)$ (+1)</button>
+              <button id="stoch-auto" class="btn-manim">&#9654; Auto-Sample</button>
+              <button id="stoch-reset" class="btn-manim btn-muted">Reset</button>
+            </div>
+          </div>
+
+          <div class="manim-canvas-wrap mb-4">
+            <canvas id="canvas-stochastic" style="height: 295px;"></canvas>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+            <div class="bg-[#0b0e17] p-3.5 rounded-xl border border-slateborder">
+              <div class="flex justify-between font-sans text-xs mb-1.5">
+                <span class="text-manimMuted">Known Threshold ($C$ visits)</span>
+                <span id="stoch-c-val" class="font-mono text-manimGold font-semibold">C = 20</span>
+              </div>
+              <input id="stoch-c" type="range" min="5" max="40" step="5" value="20" class="w-full gold-slider" />
+            </div>
+            <div class="bg-[#0b0e17] p-3.5 rounded-xl border border-slateborder font-mono text-xs flex items-center justify-between">
+              <div>
+                <div class="text-manimMuted text-[10px] uppercase">Status of $(s,a)$</div>
+                <div id="stoch-status" class="text-sm font-bold text-manimGold mt-0.5">UNKNOWN (Using R_max)</div>
+              </div>
+              <div class="text-right">
+                <div class="text-manimMuted text-[10px] uppercase">Empirical $\hat{R}(s,a)$</div>
+                <div id="stoch-rhat" class="text-sm font-bold text-manimBlue mt-0.5">R_max (1.00)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lab 3.2: The Simulation Lemma -->
+        <div id="sim-lemma" class="scroll-mt-20 space-y-4">
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-white">The Simulation Lemma: Bridging Model Error to Value Error</h3>
+          <p class="essay-p">
+            How large must $C$ be? Our empirical model $(\hat{T}, \hat{R})$ will never equal the true world $(T, R)$ to infinite precision — it will always have a small estimation error $\alpha$. The <strong class="text-manimBlue">Simulation Lemma</strong> proves that if every transition probability and reward is accurate within $\alpha$, then evaluating any policy $\pi$ in the approximate model stays close to its true value:
+          </p>
+
+          <div class="theorem-box px-5 py-3 text-center">
+            $$|T_1 - T_2| \le \alpha, \; |R_1 - R_2| \le \alpha \implies |V_1^\pi(s) - V_2^\pi(s)| \le \frac{\alpha + \gamma \alpha \frac{R_{\max}}{1-\gamma}}{(1-\gamma)^2} \le \epsilon$$
+          </div>
+
+          <div class="manim-card p-4 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <span class="font-mono text-[11px] uppercase tracking-widest text-manimBlue">Interactive Lab 3.2</span>
+                <h4 class="font-serif text-xl sm:text-2xl font-semibold text-white">How Horizon $\gamma$ Amplifies Model Error $\alpha$</h4>
+              </div>
+              <span class="font-mono text-xs text-manimPurple bg-manimPurple/10 border border-manimPurple/30 px-2.5 py-1 rounded-lg">
+                $\alpha \approx \mathcal{O}(\epsilon (1-\gamma)^2)$
+              </span>
+            </div>
+
+            <div class="manim-canvas-wrap mb-4">
+              <canvas id="canvas-simlemma" style="height: 290px;"></canvas>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-[#0b0e17] p-4 rounded-xl border border-slateborder mb-3">
+              <div>
+                <div class="flex justify-between font-sans text-xs mb-1.5">
+                  <span class="text-manimMuted">Model Error $\alpha$</span>
+                  <span id="sim-alpha-val" class="font-mono text-manimRed font-semibold">0.020</span>
+                </div>
+                <input id="sim-alpha" type="range" min="0.005" max="0.10" step="0.005" value="0.02" class="w-full red-slider" />
+              </div>
+              <div>
+                <div class="flex justify-between font-sans text-xs mb-1.5">
+                  <span class="text-manimMuted">Discount Factor $\gamma$</span>
+                  <span id="sim-gamma-val" class="font-mono text-manimBlue font-semibold">0.80</span>
+                </div>
+                <input id="sim-gamma" type="range" min="0.50" max="0.95" step="0.01" value="0.80" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between font-sans text-xs mb-1.5">
+                  <span class="text-manimMuted">Max Reward $R_{\max}$</span>
+                  <span id="sim-rmax-val" class="font-mono text-manimGold font-semibold">1.0</span>
+                </div>
+                <input id="sim-rmax" type="range" min="1" max="5" step="0.5" value="1" class="w-full gold-slider" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs">
+              <div class="p-3 rounded-xl bg-[#0b0e17] border border-slateborder">
+                <div class="text-[10px] text-manimMuted uppercase">Max Value Horizon $\frac{R_{\max}}{1-\gamma}$</div>
+                <div id="sim-vmax" class="text-base font-bold text-manimGold mt-0.5">5.00</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#0b0e17] border border-manimRed/35">
+                <div class="text-[10px] text-manimMuted uppercase">Guaranteed Value Error Bound</div>
+                <div id="sim-bound" class="text-base font-bold text-manimRed mt-0.5">&le; 2.50</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#0b0e17] border border-manimGreen/35">
+                <div class="text-[10px] text-manimMuted uppercase">$\alpha$ Needed for $\epsilon = 0.5$</div>
+                <div id="sim-req-alpha" class="text-base font-bold text-manimGreen mt-0.5">0.0040</div>
+              </div>
+            </div>
+            <p class="font-sans text-xs text-manimMuted mt-3 leading-relaxed">
+              <strong class="text-manimText">Try dragging $\gamma$ toward $0.95$:</strong> Even a tiny 2% error in your transition probabilities compounds step after step across the horizon, inflating value error as $\frac{1}{(1-\gamma)^2}$. Plugging the required $\alpha$ back into Hoeffding's bound from Act I yields the exact polynomial sample count $C$!
+            </p>
+          </div>
+        </div>
+
+        <!-- Lab 3.3: Explore-or-Exploit Lemma & Finite Exploration Budget -->
+        <div class="space-y-4">
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-white">The Punchline: The Explore-or-Exploit Lemma</h3>
+          <div class="theorem-box-gold p-5">
+            <div class="font-mono text-xs uppercase tracking-widest text-manimGold mb-1.5">Theorem &middot; Explore-or-Exploit Lemma (PAC-MDP)</div>
+            <p class="essay-p text-white mb-2">
+              At any step of $R_{\max}$, the optimal policy $\pi^*$ computed on the empirical optimistic MDP satisfies one of two outcomes:
+            </p>
+            <ol class="list-decimal list-inside space-y-1.5 font-sans text-sm text-manimText pl-1">
+              <li><strong class="text-manimGreen">Exploit:</strong> $\pi^*$ is already <strong>$\epsilon$-optimal</strong> on the true MDP, <strong>OR</strong></li>
+              <li><strong class="text-manimGold">Explore:</strong> $\pi^*$ will visit an <strong>unknown state-action pair $(s,a)$</strong> in a polynomial number of steps with high probability.</li>
+            </ol>
+          </div>
+
+          <div class="manim-card p-4 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <span class="font-mono text-[11px] uppercase tracking-widest text-manimGreen">Interactive Lab 3.3</span>
+                <h4 class="font-serif text-xl sm:text-2xl font-semibold text-white">The Finite Exploration Budget ($n \cdot k \cdot C$)</h4>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="eoe-step" class="btn-manim active">Run Epoch</button>
+                <button id="eoe-auto" class="btn-manim">&#9654; Auto-Run</button>
+                <button id="eoe-reset" class="btn-manim btn-muted">Reset Budget</button>
+              </div>
+            </div>
+
+            <div class="manim-canvas-wrap mb-3">
+              <canvas id="canvas-eoe" style="height: 245px;"></canvas>
+            </div>
+            <p class="font-sans text-xs text-manimMuted leading-relaxed">
+              Because there are only $n \cdot k$ state-action pairs and each needs at most $C$ visits to become known, the <strong class="text-manimGold">Exploration Budget</strong> can only be drained $n \cdot k \cdot C$ times. Every time the agent is <em>not</em> acting $\epsilon$-optimally, it is guaranteed to burn one unit of that finite tank — proving polynomial sample complexity!
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <div class="manim-divider"></div>
+
+      <!-- ========================================================= -->
+      <!-- ACT IV: THE BIG PICTURE, DEEP RL BRIDGE & EXAM GUIDE      -->
+      <!-- ========================================================= -->
+      <section id="act4" class="scroll-mt-20 space-y-12 pb-16">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-manimGreen">Act IV &middot; The Big Picture</span>
+          <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white mt-1 mb-4">Where This Fits in CS 7642 — And the Bridge to Deep RL</h2>
+          <p class="essay-p">
+            Students often wonder: <em>"Is $R_{\max}$ a replacement for DQN? Or a variant of Value Iteration?"</em> Neither. Reinforcement Learning rests on <strong class="text-white">three distinct pillars</strong>, and Week 7 is the mathematical crown jewel of the third pillar: proving that learning an unknown world is tractable in polynomial time.
+          </p>
+        </div>
+
+        <!-- Three Pillars of RL -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 font-sans">
+          <div class="manim-card p-5 border-t-2 border-t-manimBlue/70">
+            <div class="font-mono text-[11px] uppercase tracking-wider text-manimBlue mb-1">Pillar 1 &middot; Planning</div>
+            <h3 class="font-serif text-xl font-bold text-white mb-2">Dynamic Programming</h3>
+            <p class="text-xs text-manimMuted mb-3 italic">"Given the complete blueprint $(T, R)$, how fast can we compute $\pi^*$?"</p>
+            <ul class="space-y-1.5 text-xs text-manimText">
+              <li>&bull; Value Iteration &amp; Policy Iteration</li>
+              <li>&bull; Requires known $T$ and $R$</li>
+              <li>&bull; Solved in polynomial time</li>
+            </ul>
+          </div>
+
+          <div class="manim-card p-5 border-t-2 border-t-manimPurple/70">
+            <div class="font-mono text-[11px] uppercase tracking-wider text-manimPurple mb-1">Pillar 2 &middot; Empirical</div>
+            <h3 class="font-serif text-xl font-bold text-white mb-2">Model-Free &amp; Deep RL</h3>
+            <p class="text-xs text-manimMuted mb-3 italic">"Does it scale to Atari &amp; robotics in practice?"</p>
+            <ul class="space-y-1.5 text-xs text-manimText">
+              <li>&bull; TD(0), Q-Learning, SARSA</li>
+              <li>&bull; DQN, PPO, Policy Gradients</li>
+              <li>&bull; Often uses heuristic $\epsilon$-greedy</li>
+            </ul>
+          </div>
+
+          <div class="manim-card p-5 border-t-2 border-t-manimGold shadow-[0_0_25px_rgba(240,172,95,0.12)] relative">
+            <span class="absolute top-3 right-3 px-2 py-0.5 rounded bg-manimGold/20 text-manimGold font-mono text-[10px] font-bold">WEEK 7</span>
+            <div class="font-mono text-[11px] uppercase tracking-wider text-manimGold mb-1">Pillar 3 &middot; Theoretical RL</div>
+            <h3 class="font-serif text-xl font-bold text-white mb-2">Sample Complexity</h3>
+            <p class="text-xs text-manimMuted mb-3 italic">"With NO blueprint, can we PROVE near-optimal learning in poly-time?"</p>
+            <ul class="space-y-1.5 text-xs text-manimText">
+              <li>&bull; Bandits, Hoeffding, Union Bound</li>
+              <li>&bull; PAC-MDP &amp; KWIK Frameworks</li>
+              <li>&bull; $R_{\max}$ (Model-Based Exploration)</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Why Tabular Breaks on Pixels + Modern Deep RL Descendants -->
+        <div class="manim-card p-5 sm:p-6 space-y-6">
+          <div>
+            <span class="font-mono text-[11px] uppercase tracking-widest text-manimRed">The Scaling Limit</span>
+            <h3 class="font-serif text-2xl font-semibold text-white mt-1">Why Raw Tabular $R_{\max}$ Breaks on Pixels — and How Deep RL Inherits Its Soul</h3>
+            <p class="font-sans text-sm text-manimMuted mt-2 leading-relaxed">
+              $R_{\max}$ fundamentally depends on counting discrete visits: $\text{count}(s,a) \ge C$. In image-based games like <em>Montezuma's Revenge</em>, every raw pixel frame is subtly unique — so $\text{count}(s,a)$ stays $0$ or $1$ forever and raw $R_{\max}$ thinks the entire universe is perpetually unknown! Yet the philosophy of <strong class="text-manimGold">Optimism in the Face of Uncertainty</strong> directly powers modern Deep RL exploration:
+            </p>
+          </div>
+
+          <!-- Discrete vs Pixel mini contrast -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs">
+            <div class="p-3.5 rounded-xl bg-[#0b0e17] border border-manimBlue/30 flex items-center justify-between">
+              <div>
+                <div class="text-manimBlue font-semibold">Tabular Gridworld</div>
+                <div class="text-manimMuted mt-0.5">State $s = (3, 4)$ revisited cleanly</div>
+              </div>
+              <span class="px-2.5 py-1 rounded bg-manimGreen/15 text-manimGreen border border-manimGreen/40">count = 24 &ge; C</span>
+            </div>
+            <div class="p-3.5 rounded-xl bg-[#0b0e17] border border-manimRed/30 flex items-center justify-between">
+              <div>
+                <div class="text-manimRed font-semibold">Continuous / Atari Pixels</div>
+                <div class="text-manimMuted mt-0.5">84&times;84 RGB tensor never repeats</div>
+              </div>
+              <span class="px-2.5 py-1 rounded bg-manimRed/15 text-manimRed border border-manimRed/40">count = 1 forever</span>
+            </div>
+          </div>
+
+          <!-- 3 Modern Descendants Cards -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 font-sans">
+            <!-- Card 1: Pseudo-Counts -->
+            <div class="p-4 rounded-xl bg-[#0b0e17] border border-slateborder hover:border-manimBlue/50 transition-colors">
+              <div class="font-mono text-[11px] text-manimBlue mb-1">Bellemare et al., 2016</div>
+              <h4 class="font-serif text-lg font-bold text-white mb-2">1. Pseudo-Counts</h4>
+              <p class="text-xs text-manimMuted leading-relaxed mb-3">
+                Train a neural density model over images to measure how much seeing frame $s$ surprises the model, yielding an artificial visit count $\tilde{N}(s)$ directly inspired by tabular PAC counting.
+              </p>
+              <div class="text-center py-2 rounded-lg bg-slatepanel border border-slateborder/60 font-mono text-xs text-manimBlue">
+                $\tilde{N}(s) = \frac{\rho(s)(1-\rho'(s))}{\rho'(s)-\rho(s)}$
+              </div>
+            </div>
+
+            <!-- Card 2: Intrinsic Curiosity / RND with Mini Live Curve -->
+            <div class="p-4 rounded-xl bg-[#0b0e17] border border-manimGold/40 hover:border-manimGold transition-colors">
+              <div class="font-mono text-[11px] text-manimGold mb-1">Soft $R_{\max}$ &middot; RND / ICM</div>
+              <h4 class="font-serif text-lg font-bold text-white mb-1.5">2. Exploration Bonuses</h4>
+              <p class="text-xs text-manimMuted leading-relaxed mb-2">
+                Add a decaying intrinsic bonus instead of a hard $R_{\max}$ cliff:
+                $$R_{\text{tot}}(s,a) = R_{\text{env}} + \frac{\beta}{\sqrt{N(s,a)}}$$
+              </p>
+              <div class="manim-canvas-wrap mb-2">
+                <canvas id="canvas-bonus" style="height: 92px;"></canvas>
+              </div>
+              <div class="flex items-center gap-2 font-mono text-[11px]">
+                <span class="text-manimMuted">$\beta$:</span>
+                <input id="bonus-beta" type="range" min="0.5" max="3.0" step="0.1" value="1.5" class="flex-1 gold-slider" />
+                <span id="bonus-beta-val" class="text-manimGold">1.5</span>
+              </div>
+            </div>
+
+            <!-- Card 3: Bootstrapped DQN -->
+            <div class="p-4 rounded-xl bg-[#0b0e17] border border-slateborder hover:border-manimPurple/50 transition-colors">
+              <div class="font-mono text-[11px] text-manimPurple mb-1">Osband et al., 2016</div>
+              <h4 class="font-serif text-lg font-bold text-white mb-2">3. Bootstrapped DQN</h4>
+              <p class="text-xs text-manimMuted leading-relaxed mb-3">
+                Maintain an ensemble of $K$ Q-networks trained on bootstrapped data. Where the heads <strong class="text-white">disagree</strong> (high epistemic uncertainty), the agent acts optimistically and explores!
+              </p>
+              <div class="flex items-end justify-around h-[76px] px-3 py-2 rounded-lg bg-slatepanel border border-slateborder/60">
+                <div class="flex flex-col items-center gap-1">
+                  <div class="flex items-end gap-0.5 h-10">
+                    <div class="w-1.5 h-7 bg-manimGreen rounded-t"></div>
+                    <div class="w-1.5 h-7 bg-manimGreen rounded-t"></div>
+                    <div class="w-1.5 h-6 bg-manimGreen rounded-t"></div>
+                  </div>
+                  <span class="font-mono text-[9px] text-manimGreen">Known (Agree)</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                  <div class="flex items-end gap-0.5 h-10">
+                    <div class="w-1.5 h-3 bg-manimGold rounded-t"></div>
+                    <div class="w-1.5 h-10 bg-manimGold rounded-t shadow-[0_0_8px_#F0AC5F]"></div>
+                    <div class="w-1.5 h-5 bg-manimGold rounded-t"></div>
+                  </div>
+                  <span class="font-mono text-[9px] text-manimGold">Novel (Spread!)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Exam / Concept Cheatsheet -->
+        <div class="manim-card overflow-hidden">
+          <div class="px-5 py-4 border-b border-slateborder flex items-center justify-between">
+            <div>
+              <span class="font-mono text-[11px] uppercase tracking-widest text-manimBlue">OMSCS Exam Reference</span>
+              <h3 class="font-serif text-2xl font-semibold text-white">Quick Concept Cheatsheet</h3>
+            </div>
+            <button id="toggle-cheat" class="btn-manim btn-muted text-xs">Hide Table</button>
+          </div>
+          <div id="cheatsheet-body" class="overflow-x-auto">
+            <table class="w-full text-left border-collapse font-sans text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-[#0b0e17] text-manimMuted border-b border-slateborder font-mono text-[11px] uppercase">
+                  <th class="py-3 px-5 w-48">Concept</th>
+                  <th class="py-3 px-5">Key Takeaway &amp; Formula</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slateborder/60 text-manimText">
+                <tr class="hover:bg-white/[0.02]">
+                  <td class="py-3 px-5 font-semibold text-manimPurple">PAC Setting</td>
+                  <td class="py-3 px-5"><strong>Probably</strong> ($\ge 1-\delta$) <strong>Approximately Correct</strong> ($\le \epsilon$ error) in polynomial sample complexity.</td>
+                </tr>
+                <tr class="hover:bg-white/[0.02]">
+                  <td class="py-3 px-5 font-semibold text-manimBlue">Bandit Sample Size</td>
+                  <td class="py-3 px-5">$C \ge \frac{2}{\epsilon^2}\ln\left(\frac{2k}{\delta}\right)$ per arm via <strong>Hoeffding's Inequality</strong> + <strong>Union Bound</strong>.</td>
+                </tr>
+                <tr class="hover:bg-white/[0.02]">
+                  <td class="py-3 px-5 font-semibold text-manimGold">$R_{\max}$ Principle</td>
+                  <td class="py-3 px-5"><strong>Optimism in the Face of Uncertainty:</strong> Assume every unknown $(s,a)$ yields max reward $R_{\max}$ forever to drive intentional exploration.</td>
+                </tr>
+                <tr class="hover:bg-white/[0.02]">
+                  <td class="py-3 px-5 font-semibold text-manimBlue">Deterministic Bound</td>
+                  <td class="py-3 px-5">$\mathcal{O}(n^2 k)$ steps to explore completely — proven tight ($\Omega(n^2)$) by the Combination Lock triangle.</td>
+                </tr>
+                <tr class="hover:bg-white/[0.02]">
+                  <td class="py-3 px-5 font-semibold text-manimRed">Simulation Lemma</td>
+                  <td class="py-3 px-5">Small model errors ($\alpha$) imply small policy value errors ($\epsilon$): requires $\alpha \approx \mathcal{O}(\epsilon(1-\gamma)^2)$.</td>
+                </tr>
+                <tr class="hover:bg-white/[0.02]">
+                  <td class="py-3 px-5 font-semibold text-manimGreen">Explore-or-Exploit Lemma</td>
+                  <td class="py-3 px-5">The punchline: at every step, $\pi^*$ is either already $\epsilon$-optimal (Exploit) or reaches an unknown $(s,a)$ in poly-time (Explore).</td>
+                </tr>
+                <tr class="hover:bg-white/[0.02]">
+                  <td class="py-3 px-5 font-semibold text-manimPurple">KWIK</td>
+                  <td class="py-3 px-5"><strong>"Knows What It Knows"</strong> framework: an agent explicitly tracks whether its estimates are reliable ($\ge C$ visits) or must trigger exploration.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <footer class="text-center font-sans text-xs text-manimMuted pt-4 pb-8">
+          Crafted as an interactive Manim-inspired visual companion for Georgia Tech CS 7642 &middot; Week 7 Lecture.
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT: HiDPI CANVASES, SIMULATIONS, VALUE ITERATION & KATEX HOOKS  -->
+  <!-- ======================================================================= -->
+  <script>
+    'use strict';
+
+    // Color Palette Constants matching Manim
+    const C = {
+      bg: '#080a10',
+      panel: '#111520',
+      grid: 'rgba(88, 196, 221, 0.06)',
+      blue: '#58C4DD',
+      gold: '#F0AC5F',
+      yellow: '#FFFF00',
+      green: '#83C167',
+      red: '#FC6255',
+      purple: '#9A72AC',
+      text: '#ECEFF4',
+      muted: '#8E9BAE',
+      dim: '#253047',
+    };
+
+    // Safe KaTeX rendering helper (retries briefly if CDN scripts are still defer-loading)
+    function renderMath(el = document.body) {
+      if (typeof renderMathInElement === 'function') {
+        try {
+          renderMathInElement(el, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$', right: '$', display: false },
+            ],
+            throwOnError: false,
+          });
+        } catch (err) {
+          console.warn('KaTeX render warning:', err);
+        }
+      } else {
+        setTimeout(() => renderMath(el), 150);
+      }
+    }
+
+    // HiDPI Responsive Canvas Manager
+    const canvasRegistry = [];
+    function registerCanvas(canvasId, drawFn) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return null;
+      const ctx = canvas.getContext('2d');
+      const entry = { canvas, ctx, width: 0, height: 0, drawFn };
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(260, Math.floor(rect.width));
+        const h = Math.max(80, Math.floor(rect.height));
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+        entry.width = w;
+        entry.height = h;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        entry.drawFn(ctx, w, h, performance.now());
+      }
+
+      entry.resize = resize;
+      canvasRegistry.push(entry);
+      resize();
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => resize());
+        ro.observe(canvas);
+      }
+      return entry;
+    }
+
+    window.addEventListener('resize', () => {
+      canvasRegistry.forEach(e => e.resize());
+    });
+
+    // Subtle Manim grid backdrop for every canvas
+    function drawManimBackdrop(ctx, w, h, step = 32) {
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = C.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = step; x < w; x += step) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+      }
+      for (let y = step; y < h; y += step) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+      }
+      ctx.stroke();
+    }
+
+    // Helper: draw glowing circle
+    function drawGlowCircle(ctx, x, y, r, fill, stroke, glowColor, glowBlur = 12) {
+      ctx.save();
+      if (glowColor) {
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = glowBlur;
+      }
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      if (fill) {
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Helper: draw curved arrow
+    function drawArrow(ctx, x1, y1, x2, y2, cx, cy, color, width = 2, dashed = false, headLen = 8) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      if (dashed) ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(cx, cy, x2, y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Tangent angle at t=1 for quadratic Bezier is (x2 - cx, y2 - cy)
+      const angle = Math.atan2(y2 - cy, x2 - cx);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // LAB 0.1: THE COMBINATION LOCK RACE
+    // =========================================================================
+    const lockState = {
+      n: 7,
+      playing: true,
+      speed: 4,
+      lastTick: 0,
+      // Random agent
+      randPos: 0,
+      randSteps: 0,
+      randDone: false,
+      randResetFlash: 0,
+      randResetFrom: 0,
+      // R_max agent
+      rmaxPos: 0,
+      rmaxSteps: 0,
+      rmaxDone: false,
+      rmaxResetFlash: 0,
+      rmaxResetFrom: 0,
+      // Each state has 2 actions: action 0 or 1 is 'good' (deterministic lock combination)
+      goodAction: [],
+      // R_max knowledge: known[s][a] = null | 'fwd' | 'reset'
+      known: [],
+    };
+
+    function resetLockRace() {
+      const n = lockState.n;
+      lockState.randPos = 0;
+      lockState.randSteps = 0;
+      lockState.randDone = false;
+      lockState.randResetFlash = 0;
+
+      lockState.rmaxPos = 0;
+      lockState.rmaxSteps = 0;
+      lockState.rmaxDone = false;
+      lockState.rmaxResetFlash = 0;
+
+      // Deterministic alternating/interesting combination so R_max hits bad keys realistically
+      lockState.goodAction = Array.from({ length: n - 1 }, (_, i) => (i % 2 === 0 ? 1 : 0));
+      lockState.known = Array.from({ length: n - 1 }, () => [null, null]);
+
+      document.getElementById('lock-n-val').textContent = `n = ${n}`;
+      document.getElementById('lock-rand-exp').textContent = `~${(Math.pow(2, n) - 2).toLocaleString()}`;
+      document.getElementById('lock-rmax-exp').textContent = `≤ ${(n * (n + 1)).toLocaleString()}`;
+      updateLockReadouts();
+    }
+
+    function updateLockReadouts() {
+      document.getElementById('lock-rand-steps').textContent = lockState.randSteps.toLocaleString() + (lockState.randDone ? ' ✓' : '');
+      document.getElementById('lock-rmax-steps').textContent = lockState.rmaxSteps.toLocaleString() + (lockState.rmaxDone ? ' ✓' : '');
+    }
+
+    function stepLockRace() {
+      const n = lockState.n;
+      // 1. Step Random / epsilon-greedy agent (50/50 choice among 2 actions since it hasn't reached goal yet)
+      if (!lockState.randDone) {
+        lockState.randSteps++;
+        const action = Math.random() < 0.5 ? 0 : 1;
+        if (action === lockState.goodAction[lockState.randPos]) {
+          lockState.randPos++;
+          if (lockState.randPos >= n - 1) lockState.randDone = true;
+        } else {
+          lockState.randResetFrom = lockState.randPos;
+          lockState.randResetFlash = 1.0;
+          lockState.randPos = 0;
+        }
+      }
+
+      // 2. Step R_max optimistic agent
+      if (!lockState.rmaxDone) {
+        lockState.rmaxSteps++;
+        const s = lockState.rmaxPos;
+        const k = lockState.known[s];
+        let chosen;
+        // If we already know the forward action here, take it to reach the frontier!
+        if (k[0] === 'fwd') chosen = 0;
+        else if (k[1] === 'fwd') chosen = 1;
+        // Otherwise pick first unknown action (optimistic!)
+        else if (k[0] === null) chosen = 0;
+        else chosen = 1;
+
+        if (chosen === lockState.goodAction[s]) {
+          lockState.known[s][chosen] = 'fwd';
+          lockState.rmaxPos++;
+          if (lockState.rmaxPos >= n - 1) lockState.rmaxDone = true;
+        } else {
+          lockState.known[s][chosen] = 'reset';
+          lockState.rmaxResetFrom = s;
+          lockState.rmaxResetFlash = 1.0;
+          lockState.rmaxPos = 0;
+        }
+      }
+      updateLockReadouts();
+    }
+
+    const lockCanvasEntry = registerCanvas('canvas-lock-race', (ctx, w, h) => {
+      drawManimBackdrop(ctx, w, h, 36);
+      const n = lockState.n;
+      const padX = Math.max(34, w * 0.06);
+      const spacing = (w - padX * 2) / (n - 1);
+      const nodeR = Math.min(17, Math.max(11, spacing * 0.27));
+
+      const tracks = [
+        {
+          y: h * 0.30,
+          label: 'TRACK 1: ε-GREEDY / RANDOM EXPLORATION',
+          sub: lockState.randDone ? 'GOAL REACHED!' : 'Wandering randomly — wrong action resets to s₀',
+          color: C.red,
+          pos: lockState.randPos,
+          done: lockState.randDone,
+          flash: lockState.randResetFlash,
+          flashFrom: lockState.randResetFrom,
+          isRmax: false,
+        },
+        {
+          y: h * 0.74,
+          label: 'TRACK 2: OPTIMISTIC EXPLORATION (R_max)',
+          sub: lockState.rmaxDone ? 'GOAL SOLVED IN POLYNOMIAL TIME!' : 'Tests unknown golden edges; never repeats known traps',
+          color: C.blue,
+          pos: lockState.rmaxPos,
+          done: lockState.rmaxDone,
+          flash: lockState.rmaxResetFlash,
+          flashFrom: lockState.rmaxResetFrom,
+          isRmax: true,
+        }
+      ];
+
+      tracks.forEach(tr => {
+        // Track Header
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.fillStyle = tr.color;
+        ctx.textAlign = 'left';
+        ctx.fillText(tr.label, padX, tr.y - nodeR - 24);
+
+        ctx.font = '400 11px Inter, sans-serif';
+        ctx.fillStyle = tr.done ? C.green : C.muted;
+        ctx.textAlign = 'right';
+        if (w > 480) {
+          ctx.fillText(tr.sub, w - padX, tr.y - nodeR - 24);
+        }
+
+        // Draw edges between nodes
+        for (let i = 0; i < n - 1; i++) {
+          const x1 = padX + i * spacing;
+          const x2 = padX + (i + 1) * spacing;
+          let edgeColor = 'rgba(142, 155, 174, 0.25)';
+          let dashed = false;
+          if (tr.isRmax) {
+            const knowsFwd = lockState.known[i][0] === 'fwd' || lockState.known[i][1] === 'fwd';
+            if (knowsFwd) {
+              edgeColor = C.green;
+            } else {
+              edgeColor = 'rgba(240, 172, 95, 0.75)';
+              dashed = true;
+            }
+          }
+          drawArrow(ctx, x1 + nodeR + 2, tr.y, x2 - nodeR - 3, tr.y, (x1 + x2) / 2, tr.y, edgeColor, 2, dashed, 6);
+        }
+
+        // Animated Reset Arc back to s0 when agent hits a trap
+        if (tr.flash > 0.02) {
+          const xFrom = padX + tr.flashFrom * spacing;
+          const xTo = padX;
+          ctx.save();
+          ctx.globalAlpha = tr.flash;
+          drawArrow(
+            ctx,
+            xFrom, tr.y + nodeR,
+            xTo, tr.y + nodeR + 2,
+            (xFrom + xTo) / 2, tr.y + nodeR + 36,
+            C.red, 2.2, false, 7
+          );
+          ctx.font = '600 10px JetBrains Mono, monospace';
+          ctx.fillStyle = C.red;
+          ctx.textAlign = 'center';
+          ctx.fillText('RESET → s₀', (xFrom + xTo) / 2, tr.y + nodeR + 31);
+          ctx.restore();
+        }
+
+        // Draw State Nodes
+        for (let i = 0; i < n; i++) {
+          const x = padX + i * spacing;
+          const isGoal = i === n - 1;
+          const isAgent = i === tr.pos;
+
+          let fill = '#121826';
+          let stroke = isGoal ? C.gold : 'rgba(142, 155, 174, 0.4)';
+          if (isGoal) fill = tr.done ? 'rgba(131,193,103,0.28)' : 'rgba(240,172,95,0.18)';
+
+          drawGlowCircle(ctx, x, tr.y, nodeR, fill, stroke, isGoal ? C.gold : null, isGoal ? 12 : 0);
+
+          // Node label
+          ctx.font = `600 ${nodeR < 14 ? 9 : 11}px JetBrains Mono, monospace`;
+          ctx.fillStyle = isGoal ? C.gold : C.text;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(isGoal ? '★' : `s${i}`, x, tr.y);
+
+          // Agent token halo
+          if (isAgent) {
+            drawGlowCircle(ctx, x, tr.y, nodeR + 5, null, tr.done ? C.green : tr.color, tr.done ? C.green : tr.color, 16);
+          }
+        }
+      });
+    });
+
+    // Lock controls
+    document.getElementById('lock-n').addEventListener('input', (e) => {
+      lockState.n = parseInt(e.target.value, 10);
+      resetLockRace();
+    });
+    document.getElementById('lock-speed').addEventListener('input', (e) => {
+      lockState.speed = parseInt(e.target.value, 10);
+      document.getElementById('lock-speed-val').textContent = `${lockState.speed}x`;
+    });
+    document.getElementById('lock-play').addEventListener('click', (e) => {
+      lockState.playing = !lockState.playing;
+      e.target.textContent = lockState.playing ? '❚❚ Pause' : '▶ Play Race';
+      e.target.classList.toggle('active', lockState.playing);
+    });
+    document.getElementById('lock-step').addEventListener('click', () => {
+      lockState.playing = false;
+      const playBtn = document.getElementById('lock-play');
+      playBtn.textContent = '▶ Play Race';
+      playBtn.classList.remove('active');
+      stepLockRace();
+    });
+    document.getElementById('lock-reset').addEventListener('click', resetLockRace);
+    resetLockRace();
+
+    // =========================================================================
+    // LAB 1.1: 4-ARMED BANDIT LAB
+    // =========================================================================
+    const banditState = {
+      trueMeans: [0.35, 0.45, 0.60, 0.82],
+      names: ['Arm 1', 'Arm 2', 'Arm 3', 'Arm 4'],
+      pulls: [0, 0, 0, 0],
+      wins: [0, 0, 0, 0],
+      mode: 'manual',
+      xray: false,
+      playing: false,
+      lastTick: 0,
+      particles: [], // { armIdx, text, color, yOffset, alpha }
+      lastPulled: -1,
+    };
+
+    const modeDiagnoses = {
+      manual: '<span class="text-manimBlue font-semibold">Manual Mode:</span> Click directly on any of the 4 bandit columns above to pull its lever and watch its empirical bar $\\hat{\\mu}_i$ and confidence interval shrink. Toggle <em>X-Ray Mode</em> to peek at the hidden truth!',
+      greedy: '<span class="text-manimRed font-semibold">Greedy / Max Likelihood Trap:</span> Seeded so Arm 2 gets lucky on pull 1 (1/1 = 100%) while Arm 4 (true 82%!) gets unlucky (0/1 = 0%). Greedy gets <strong>trapped forever</strong> pulling Arm 2 and never discovers Arm 4.',
+      maxconf: '<span class="text-manimRed font-semibold">Max Confidence Trap:</span> Always pulls the arm with the narrowest confidence interval (Arm 1, pre-pulled 12 times). Because pulling it only makes its confidence even tighter, the agent <strong>never learns anything new</strong>.',
+      minconf: '<span class="text-manimGold font-semibold">Min Confidence Trap:</span> Always pulls the arm it knows least (fewest pulls). It endlessly <strong>yo-yos</strong> across all 4 arms equally, wasting 75% of pulls on suboptimal arms without ever exploiting.',
+      pac: '<span class="text-manimGreen font-semibold">Optimistic / PAC Exploration:</span> Pulls whichever arm has the highest <em>Upper Confidence Bound</em> ($\\hat{\\mu}_i + r_i$). Bad arms drop out once their upper bound falls below Arm 4’s mean, smoothly transitioning from exploration to near-optimal exploitation!',
+    };
+
+    function resetBandit(mode = banditState.mode) {
+      banditState.mode = mode;
+      banditState.pulls = [0, 0, 0, 0];
+      banditState.wins = [0, 0, 0, 0];
+      banditState.particles = [];
+      banditState.lastPulled = -1;
+
+      // Seed specific lecture failure modes so they manifest immediately & clearly!
+      if (mode === 'greedy') {
+        banditState.pulls = [1, 1, 1, 1];
+        banditState.wins = [0, 1, 0, 0]; // Arm 2 lucky 100%, Arm 4 unlucky 0%
+      } else if (mode === 'maxconf') {
+        banditState.pulls = [12, 1, 1, 1];
+        banditState.wins = [4, 0, 1, 1]; // Arm 1 already high confidence
+      }
+      updateBanditUI();
+      const diag = document.getElementById('bandit-diagnosis');
+      diag.innerHTML = modeDiagnoses[mode];
+      renderMath(diag);
+    }
+
+    function pullBanditArm(idx) {
+      const win = Math.random() < banditState.trueMeans[idx] ? 1 : 0;
+      banditState.pulls[idx]++;
+      banditState.wins[idx] += win;
+      banditState.lastPulled = idx;
+      banditState.particles.push({
+        armIdx: idx,
+        text: win ? '+1' : '0',
+        color: win ? C.green : C.red,
+        yOffset: 0,
+        alpha: 1.0,
+      });
+      updateBanditUI();
+    }
+
+    function stepBanditAuto() {
+      const m = banditState.mode;
+      const p = banditState.pulls;
+      const w = banditState.wins;
+      let chosen = 0;
+
+      if (m === 'greedy') {
+        let best = -1;
+        for (let i = 0; i < 4; i++) {
+          const rate = p[i] === 0 ? 0.5 : w[i] / p[i];
+          if (rate > best) { best = rate; chosen = i; }
+        }
+      } else if (m === 'maxconf') {
+        let maxP = -1;
+        for (let i = 0; i < 4; i++) {
+          if (p[i] > maxP) { maxP = p[i]; chosen = i; }
+        }
+      } else if (m === 'minconf') {
+        let minP = Infinity;
+        for (let i = 0; i < 4; i++) {
+          if (p[i] < minP) { minP = p[i]; chosen = i; }
+        }
+      } else if (m === 'pac') {
+        const total = Math.max(1, p.reduce((a, b) => a + b, 0));
+        let bestUCB = -1;
+        for (let i = 0; i < 4; i++) {
+          if (p[i] === 0) { chosen = i; break; }
+          const mean = w[i] / p[i];
+          const rad = Math.sqrt((1.2 * Math.log(total + 2)) / p[i]);
+          if (mean + rad > bestUCB) { bestUCB = mean + rad; chosen = i; }
+        }
+      } else {
+        chosen = Math.floor(Math.random() * 4);
+      }
+      pullBanditArm(chosen);
+    }
+
+    function updateBanditUI() {
+      const totalP = banditState.pulls.reduce((a, b) => a + b, 0);
+      const totalW = banditState.wins.reduce((a, b) => a + b, 0);
+      document.getElementById('bandit-pulls').textContent = totalP;
+      document.getElementById('bandit-avg').textContent = totalP > 0 ? (totalW / totalP).toFixed(2) : '0.00';
+      document.getElementById('bandit-opt').textContent = banditState.xray ? '0.82' : '???';
+    }
+
+    const banditCanvasEntry = registerCanvas('canvas-bandit', (ctx, w, h) => {
+      drawManimBackdrop(ctx, w, h, 32);
+      const padL = 46, padR = 24, padT = 36, padB = 54;
+      const chartW = w - padL - padR;
+      const chartH = h - padT - padB;
+
+      // Y-axis ticks (0.0 to 1.0)
+      ctx.font = '11px JetBrains Mono, monospace';
+      ctx.fillStyle = C.muted;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let t = 0; t <= 4; t++) {
+        const val = t * 0.25;
+        const y = padT + chartH * (1 - val);
+        ctx.strokeStyle = 'rgba(142,155,174,0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+        ctx.fillText(val.toFixed(2), padL - 8, y);
+      }
+
+      const colW = chartW / 4;
+      const barW = Math.min(68, colW * 0.52);
+
+      for (let i = 0; i < 4; i++) {
+        const cx = padL + colW * i + colW / 2;
+        const pulls = banditState.pulls[i];
+        const wins = banditState.wins[i];
+        const mean = pulls > 0 ? wins / pulls : 0;
+        // Hoeffding-inspired visual confidence radius
+        const rad = pulls > 0 ? Math.min(0.48, Math.sqrt(1.1 / pulls)) : 0.48;
+
+        // Subtle interactive column backdrop
+        ctx.fillStyle = banditState.lastPulled === i ? 'rgba(88,196,221,0.08)' : 'rgba(255,255,255,0.015)';
+        ctx.strokeStyle = banditState.lastPulled === i ? 'rgba(88,196,221,0.35)' : 'rgba(255,255,255,0.05)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(cx - colW * 0.42, padT - 10, colW * 0.84, chartH + 14, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // Empirical Win-Rate Bar
+        const barH = mean * chartH;
+        const barY = padT + chartH - barH;
+        const barColor = i === 3 && banditState.xray ? C.green : C.blue;
+        const grad = ctx.createLinearGradient(0, barY, 0, padT + chartH);
+        grad.addColorStop(0, barColor);
+        grad.addColorStop(1, 'rgba(88, 196, 221, 0.12)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(cx - barW / 2, barY, barW, Math.max(2, barH), [6, 6, 0, 0]);
+        ctx.fill();
+
+        // Confidence Interval Whiskers
+        const ciCenter = pulls > 0 ? mean : 0.5;
+        const hi = Math.min(1, ciCenter + rad);
+        const lo = Math.max(0, ciCenter - rad);
+        const yHi = padT + chartH * (1 - hi);
+        const yLo = padT + chartH * (1 - lo);
+
+        ctx.save();
+        ctx.strokeStyle = C.gold;
+        ctx.shadowColor = C.gold;
+        ctx.shadowBlur = 8;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cx, yHi);
+        ctx.lineTo(cx, yLo);
+        // Caps
+        ctx.moveTo(cx - 10, yHi);
+        ctx.lineTo(cx + 10, yHi);
+        ctx.moveTo(cx - 10, yLo);
+        ctx.lineTo(cx + 10, yLo);
+        ctx.stroke();
+        ctx.restore();
+
+        // True Mean (X-Ray Mode)
+        if (banditState.xray) {
+          const trueY = padT + chartH * (1 - banditState.trueMeans[i]);
+          ctx.save();
+          ctx.strokeStyle = i === 3 ? C.green : C.yellow;
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cx - colW * 0.36, trueY);
+          ctx.lineTo(cx + colW * 0.36, trueY);
+          ctx.stroke();
+          ctx.font = '600 10px JetBrains Mono, monospace';
+          ctx.fillStyle = i === 3 ? C.green : C.yellow;
+          ctx.textAlign = 'right';
+          ctx.fillText(`μ=${banditState.trueMeans[i].toFixed(2)}`, cx + colW * 0.37, trueY - 8);
+          ctx.restore();
+        }
+
+        // Bottom labels
+        ctx.font = '600 12px Inter, sans-serif';
+        ctx.fillStyle = C.text;
+        ctx.textAlign = 'center';
+        ctx.fillText(banditState.names[i], cx, padT + chartH + 20);
+
+        ctx.font = '11px JetBrains Mono, monospace';
+        ctx.fillStyle = C.muted;
+        ctx.fillText(`n=${pulls} (${pulls > 0 ? Math.round(mean * 100) + '%' : '—'})`, cx, padT + chartH + 38);
+      }
+
+      // Floating +1 / 0 reward particles
+      banditState.particles.forEach(pt => {
+        const cx = padL + colW * pt.armIdx + colW / 2;
+        ctx.save();
+        ctx.globalAlpha = pt.alpha;
+        ctx.font = '700 15px JetBrains Mono, monospace';
+        ctx.fillStyle = pt.color;
+        ctx.textAlign = 'center';
+        ctx.fillText(pt.text, cx, padT + 14 - pt.yOffset);
+        ctx.restore();
+      });
+    });
+
+    // Click directly on bandit canvas to pull arm
+    document.getElementById('canvas-bandit').addEventListener('click', (e) => {
+      const rect = e.target.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const padL = 46, padR = 24;
+      const chartW = rect.width - padL - padR;
+      const idx = Math.floor(((x - padL) / chartW) * 4);
+      if (idx >= 0 && idx < 4) {
+        pullBanditArm(idx);
+      }
+    });
+
+    document.querySelectorAll('#bandit-mode-group button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#bandit-mode-group button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const mode = btn.dataset.mode;
+        banditState.playing = mode !== 'manual';
+        const playBtn = document.getElementById('bandit-play');
+        playBtn.textContent = banditState.playing ? '❚❚ Pause' : '▶ Auto-Pull';
+        playBtn.classList.toggle('active', banditState.playing);
+        resetBandit(mode);
+      });
+    });
+
+    document.getElementById('bandit-xray').addEventListener('click', (e) => {
+      banditState.xray = !banditState.xray;
+      e.currentTarget.classList.toggle('active', banditState.xray);
+      updateBanditUI();
+    });
+    document.getElementById('bandit-play').addEventListener('click', (e) => {
+      banditState.playing = !banditState.playing;
+      e.target.textContent = banditState.playing ? '❚❚ Pause' : '▶ Auto-Pull';
+      e.target.classList.toggle('active', banditState.playing);
+    });
+    document.getElementById('bandit-step').addEventListener('click', () => {
+      stepBanditAuto();
+    });
+    document.getElementById('bandit-reset').addEventListener('click', () => resetBandit(banditState.mode));
+    resetBandit('manual');
+
+    // =========================================================================
+    // LAB 1.2: PAC EQUIVALENCE CIRCLE PROOFS
+    // =========================================================================
+    const pacProofs = {
+      'fb-fm': {
+        title: 'Find Best $\\implies$ Few Mistakes',
+        color: 'text-manimBlue',
+        body: 'Suppose an algorithm finds an $\\epsilon$-optimal arm in at most $\\tau$ pulls with probability $\\ge 1-\\delta$. To get <em>Few Mistakes</em>, simply run Find Best for $\\tau$ pulls, then <strong>pull the identified arm forever</strong>.',
+        math: '$$\\text{Total Mistakes} \\le \\tau \\quad (\\text{since every pull after } \\tau \\text{ is } \\epsilon\\text{-optimal})$$',
+        visual: '<div class="flex items-center gap-1 h-4 mt-2 rounded overflow-hidden font-mono text-[10px]"><div class="w-1/4 bg-manimGold/80 text-obsidian text-center font-bold">Explore (&le;&tau;)</div><div class="flex-1 bg-manimGreen/80 text-obsidian text-center font-bold">Pull Best Arm Forever (0 mistakes)</div></div>',
+      },
+      'fm-dw': {
+        title: 'Few Mistakes $\\implies$ Do Well',
+        color: 'text-manimGold',
+        body: 'Suppose an algorithm makes at most $m$ suboptimal pulls total. Over $n$ total steps, those $m$ mistakes can drag down your average per-step reward by at most $\\frac{m}{n}$. Simply pick $n \\ge \\frac{m}{\\epsilon/2}$ large enough to dilute the mistakes away!',
+        math: '$$\\text{Avg Reward} \\ge \\mu^* - \\frac{\\epsilon}{2} - \\frac{m}{n} \\ge \\mu^* - \\epsilon$$',
+        visual: '<div class="flex items-center gap-1 h-4 mt-2 rounded overflow-hidden font-mono text-[10px]"><div class="w-[12%] bg-manimRed/85 text-white text-center">m</div><div class="flex-1 bg-manimBlue/75 text-obsidian text-center font-bold">n &minus; m good steps dilute error to m/n &rarr; 0</div></div>',
+      },
+      'dw-fb': {
+        title: 'Do Well $\\implies$ Find Best (Pigeonhole Principle)',
+        color: 'text-manimGreen',
+        body: 'Suppose after $\\tau$ steps your average reward is within $\\epsilon/2$ of optimal. Which arm should you output as "best"? Return the <strong>plurality arm</strong> (the one pulled most often). By the Pigeonhole Principle, if all arms pulled frequently were bad, your average reward could never have been high!',
+        math: '$$\\text{Plurality arm pulled } \\ge \\frac{\\tau}{k} \\text{ times} \\implies \\mu_{\\text{plurality}} \\ge \\mu^* - \\epsilon$$',
+        visual: '<div class="flex items-center gap-1 h-4 mt-2 rounded overflow-hidden font-mono text-[10px]"><div class="w-[10%] bg-slate-600 text-center">a1</div><div class="w-[12%] bg-slate-600 text-center">a2</div><div class="flex-1 bg-manimGreen/85 text-obsidian text-center font-bold">Plurality Arm (Must be &epsilon;-optimal!)</div></div>',
+      },
+      'node-fb': null,
+      'node-fm': null,
+      'node-dw': null,
+    };
+    pacProofs['node-fb'] = pacProofs['fb-fm'];
+    pacProofs['node-fm'] = pacProofs['fm-dw'];
+    pacProofs['node-dw'] = pacProofs['dw-fb'];
+
+    function selectPacProof(key) {
+      const data = pacProofs[key] || pacProofs['fb-fm'];
+      const box = document.getElementById('pac-proof-box');
+      box.innerHTML = `
+        <div>
+          <div class="font-serif text-xl font-bold ${data.color} mb-2">${data.title}</div>
+          <p class="font-sans text-xs sm:text-sm text-manimText/90 leading-relaxed">${data.body}</p>
+          <div class="mt-2">${data.math}</div>
+        </div>
+        <div>${data.visual}</div>
+      `;
+      renderMath(box);
+
+      const normKey = key.startsWith('node-') ? (key === 'node-fb' ? 'fb-fm' : key === 'node-fm' ? 'fm-dw' : 'dw-fb') : key;
+      document.querySelectorAll('.pac-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.pac === normKey);
+      });
+    }
+
+    document.querySelectorAll('.pac-tab, .pac-edge, .pac-node').forEach(el => {
+      el.addEventListener('click', () => selectPacProof(el.dataset.pac));
+    });
+    selectPacProof('fb-fm');
+
+    // =========================================================================
+    // LAB 1.3: HOEFFDING'S INEQUALITY & UNION BOUND VISUALIZER
+    // =========================================================================
+    const hoeffState = { eps: 0.15, delta: 0.05, k: 6 };
+
+    function updateHoeffding() {
+      const { eps, delta, k } = hoeffState;
+      const c = Math.ceil((2 / (eps * eps)) * Math.log((2 * k) / delta));
+      const total = c * k;
+      document.getElementById('hoeff-eps-val').textContent = eps.toFixed(2);
+      document.getElementById('hoeff-del-val').textContent = delta.toFixed(2);
+      document.getElementById('hoeff-k-val').textContent = k;
+      document.getElementById('hoeff-risk').textContent = (delta / k).toFixed(4);
+      document.getElementById('hoeff-c').textContent = c.toLocaleString();
+      document.getElementById('hoeff-total').textContent = total.toLocaleString();
+      document.getElementById('hoeff-conf').textContent = `${((1 - delta) * 100).toFixed(1)}%`;
+      if (hoeffCanvasEntry) hoeffCanvasEntry.drawFn(hoeffCanvasEntry.ctx, hoeffCanvasEntry.width, hoeffCanvasEntry.height);
+    }
+
+    const hoeffCanvasEntry = registerCanvas('canvas-hoeffding', (ctx, w, h) => {
+      drawManimBackdrop(ctx, w, h, 32);
+      const { eps, delta, k } = hoeffState;
+      const c = Math.ceil((2 / (eps * eps)) * Math.log((2 * k) / delta));
+
+      // Top section: Sampling distribution curve of \hat{\mu} around true \mu = 0.5
+      const padL = 36, padR = 36, topY = 34, curveH = h * 0.48;
+      const baseLine = topY + curveH;
+      const plotW = w - padL - padR;
+
+      // Standard deviation of Bernoulli(0.5) mean after c pulls: sigma = 0.5 / sqrt(c)
+      // Scale x-axis from [0.5 - 0.35, 0.5 + 0.35] so changes in eps/c are visually dramatic
+      const span = 0.36;
+      const sigma = Math.max(0.015, 0.48 / Math.sqrt(Math.max(10, c * 0.22)));
+      const halfEps = eps / 2;
+
+      const xOf = (dx) => padL + ((dx + span) / (2 * span)) * plotW;
+      const pdf = (dx) => Math.exp(-0.5 * (dx / sigma) * (dx / sigma));
+
+      // Shaded Safe Zone [-eps/2, +eps/2]
+      ctx.beginPath();
+      const xLeft = Math.max(padL, xOf(-halfEps));
+      const xRight = Math.min(w - padR, xOf(halfEps));
+      ctx.moveTo(xLeft, baseLine);
+      for (let px = xLeft; px <= xRight; px += 2) {
+        const dx = ((px - padL) / plotW) * (2 * span) - span;
+        ctx.lineTo(px, baseLine - pdf(dx) * (curveH - 12));
+      }
+      ctx.lineTo(xRight, baseLine);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(131, 193, 103, 0.22)';
+      ctx.fill();
+
+      // Shaded Red Failure Tails (Left & Right)
+      const drawTail = (startPx, endPx) => {
+        if (endPx <= startPx) return;
+        ctx.beginPath();
+        ctx.moveTo(startPx, baseLine);
+        for (let px = startPx; px <= endPx; px += 2) {
+          const dx = ((px - padL) / plotW) * (2 * span) - span;
+          ctx.lineTo(px, baseLine - pdf(dx) * (curveH - 12));
+        }
+        ctx.lineTo(endPx, baseLine);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(252, 98, 85, 0.52)';
+        ctx.fill();
+      };
+      drawTail(padL, xLeft);
+      drawTail(xRight, w - padR);
+
+      // Glowing Bell Curve Stroke
+      ctx.save();
+      ctx.beginPath();
+      for (let px = padL; px <= w - padR; px += 2) {
+        const dx = ((px - padL) / plotW) * (2 * span) - span;
+        const py = baseLine - pdf(dx) * (curveH - 12);
+        if (px === padL) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = C.blue;
+      ctx.shadowColor = C.blue;
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.restore();
+
+      // Axis & vertical threshold lines
+      ctx.strokeStyle = 'rgba(236,239,244,0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(padL, baseLine);
+      ctx.lineTo(w - padR, baseLine);
+      ctx.stroke();
+
+      // True mean center dashed line
+      const xCenter = xOf(0);
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = C.gold;
+      ctx.beginPath();
+      ctx.moveTo(xCenter, topY - 4);
+      ctx.lineTo(xCenter, baseLine);
+      ctx.stroke();
+
+      // +- eps/2 boundary lines
+      ctx.strokeStyle = C.red;
+      ctx.beginPath();
+      ctx.moveTo(xLeft, topY + 6);
+      ctx.lineTo(xLeft, baseLine);
+      ctx.moveTo(xRight, topY + 6);
+      ctx.lineTo(xRight, baseLine);
+      ctx.stroke();
+      ctx.restore();
+
+      // Labels
+      ctx.font = '600 11px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = C.gold;
+      ctx.fillText('μ', xCenter, baseLine + 15);
+      ctx.fillStyle = C.green;
+      ctx.fillText('μ - ε/2', xLeft, baseLine + 15);
+      ctx.fillText('μ + ε/2', xRight, baseLine + 15);
+
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.fillStyle = C.green;
+      ctx.fillText(`SAFE ZONE (≥ 1 − δ/k)`, xCenter, topY - 12);
+      ctx.fillStyle = C.red;
+      if (xLeft - padL > 52) {
+        ctx.textAlign = 'left';
+        ctx.fillText('Tail ≤ δ/2k', padL + 4, baseLine - 18);
+      }
+      if ((w - padR) - xRight > 52) {
+        ctx.textAlign = 'right';
+        ctx.fillText('Tail ≤ δ/2k', w - padR - 4, baseLine - 18);
+      }
+
+      // Bottom Section: Union Bound Failure Budget Bar (divided into k slices of delta/k)
+      const ubTop = baseLine + 38;
+      const barH = 26;
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.fillStyle = C.purple;
+      ctx.textAlign = 'left';
+      ctx.fillText(`UNION BOUND BUDGET: Total Risk δ = ${delta.toFixed(2)} split across k = ${k} arms`, padL, ubTop - 8);
+
+      const segW = plotW / k;
+      for (let i = 0; i < k; i++) {
+        const sx = padL + i * segW;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(252, 98, 85, 0.35)' : 'rgba(154, 114, 172, 0.35)';
+        ctx.strokeStyle = 'rgba(252, 98, 85, 0.8)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(sx + 1, ubTop, Math.max(2, segW - 2), barH);
+        ctx.strokeRect(sx + 1, ubTop, Math.max(2, segW - 2), barH);
+
+        if (segW > 36) {
+          ctx.font = '500 9.5px JetBrains Mono, monospace';
+          ctx.fillStyle = C.text;
+          ctx.textAlign = 'center';
+          ctx.fillText(`a${i + 1}`, sx + segW / 2, ubTop + barH / 2 + 3);
+        }
+      }
+
+      ctx.font = '11px JetBrains Mono, monospace';
+      ctx.fillStyle = C.muted;
+      ctx.textAlign = 'center';
+      ctx.fillText(`Pr(any arm fails) ≤ Σ (δ/k) = ${k} × ${(delta / k).toFixed(4)} = ${delta.toFixed(2)}`, w / 2, ubTop + barH + 18);
+    });
+
+    ['hoeff-eps', 'hoeff-del', 'hoeff-k'].forEach(id => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        if (id === 'hoeff-eps') hoeffState.eps = parseFloat(e.target.value);
+        if (id === 'hoeff-del') hoeffState.delta = parseFloat(e.target.value);
+        if (id === 'hoeff-k') hoeffState.k = parseInt(e.target.value, 10);
+        updateHoeffding();
+      });
+    });
+    updateHoeffding();
+
+    // =========================================================================
+    // LAB 2.1: DETERMINISTIC R_MAX GRAPH EXPLORER ("GARDEN OF EDEN")
+    // =========================================================================
+    const rmaxState = {
+      scenario: 'explore', // 'explore' | 'exploit'
+      gamma: 0.80,
+      Rmax: 1.0,
+      agent: 0,
+      playing: false,
+      lastTick: 0,
+      pulse: null, // { from, to, alpha }
+      // 6 states (0..5) + virtual Garden of Eden (index 6)
+      // Each state has 2 actions: a=0, a=1
+      trueEdges: [],
+      known: [], // known[s][a] boolean
+      V: [0, 0, 0, 0, 0, 0],
+      policy: [0, 0, 0, 0, 0, 0],
+      statusCase: 'explore',
+      narration: '',
+    };
+
+    function buildRmaxWorld(scenario) {
+      rmaxState.scenario = scenario;
+      rmaxState.agent = 0;
+      rmaxState.pulse = null;
+      rmaxState.known = Array.from({ length: 6 }, () => [false, false]);
+
+      if (scenario === 'explore') {
+        // Modest rewards everywhere, treasure (0.95) hidden at s5 -> s5
+        rmaxState.trueEdges = [
+          /* s0 */ [{ to: 1, r: 0.1 }, { to: 2, r: 0.05 }],
+          /* s1 */ [{ to: 3, r: 0.1 }, { to: 0, r: 0.0 }],
+          /* s2 */ [{ to: 4, r: 0.15 }, { to: 1, r: 0.05 }],
+          /* s3 */ [{ to: 5, r: 0.2 }, { to: 2, r: 0.0 }],
+          /* s4 */ [{ to: 5, r: 0.1 }, { to: 0, r: 0.0 }],
+          /* s5 */ [{ to: 5, r: 0.95 }, { to: 3, r: 0.1 }],
+        ];
+      } else {
+        // Early Exploit scenario: s0 -> s1 <-> s2 gives 0.96 immediately!
+        // Distant s4, s5 remain unknown yet agent stops exploring because known 0.96 cycle beats discounted path to Eden.
+        rmaxState.trueEdges = [
+          /* s0 */ [{ to: 1, r: 0.95 }, { to: 2, r: 0.2 }],
+          /* s1 */ [{ to: 2, r: 0.96 }, { to: 3, r: 0.05 }],
+          /* s2 */ [{ to: 1, r: 0.96 }, { to: 4, r: 0.05 }],
+          /* s3 */ [{ to: 5, r: 0.1 }, { to: 1, r: 0.1 }],
+          /* s4 */ [{ to: 5, r: 0.1 }, { to: 2, r: 0.1 }],
+          /* s5 */ [{ to: 5, r: 0.3 }, { to: 3, r: 0.1 }],
+        ];
+        // Pre-seed s0->s1, s1->s2, s2->s1 as already discovered to spotlight Case 2 quickly, or let user discover them in 3 steps!
+      }
+      solveOptimisticVI();
+      updateRmaxBanner();
+    }
+
+    // Exact Value Iteration on the optimistic R_max model
+    function solveOptimisticVI() {
+      const g = rmaxState.gamma;
+      const Veden = rmaxState.Rmax / (1 - g);
+      let V = new Array(6).fill(Veden);
+      const pi = new Array(6).fill(0);
+
+      for (let iter = 0; iter < 80; iter++) {
+        const nextV = new Array(6).fill(0);
+        for (let s = 0; s < 6; s++) {
+          let bestQ = -Infinity;
+          let bestA = 0;
+          for (let a = 0; a < 2; a++) {
+            let q;
+            if (!rmaxState.known[s][a]) {
+              // Unknown transition -> straight into Garden of Eden!
+              q = rmaxState.Rmax + g * Veden;
+            } else {
+              const e = rmaxState.trueEdges[s][a];
+              q = e.r + g * V[e.to];
+            }
+            if (q > bestQ + 1e-9) {
+              bestQ = q;
+              bestA = a;
+            }
+          }
+          nextV[s] = bestQ;
+          pi[s] = bestA;
+        }
+        V = nextV;
+      }
+      rmaxState.V = V;
+      rmaxState.policy = pi;
+
+      // Determine whether following pi from current agent state reaches an unknown edge
+      let cur = rmaxState.agent;
+      let reachesUnknown = false;
+      const visited = new Set();
+      while (!visited.has(cur)) {
+        visited.add(cur);
+        const a = pi[cur];
+        if (!rmaxState.known[cur][a]) {
+          reachesUnknown = true;
+          break;
+        }
+        cur = rmaxState.trueEdges[cur][a].to;
+      }
+      rmaxState.statusCase = reachesUnknown ? 'explore' : 'exploit';
+    }
+
+    function updateRmaxBanner() {
+      const knownCount = rmaxState.known.flat().filter(Boolean).length;
+      document.getElementById('rmax-known-count').textContent = `${knownCount} / 12`;
+      const banner = document.getElementById('rmax-banner');
+      const badge = document.getElementById('rmax-badge');
+      const narr = document.getElementById('rmax-narration');
+
+      if (rmaxState.statusCase === 'explore') {
+        banner.className = 'mb-3 px-4 py-2.5 rounded-xl border border-manimGold/45 bg-manimGold/10 flex flex-wrap items-center justify-between gap-2 font-sans text-xs sm:text-sm';
+        badge.className = 'px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-manimGold text-obsidian';
+        badge.textContent = 'CASE 1: EXPLORING';
+        narr.textContent = `Optimistic π* routes s${rmaxState.agent} toward an unknown golden edge hoping for R_max = 1.0.`;
+      } else {
+        banner.className = 'mb-3 px-4 py-2.5 rounded-xl border border-manimGreen/45 bg-manimGreen/10 flex flex-wrap items-center justify-between gap-2 font-sans text-xs sm:text-sm';
+        badge.className = 'px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-manimGreen text-obsidian';
+        badge.textContent = 'CASE 2: EXPLOITING';
+        if (knownCount < 12) {
+          narr.textContent = `Agent ignores ${12 - knownCount} distant unknown edges — its known cycle already beats their discounted R_max value!`;
+        } else {
+          narr.textContent = 'All reachable transitions learned! Agent exploits the optimal known policy forever.';
+        }
+      }
+    }
+
+    function stepRmaxAgent() {
+      const s = rmaxState.agent;
+      const a = rmaxState.policy[s];
+      const wasUnknown = !rmaxState.known[s][a];
+      const edge = rmaxState.trueEdges[s][a];
+
+      if (wasUnknown) {
+        rmaxState.known[s][a] = true;
+        rmaxState.pulse = { from: s, to: edge.to, r: edge.r, alpha: 1.0 };
+      }
+      rmaxState.agent = edge.to;
+      solveOptimisticVI();
+      updateRmaxBanner();
+    }
+
+    const rmaxCanvasEntry = registerCanvas('canvas-rmax-graph', (ctx, w, h) => {
+      drawManimBackdrop(ctx, w, h, 34);
+
+      // Node positions (responsive percentages)
+      const nodes = [
+        { x: w * 0.12, y: h * 0.52, name: 's₀' },
+        { x: w * 0.32, y: h * 0.28, name: 's₁' },
+        { x: w * 0.32, y: h * 0.76, name: 's₂' },
+        { x: w * 0.56, y: h * 0.28, name: 's₃' },
+        { x: w * 0.56, y: h * 0.76, name: 's₄' },
+        { x: w * 0.74, y: h * 0.52, name: 's₅' },
+      ];
+      const eden = { x: w * 0.89, y: h * 0.20 };
+      const r = Math.min(24, Math.max(18, w * 0.032));
+
+      // Draw Garden of Eden Virtual State
+      const Veden = rmaxState.Rmax / (1 - rmaxState.gamma);
+      // Golden self-loop on Eden
+      ctx.save();
+      ctx.strokeStyle = C.gold;
+      ctx.shadowColor = C.gold;
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(eden.x, eden.y - r - 8, 13, 0.3 * Math.PI, 2.1 * Math.PI);
+      ctx.stroke();
+      ctx.restore();
+
+      drawGlowCircle(ctx, eden.x, eden.y, r + 3, 'rgba(240,172,95,0.2)', C.gold, C.gold, 18);
+      ctx.font = '700 11px JetBrains Mono, monospace';
+      ctx.fillStyle = C.yellow;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('R_max', eden.x, eden.y - 5);
+      ctx.font = '500 9.5px JetBrains Mono, monospace';
+      ctx.fillStyle = C.gold;
+      ctx.fillText(`V=${Veden.toFixed(1)}`, eden.x, eden.y + 9);
+      ctx.font = '600 9px Inter, sans-serif';
+      ctx.fillText('GARDEN OF EDEN', eden.x, eden.y + r + 15);
+
+      // Draw all edges (unknown -> Eden dashed gold; known -> true target solid blue/cyan)
+      for (let s = 0; s < 6; s++) {
+        for (let a = 0; a < 2; a++) {
+          const isPi = rmaxState.policy[s] === a;
+          const isKnown = rmaxState.known[s][a];
+          const p1 = nodes[s];
+
+          if (!isKnown) {
+            // Dashed golden optimistic edge to Garden of Eden
+            const dx = eden.x - p1.x;
+            const dy = eden.y - p1.y;
+            const dist = Math.hypot(dx, dy);
+            const sx = p1.x + (dx / dist) * r;
+            const sy = p1.y + (dy / dist) * r;
+            const ex = eden.x - (dx / dist) * (r + 5);
+            const ey = eden.y - (dy / dist) * (r + 5);
+            const curveOff = (a === 0 ? -24 : 20);
+            const cx = (sx + ex) / 2 + curveOff * 0.4;
+            const cy = (sy + ey) / 2 + curveOff;
+
+            drawArrow(
+              ctx, sx, sy, ex, ey, cx, cy,
+              isPi ? C.gold : 'rgba(240,172,95,0.22)',
+              isPi ? 2.5 : 1.1,
+              true, isPi ? 8 : 5
+            );
+          } else {
+            // Known true edge
+            const e = rmaxState.trueEdges[s][a];
+            const p2 = nodes[e.to];
+            const edgeCol = isPi ? (rmaxState.statusCase === 'exploit' ? C.green : C.blue) : 'rgba(88, 196, 221, 0.35)';
+            const edgeW = isPi ? 3 : 1.5;
+
+            if (e.to === s) {
+              // Self-loop on s5
+              ctx.save();
+              ctx.strokeStyle = edgeCol;
+              ctx.lineWidth = edgeW;
+              ctx.beginPath();
+              ctx.arc(p1.x + r + 8, p1.y, 14, -0.8 * Math.PI, 0.8 * Math.PI);
+              ctx.stroke();
+              ctx.font = '600 10px JetBrains Mono, monospace';
+              ctx.fillStyle = edgeCol;
+              ctx.fillText(`r=${e.r.toFixed(2)}`, p1.x + r + 26, p1.y);
+              ctx.restore();
+            } else {
+              const dx = p2.x - p1.x;
+              const dy = p2.y - p1.y;
+              const dist = Math.hypot(dx, dy);
+              const nx = -dy / dist, ny = dx / dist;
+              const bend = 16;
+              const sx = p1.x + (dx / dist) * r + nx * 5;
+              const sy = p1.y + (dy / dist) * r + ny * 5;
+              const ex = p2.x - (dx / dist) * (r + 3) + nx * 5;
+              const ey = p2.y - (dy / dist) * (r + 3) + ny * 5;
+              const cx = (sx + ex) / 2 + nx * bend;
+              const cy = (sy + ey) / 2 + ny * bend;
+
+              drawArrow(ctx, sx, sy, ex, ey, cx, cy, edgeCol, edgeW, false, isPi ? 8 : 6);
+
+              // True reward badge
+              const mx = 0.25 * sx + 0.5 * cx + 0.25 * ex;
+              const my = 0.25 * sy + 0.5 * cy + 0.25 * ey;
+              ctx.fillStyle = '#080a10';
+              ctx.fillRect(mx - 15, my - 7, 30, 14);
+              ctx.font = '600 9.5px JetBrains Mono, monospace';
+              ctx.fillStyle = e.r >= 0.9 ? C.green : C.blue;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(e.r.toFixed(2), mx, my);
+            }
+          }
+        }
+      }
+
+      // Revelation Shockwave Pulse when an edge becomes known
+      if (rmaxState.pulse && rmaxState.pulse.alpha > 0.02) {
+        const p = nodes[rmaxState.pulse.to];
+        ctx.save();
+        ctx.globalAlpha = rmaxState.pulse.alpha;
+        const rad = r + (1 - rmaxState.pulse.alpha) * 34;
+        ctx.strokeStyle = C.blue;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw State Nodes with Live Value Function V(s)
+      nodes.forEach((nd, i) => {
+        const isAgent = i === rmaxState.agent;
+        const fill = isAgent ? 'rgba(88, 196, 221, 0.22)' : '#121826';
+        const stroke = isAgent ? C.blue : 'rgba(236, 239, 244, 0.45)';
+        drawGlowCircle(ctx, nd.x, nd.y, r, fill, stroke, isAgent ? C.blue : null, isAgent ? 18 : 0);
+
+        ctx.font = '700 12px Crimson Pro, serif';
+        ctx.fillStyle = C.text;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(nd.name, nd.x, nd.y - 6);
+
+        ctx.font = '600 9.5px JetBrains Mono, monospace';
+        ctx.fillStyle = C.blue;
+        ctx.fillText(rmaxState.V[i].toFixed(2), nd.x, nd.y + 8);
+
+        if (isAgent) {
+          ctx.font = '700 9.5px Inter, sans-serif';
+          ctx.fillStyle = C.yellow;
+          ctx.fillText('AGENT', nd.x, nd.y - r - 10);
+        }
+      });
+
+      // Bottom-left legend
+      ctx.font = '10.5px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = C.gold;
+      ctx.fillText('--- Dashed Gold: Unknown (Hallucinated R_max)', 14, h - 14);
+      ctx.fillStyle = C.blue;
+      if (w > 540) {
+        ctx.fillText('━━ Solid Blue/Green: Known Empirical Edge + True Reward', 280, h - 14);
+      }
+    });
+
+    document.getElementById('rmax-step').addEventListener('click', stepRmaxAgent);
+    document.getElementById('rmax-play').addEventListener('click', (e) => {
+      rmaxState.playing = !rmaxState.playing;
+      e.target.textContent = rmaxState.playing ? '❚❚ Pause' : '▶ Auto-Play';
+      e.target.classList.toggle('active', rmaxState.playing);
+    });
+    document.getElementById('rmax-reset').addEventListener('click', () => buildRmaxWorld(rmaxState.scenario));
+    document.getElementById('rmax-scen-explore').addEventListener('click', (e) => {
+      e.target.classList.add('active');
+      document.getElementById('rmax-scen-exploit').classList.remove('active');
+      buildRmaxWorld('explore');
+    });
+    document.getElementById('rmax-scen-exploit').addEventListener('click', (e) => {
+      e.target.classList.add('active');
+      document.getElementById('rmax-scen-explore').classList.remove('active');
+      buildRmaxWorld('exploit');
+    });
+    document.getElementById('rmax-gamma').addEventListener('input', (e) => {
+      rmaxState.gamma = parseFloat(e.target.value);
+      document.getElementById('rmax-gamma-val').textContent = rmaxState.gamma.toFixed(2);
+      solveOptimisticVI();
+      updateRmaxBanner();
+    });
+    buildRmaxWorld('explore');
+
+    // =========================================================================
+    // LAB 2.2: COMBINATION LOCK TRIANGULAR LOWER BOUND O(n^2 k)
+    // =========================================================================
+    const triState = { n: 8, k: 3, progress: 0 };
+
+    function updateTriangleStats() {
+      const { n, k } = triState;
+      const lb = (k - 1) * (n * (n + 1)) / 2;
+      const ub = n * n * k;
+      document.getElementById('tri-n-val').textContent = n;
+      document.getElementById('tri-k-val').textContent = k;
+      document.getElementById('tri-lb').textContent = `${lb} steps`;
+      document.getElementById('tri-ub').textContent = `${ub} steps`;
+    }
+
+    const triCanvasEntry = registerCanvas('canvas-triangle', (ctx, w, h) => {
+      drawManimBackdrop(ctx, w, h, 30);
+      const { n, k } = triState;
+      const padL = 78, padR = 32, padT = 36, padB = 34;
+      const areaW = w - padL - padR;
+      const areaH = h - padT - padB;
+      const rowH = areaH / n;
+      const maxBarW = areaW;
+
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.fillStyle = C.gold;
+      ctx.textAlign = 'left';
+      ctx.fillText(`Steps required to discover Pin 1, Pin 2, ..., Pin ${n} (each reset walks from s₀)`, padL, 20);
+
+      const shownRows = Math.min(n, triState.progress * n);
+      for (let i = 1; i <= n; i++) {
+        const frac = Math.max(0, Math.min(1, shownRows - (i - 1)));
+        const y = padT + (i - 1) * rowH;
+        const barW = (i / n) * maxBarW * frac;
+        const hBar = Math.max(6, rowH - 5);
+
+        // Bar gradient
+        const grad = ctx.createLinearGradient(padL, y, padL + maxBarW, y);
+        grad.addColorStop(0, 'rgba(88, 196, 221, 0.78)');
+        grad.addColorStop(1, 'rgba(240, 172, 95, 0.88)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(padL, y + 2, barW, hBar, 4);
+        ctx.fill();
+
+        // Row label
+        ctx.font = '11px JetBrains Mono, monospace';
+        ctx.fillStyle = C.muted;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`Pin ${i}`, padL - 10, y + 2 + hBar / 2);
+
+        if (frac > 0.85) {
+          ctx.fillStyle = C.text;
+          ctx.textAlign = 'left';
+          ctx.fillText(`${i} × ${k - 1}`, padL + barW + 6, y + 2 + hBar / 2);
+        }
+      }
+
+      // Dashed Triangle Hypotenuse Overlay once animation completes
+      if (triState.progress > 0.95) {
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = C.yellow;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL + maxBarW, padT + areaH);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.font = '600 12px JetBrains Mono, monospace';
+        ctx.fillStyle = C.yellow;
+        ctx.textAlign = 'right';
+        ctx.fillText(`Area = ½ n(n+1) = Ω(n²)`, w - padR, padT + 20);
+      }
+    });
+
+    document.getElementById('tri-n').addEventListener('input', (e) => {
+      triState.n = parseInt(e.target.value, 10);
+      triState.progress = 1;
+      updateTriangleStats();
+    });
+    document.getElementById('tri-k').addEventListener('input', (e) => {
+      triState.k = parseInt(e.target.value, 10);
+      updateTriangleStats();
+    });
+    document.getElementById('tri-replay').addEventListener('click', () => {
+      triState.progress = 0;
+    });
+    updateTriangleStats();
+
+    // =========================================================================
+    // LAB 3.1: STOCHASTIC R_MAX VISIT COUNTER C
+    // =========================================================================
+    const stochState = {
+      C: 20,
+      visits: 0,
+      trueProbs: [0.65, 0.25, 0.10],
+      counts: [0, 0, 0],
+      rewardSum: 0,
+      auto: false,
+      lastTick: 0,
+      particles: [], // { targetIdx, t, color }
+      knownPulse: 0,
+    };
+
+    function resetStoch() {
+      stochState.visits = 0;
+      stochState.counts = [0, 0, 0];
+      stochState.rewardSum = 0;
+      stochState.particles = [];
+      stochState.knownPulse = 0;
+      updateStochUI();
+    }
+
+    function sampleStoch() {
+      const r = Math.random();
+      let idx = 2;
+      if (r < stochState.trueProbs[0]) idx = 0;
+      else if (r < stochState.trueProbs[0] + stochState.trueProbs[1]) idx = 1;
+
+      const wasKnown = stochState.visits >= stochState.C;
+      stochState.visits++;
+      stochState.counts[idx]++;
+      // True mean reward 0.60 + uniform noise
+      stochState.rewardSum += Math.max(0, Math.min(1, 0.60 + (Math.random() - 0.5) * 0.4));
+      stochState.particles.push({ targetIdx: idx, t: 0, color: [C.blue, C.purple, C.green][idx] });
+
+      if (!wasKnown && stochState.visits >= stochState.C) {
+        stochState.knownPulse = 1.0;
+        stochState.auto = false;
+        const btn = document.getElementById('stoch-auto');
+        btn.textContent = '▶ Auto-Sample';
+        btn.classList.remove('active');
+      }
+      updateStochUI();
+    }
+
+    function updateStochUI() {
+      const isKnown = stochState.visits >= stochState.C;
+      const st = document.getElementById('stoch-status');
+      const rh = document.getElementById('stoch-rhat');
+      if (isKnown) {
+        st.textContent = `KNOWN (${stochState.visits} ≥ ${stochState.C})`;
+        st.className = 'text-sm font-bold text-manimBlue mt-0.5';
+        rh.textContent = (stochState.rewardSum / stochState.visits).toFixed(3);
+      } else {
+        st.textContent = `UNKNOWN (${stochState.visits} / ${stochState.C})`;
+        st.className = 'text-sm font-bold text-manimGold mt-0.5';
+        rh.textContent = 'R_max (1.000)';
+      }
+      document.getElementById('stoch-c-val').textContent = `C = ${stochState.C}`;
+    }
+
+    const stochCanvasEntry = registerCanvas('canvas-stochastic', (ctx, w, h) => {
+      drawManimBackdrop(ctx, w, h, 32);
+      const isKnown = stochState.visits >= stochState.C;
+      const sx = w * 0.22, sy = h * 0.50;
+      const targets = [
+        { x: w * 0.66, y: h * 0.20, name: "s'₁", trueP: 0.65, color: C.blue },
+        { x: w * 0.66, y: h * 0.50, name: "s'₂", trueP: 0.25, color: C.purple },
+        { x: w * 0.66, y: h * 0.80, name: "s'₃", trueP: 0.10, color: C.green },
+      ];
+
+      // Draw branch curves & empirical distribution bars
+      targets.forEach((tg, i) => {
+        const empP = stochState.visits > 0 ? stochState.counts[i] / stochState.visits : 0;
+        const ctrlX = (sx + tg.x) / 2;
+        const ctrlY = sy + (tg.y - sy) * 0.3;
+        drawArrow(ctx, sx + 34, sy, tg.x - 24, tg.y, ctrlX, ctrlY, isKnown ? tg.color : 'rgba(240,172,95,0.45)', isKnown ? 2.4 : 1.5, !isKnown, 7);
+
+        // Outcome node
+        drawGlowCircle(ctx, tg.x, tg.y, 20, '#121826', tg.color, null);
+        ctx.font = '700 13px Crimson Pro, serif';
+        ctx.fillStyle = C.text;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tg.name, tg.x, tg.y);
+
+        // Live Empirical vs True probability bar to the right
+        const bx = tg.x + 34;
+        const maxBW = Math.max(50, w - bx - 18);
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.fillRect(bx, tg.y - 7, maxBW, 14);
+        ctx.fillStyle = tg.color;
+        ctx.fillRect(bx, tg.y - 7, maxBW * empP, 14);
+
+        // True prob tick mark
+        const trueX = bx + maxBW * tg.trueP;
+        ctx.strokeStyle = C.yellow;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(trueX, tg.y - 11);
+        ctx.lineTo(trueX, tg.y + 11);
+        ctx.stroke();
+
+        ctx.font = '10.5px JetBrains Mono, monospace';
+        ctx.fillStyle = C.text;
+        ctx.textAlign = 'left';
+        ctx.fillText(`T̂=${empP.toFixed(2)} (true ${tg.trueP.toFixed(2)})`, bx, tg.y - 15);
+      });
+
+      // Flying Sample Particles
+      stochState.particles.forEach(pt => {
+        const tg = targets[pt.targetIdx];
+        const t = pt.t;
+        const ctrlX = (sx + tg.x) / 2;
+        const ctrlY = sy + (tg.y - sy) * 0.3;
+        const px = (1 - t) * (1 - t) * (sx + 34) + 2 * (1 - t) * t * ctrlX + t * t * (tg.x - 24);
+        const py = (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * ctrlY + t * t * tg.y;
+        drawGlowCircle(ctx, px, py, 5, pt.color, '#fff', pt.color, 12);
+      });
+
+      // Known Pulse Ring
+      if (stochState.knownPulse > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = stochState.knownPulse;
+        ctx.strokeStyle = C.blue;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 36 + (1 - stochState.knownPulse) * 40, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Central (s, a) Node with Circular Progress Ring
+      const progress = Math.min(1, stochState.visits / stochState.C);
+      drawGlowCircle(ctx, sx, sy, 28, isKnown ? 'rgba(88,196,221,0.18)' : 'rgba(240,172,95,0.16)', isKnown ? C.blue : C.gold, isKnown ? C.blue : C.gold, 16);
+
+      // Progress Arc
+      ctx.save();
+      ctx.strokeStyle = isKnown ? C.blue : C.gold;
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 34, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.font = '700 13px Crimson Pro, serif';
+      ctx.fillStyle = C.text;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('(s, a)', sx, sy - 6);
+      ctx.font = '600 10.5px JetBrains Mono, monospace';
+      ctx.fillStyle = isKnown ? C.blue : C.gold;
+      ctx.fillText(`${stochState.visits}/${stochState.C}`, sx, sy + 10);
+    });
+
+    document.getElementById('stoch-sample').addEventListener('click', sampleStoch);
+    document.getElementById('stoch-auto').addEventListener('click', (e) => {
+      stochState.auto = !stochState.auto;
+      e.target.textContent = stochState.auto ? '❚❚ Stop' : '▶ Auto-Sample';
+      e.target.classList.toggle('active', stochState.auto);
+    });
+    document.getElementById('stoch-reset').addEventListener('click', resetStoch);
+    document.getElementById('stoch-c').addEventListener('input', (e) => {
+      stochState.C = parseInt(e.target.value, 10);
+      updateStochUI();
+    });
+    updateStochUI();
+
+    // =========================================================================
+    // LAB 3.2: SIMULATION LEMMA VISUALIZER
+    // =========================================================================
+    const simState = { alpha: 0.02, gamma: 0.80, rmax: 1.0 };
+
+    function updateSimLemma() {
+      const { alpha, gamma, rmax } = simState;
+      const vmax = rmax / (1 - gamma);
+      const bound = (alpha + gamma * alpha * vmax) / Math.pow(1 - gamma, 2);
+      // Required alpha to keep bound <= 0.5
+      const factor = (1 + gamma * vmax) / Math.pow(1 - gamma, 2);
+      const reqAlpha = 0.5 / factor;
+
+      document.getElementById('sim-alpha-val').textContent = alpha.toFixed(3);
+      document.getElementById('sim-gamma-val').textContent = gamma.toFixed(2);
+      document.getElementById('sim-rmax-val').textContent = rmax.toFixed(1);
+      document.getElementById('sim-vmax').textContent = vmax.toFixed(2);
+      document.getElementById('sim-bound').textContent = `≤ ${bound.toFixed(2)}`;
+      document.getElementById('sim-req-alpha').textContent = reqAlpha.toFixed(4);
+
+      if (simCanvasEntry) simCanvasEntry.drawFn(simCanvasEntry.ctx, simCanvasEntry.width, simCanvasEntry.height);
+    }
+
+    const simCanvasEntry = registerCanvas('canvas-simlemma', (ctx, w, h) => {
+      drawManimBackdrop(ctx, w, h, 30);
+      const { alpha, gamma, rmax } = simState;
+      const vmax = rmax / (1 - gamma);
+      const bound = (alpha + gamma * alpha * vmax) / Math.pow(1 - gamma, 2);
+
+      // Left 65%: Cumulative Discounted Value & Error Envelope over horizon t = 0..25
+      const splitX = w * 0.65;
+      const padL = 44, padT = 34, padB = 34;
+      const plotW = splitX - padL - 18;
+      const plotH = h - padT - padB;
+      const T = 25;
+
+      // True cumulative value curve V1(t) assuming per-step reward 0.72 * rmax
+      const rTrue = 0.72 * rmax;
+      const maxY = Math.max(vmax * 1.15, (rTrue / (1 - gamma)) + Math.min(bound, vmax));
+
+      const xOf = (t) => padL + (t / T) * plotW;
+      const yOf = (val) => padT + plotH * (1 - Math.min(1, Math.max(0, val / maxY)));
+
+      // Draw Error Envelope Polygon around True Curve
+      ctx.beginPath();
+      for (let t = 0; t <= T; t++) {
+        const v1 = rTrue * (1 - Math.pow(gamma, t + 1)) / (1 - gamma);
+        const errT = bound * (1 - Math.pow(gamma, t + 1));
+        const px = xOf(t), py = yOf(v1 + errT);
+        if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      for (let t = T; t >= 0; t--) {
+        const v1 = rTrue * (1 - Math.pow(gamma, t + 1)) / (1 - gamma);
+        const errT = bound * (1 - Math.pow(gamma, t + 1));
+        ctx.lineTo(xOf(t), yOf(Math.max(0, v1 - errT)));
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(252, 98, 85, 0.22)';
+      ctx.fill();
+
+      // True MDP Curve V1
+      ctx.save();
+      ctx.strokeStyle = C.blue;
+      ctx.shadowColor = C.blue;
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let t = 0; t <= T; t++) {
+        const v1 = rTrue * (1 - Math.pow(gamma, t + 1)) / (1 - gamma);
+        if (t === 0) ctx.moveTo(xOf(t), yOf(v1)); else ctx.lineTo(xOf(t), yOf(v1));
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Empirical Model Worst-Case Drift Curve V2
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = C.red;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let t = 0; t <= T; t++) {
+        const v1 = rTrue * (1 - Math.pow(gamma, t + 1)) / (1 - gamma);
+        const errT = bound * (1 - Math.pow(gamma, t + 1));
+        const px = xOf(t), py = yOf(v1 + errT);
+        if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Axes
+      ctx.strokeStyle = 'rgba(236,239,244,0.3)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, padT + plotH);
+      ctx.lineTo(padL + plotW, padT + plotH);
+      ctx.stroke();
+
+      ctx.font = '600 10.5px Inter, sans-serif';
+      ctx.fillStyle = C.blue;
+      ctx.textAlign = 'left';
+      ctx.fillText('Horizon Error Compounding (t = 0 → 25)', padL, 20);
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.fillStyle = C.muted;
+      ctx.textAlign = 'center';
+      ctx.fillText('Horizon Step t', padL + plotW / 2, h - 11);
+
+      // Right 35%: Side-by-side Value Comparison Gauge
+      const gx = splitX + 18;
+      const gw = w - gx - 16;
+      const vTrueInf = rTrue / (1 - gamma);
+      const vEmpInf = Math.min(maxY, vTrueInf + bound * 0.65);
+
+      ctx.font = '600 10.5px Inter, sans-serif';
+      ctx.fillStyle = C.gold;
+      ctx.textAlign = 'left';
+      ctx.fillText('V₁π vs V₂π', gx, 20);
+
+      const barW = Math.min(34, gw * 0.28);
+      const b1x = gx + gw * 0.22 - barW / 2;
+      const b2x = gx + gw * 0.68 - barW / 2;
+
+      const h1 = (vTrueInf / maxY) * plotH;
+      const h2 = (vEmpInf / maxY) * plotH;
+
+      ctx.fillStyle = C.blue;
+      ctx.beginPath();
+      ctx.roundRect(b1x, padT + plotH - h1, barW, h1, [5, 5, 0, 0]);
+      ctx.fill();
+
+      ctx.fillStyle = C.purple;
+      ctx.beginPath();
+      ctx.roundRect(b2x, padT + plotH - h2, barW, h2, [5, 5, 0, 0]);
+      ctx.fill();
+
+      // Bound whisker on V2
+      const yTopErr = yOf(vTrueInf + bound);
+      const yBotErr = yOf(Math.max(0, vTrueInf - bound));
+      ctx.strokeStyle = C.red;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(b2x + barW / 2, yTopErr);
+      ctx.lineTo(b2x + barW / 2, yBotErr);
+      ctx.moveTo(b2x + barW / 2 - 8, yTopErr);
+      ctx.lineTo(b2x + barW / 2 + 8, yTopErr);
+      ctx.moveTo(b2x + barW / 2 - 8, yBotErr);
+      ctx.lineTo(b2x + barW / 2 + 8, yBotErr);
+      ctx.stroke();
+
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.fillStyle = C.text;
+      ctx.textAlign = 'center';
+      ctx.fillText('True', b1x + barW / 2, padT + plotH + 15);
+      ctx.fillText('Model', b2x + barW / 2, padT + plotH + 15);
+    });
+
+    ['sim-alpha', 'sim-gamma', 'sim-rmax'].forEach(id => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        if (id === 'sim-alpha') simState.alpha = parseFloat(e.target.value);
+        if (id === 'sim-gamma') simState.gamma = parseFloat(e.target.value);
+        if (id === 'sim-rmax') simState.rmax = parseFloat(e.target.value);
+        updateSimLemma();
+      });
+    });
+    updateSimLemma();
+
+    // =========================================================================
+    // LAB 3.3: EXPLORE-OR-EXPLOIT FINITE BUDGET SIMULATOR
+    // =========================================================================
+    const eoeState = {
+      maxBudget: 16,
+      budget: 16,
+      epochs: 0,
+      exploitCount: 0,
+      exploreCount: 0,
+      lastBranch: null, // 'exploit' | 'explore'
+      pulseT: 0,
+      auto: false,
+      lastTick: 0,
+    };
+
+    function resetEoe() {
+      eoeState.budget = eoeState.maxBudget;
+      eoeState.epochs = 0;
+      eoeState.exploitCount = 0;
+      eoeState.exploreCount = 0;
+      eoeState.lastBranch = null;
+      eoeState.pulseT = 0;
+    }
+
+    function stepEoe() {
+      eoeState.epochs++;
+      eoeState.pulseT = 1.0;
+      if (eoeState.budget <= 0) {
+        eoeState.lastBranch = 'exploit';
+        eoeState.exploitCount++;
+        return;
+      }
+      // Probability of exploring decreases gently as budget drains, always draining tank when exploring
+      const exploreProb = 0.35 + 0.45 * (eoeState.budget / eoeState.maxBudget);
+      if (Math.random() < exploreProb) {
+        eoeState.lastBranch = 'explore';
+        eoeState.exploreCount++;
+        eoeState.budget = Math.max(0, eoeState.budget - 1);
+      } else {
+        eoeState.lastBranch = 'exploit';
+        eoeState.exploitCount++;
+      }
+    }
+
+    const eoeCanvasEntry = registerCanvas('canvas-eoe', (ctx, w, h) => {
+      drawManimBackdrop(ctx, w, h, 32);
+
+      const startX = w * 0.16, startY = h * 0.50;
+      const midX = w * 0.50;
+      const topY = h * 0.25, botY = h * 0.75;
+      const tankX = w * 0.77, tankW = Math.min(90, w * 0.17), tankH = h * 0.62, tankY = h * 0.22;
+
+      const isExploit = eoeState.lastBranch === 'exploit';
+      const isExplore = eoeState.lastBranch === 'explore';
+      const empty = eoeState.budget === 0;
+
+      // Arrows from Policy node to Dichotomy outcomes
+      drawArrow(ctx, startX + 36, startY - 8, midX - 68, topY, (startX + midX) / 2, topY, isExploit ? C.green : 'rgba(131,193,103,0.35)', isExploit ? 3 : 1.6);
+      drawArrow(ctx, startX + 36, startY + 8, midX - 68, botY, (startX + midX) / 2, botY, empty ? 'rgba(142,155,174,0.18)' : (isExplore ? C.gold : 'rgba(240,172,95,0.35)'), isExplore ? 3 : 1.6, empty);
+      // Arrow from Explore box to Budget Tank
+      drawArrow(ctx, midX + 68, botY, tankX - 8, tankY + tankH * 0.78, (midX + tankX) / 2 + 20, botY, empty ? 'rgba(142,155,174,0.18)' : C.gold, 1.8, empty);
+
+      // Start Policy Node
+      drawGlowCircle(ctx, startX, startY, 32, '#131b2c', C.blue, C.blue, 14);
+      ctx.font = '700 13px Crimson Pro, serif';
+      ctx.fillStyle = C.text;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Run π*', startX, startY - 5);
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.fillStyle = C.blue;
+      ctx.fillText(`t=${eoeState.epochs}`, startX, startY + 11);
+
+      // Branch 1 Box: Exploit
+      ctx.save();
+      if (isExploit && eoeState.pulseT > 0.1) { ctx.shadowColor = C.green; ctx.shadowBlur = 18 * eoeState.pulseT; }
+      ctx.fillStyle = isExploit ? 'rgba(131,193,103,0.2)' : '#101816';
+      ctx.strokeStyle = C.green;
+      ctx.lineWidth = isExploit ? 2.5 : 1.4;
+      ctx.beginPath();
+      ctx.roundRect(midX - 66, topY - 26, 132, 52, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      ctx.font = '700 12px Inter, sans-serif';
+      ctx.fillStyle = C.green;
+      ctx.fillText('1. EXPLOIT', midX, topY - 6);
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.fillStyle = C.text;
+      ctx.fillText(`ε-optimal (${eoeState.exploitCount}×)`, midX, topY + 11);
+
+      // Branch 2 Box: Explore
+      ctx.save();
+      if (isExplore && eoeState.pulseT > 0.1) { ctx.shadowColor = C.gold; ctx.shadowBlur = 18 * eoeState.pulseT; }
+      ctx.globalAlpha = empty ? 0.35 : 1;
+      ctx.fillStyle = isExplore ? 'rgba(240,172,95,0.2)' : '#18140f';
+      ctx.strokeStyle = C.gold;
+      ctx.lineWidth = isExplore ? 2.5 : 1.4;
+      ctx.beginPath();
+      ctx.roundRect(midX - 66, botY - 26, 132, 52, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      ctx.font = '700 12px Inter, sans-serif';
+      ctx.fillStyle = empty ? C.muted : C.gold;
+      ctx.fillText(empty ? 'EXHAUSTED' : '2. EXPLORE', midX, botY - 6);
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.fillStyle = empty ? C.muted : C.text;
+      ctx.fillText(`Visits unknown (${eoeState.exploreCount}×)`, midX, botY + 11);
+
+      // Finite Exploration Budget Tank (n * k * C)
+      ctx.font = '600 10px Inter, sans-serif';
+      ctx.fillStyle = empty ? C.green : C.gold;
+      ctx.textAlign = 'center';
+      ctx.fillText('BUDGET (n·k·C)', tankX + tankW / 2, tankY - 10);
+
+      ctx.fillStyle = '#0d111a';
+      ctx.strokeStyle = empty ? C.green : 'rgba(240,172,95,0.65)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(tankX, tankY, tankW, tankH, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      const fillFrac = eoeState.budget / eoeState.maxBudget;
+      const fillH = Math.max(0, (tankH - 6) * fillFrac);
+      if (fillH > 0) {
+        const grad = ctx.createLinearGradient(0, tankY + tankH - fillH, 0, tankY + tankH);
+        grad.addColorStop(0, C.gold);
+        grad.addColorStop(1, 'rgba(240, 172, 95, 0.35)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(tankX + 3, tankY + tankH - 3 - fillH, tankW - 6, fillH, 7);
+        ctx.fill();
+      }
+      ctx.font = '700 13px JetBrains Mono, monospace';
+      ctx.fillStyle = C.text;
+      ctx.fillText(`${eoeState.budget}/${eoeState.maxBudget}`, tankX + tankW / 2, tankY + tankH / 2);
+
+      if (empty) {
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.fillStyle = C.green;
+        ctx.fillText('PAC LOCKED!', tankX + tankW / 2, tankY + tankH + 16);
+      }
+    });
+
+    document.getElementById('eoe-step').addEventListener('click', stepEoe);
+    document.getElementById('eoe-auto').addEventListener('click', (e) => {
+      eoeState.auto = !eoeState.auto;
+      e.target.textContent = eoeState.auto ? '❚❚ Stop' : '▶ Auto-Run';
+      e.target.classList.toggle('active', eoeState.auto);
+    });
+    document.getElementById('eoe-reset').addEventListener('click', resetEoe);
+
+    // =========================================================================
+    // ACT IV MINI CANVAS: INTRINSIC BONUS DECAY (beta / sqrt(N))
+    // =========================================================================
+    let bonusBeta = 1.5;
+    const bonusCanvasEntry = registerCanvas('canvas-bonus', (ctx, w, h) => {
+      ctx.fillStyle = '#080a10';
+      ctx.fillRect(0, 0, w, h);
+      const padL = 24, padR = 10, padT = 12, padB = 18;
+      const pw = w - padL - padR, ph = h - padT - padB;
+
+      // Grid baseline
+      ctx.strokeStyle = 'rgba(142,155,174,0.22)';
+      ctx.beginPath();
+      ctx.moveTo(padL, padT + ph);
+      ctx.lineTo(w - padR, padT + ph);
+      ctx.stroke();
+
+      // Curve beta / sqrt(N) for N = 1..25
+      ctx.save();
+      ctx.strokeStyle = C.gold;
+      ctx.shadowColor = C.gold;
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i <= 48; i++) {
+        const N = 1 + (i / 48) * 24;
+        const val = Math.min(3.2, bonusBeta / Math.sqrt(N));
+        const x = padL + (i / 48) * pw;
+        const y = padT + ph * (1 - val / 3.2);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.font = '9.5px JetBrains Mono, monospace';
+      ctx.fillStyle = C.muted;
+      ctx.textAlign = 'left';
+      ctx.fillText('N=1', padL, h - 4);
+      ctx.textAlign = 'right';
+      ctx.fillText('Visits N → 25', w - padR, h - 4);
+    });
+
+    document.getElementById('bonus-beta').addEventListener('input', (e) => {
+      bonusBeta = parseFloat(e.target.value);
+      document.getElementById('bonus-beta-val').textContent = bonusBeta.toFixed(1);
+      if (bonusCanvasEntry) bonusCanvasEntry.drawFn(bonusCanvasEntry.ctx, bonusCanvasEntry.width, bonusCanvasEntry.height);
+    });
+
+    // Cheatsheet toggle
+    document.getElementById('toggle-cheat').addEventListener('click', (e) => {
+      const body = document.getElementById('cheatsheet-body');
+      const hidden = body.classList.toggle('hidden');
+      e.target.textContent = hidden ? 'Show Table' : 'Hide Table';
+    });
+
+    // =========================================================================
+    // MASTER 60FPS ANIMATION LOOP
+    // =========================================================================
+    function animate(now) {
+      // 1. Lock Race tick & decay
+      if (lockState.playing) {
+        const interval = Math.max(25, 420 / lockState.speed);
+        if (now - lockState.lastTick > interval) {
+          lockState.lastTick = now;
+          if (!lockState.randDone || !lockState.rmaxDone) {
+            stepLockRace();
+          }
+        }
+      }
+      lockState.randResetFlash = Math.max(0, lockState.randResetFlash - 0.045);
+      lockState.rmaxResetFlash = Math.max(0, lockState.rmaxResetFlash - 0.045);
+      if (lockCanvasEntry) lockCanvasEntry.drawFn(lockCanvasEntry.ctx, lockCanvasEntry.width, lockCanvasEntry.height);
+
+      // 2. Bandit particles & auto-pull
+      if (banditState.playing && now - banditState.lastTick > 160) {
+        banditState.lastTick = now;
+        stepBanditAuto();
+      }
+      banditState.particles = banditState.particles.filter(pt => {
+        pt.yOffset += 1.2;
+        pt.alpha -= 0.032;
+        return pt.alpha > 0;
+      });
+      if (banditCanvasEntry) banditCanvasEntry.drawFn(banditCanvasEntry.ctx, banditCanvasEntry.width, banditCanvasEntry.height);
+
+      // 3. R_max Graph auto-play & revelation pulse
+      if (rmaxState.playing && now - rmaxState.lastTick > 780) {
+        rmaxState.lastTick = now;
+        stepRmaxAgent();
+      }
+      if (rmaxState.pulse) {
+        rmaxState.pulse.alpha = Math.max(0, rmaxState.pulse.alpha - 0.035);
+      }
+      if (rmaxCanvasEntry) rmaxCanvasEntry.drawFn(rmaxCanvasEntry.ctx, rmaxCanvasEntry.width, rmaxCanvasEntry.height);
+
+      // 4. Triangle Lower Bound smooth bar animation
+      if (triState.progress < 1) {
+        triState.progress = Math.min(1, triState.progress + 0.015);
+      }
+      if (triCanvasEntry) triCanvasEntry.drawFn(triCanvasEntry.ctx, triCanvasEntry.width, triCanvasEntry.height);
+
+      // 5. Stochastic R_max particle travel & auto-sample
+      if (stochState.auto && now - stochState.lastTick > 180) {
+        stochState.lastTick = now;
+        sampleStoch();
+      }
+      stochState.particles = stochState.particles.filter(pt => {
+        pt.t += 0.055;
+        return pt.t < 1;
+      });
+      stochState.knownPulse = Math.max(0, stochState.knownPulse - 0.03);
+      if (stochCanvasEntry) stochCanvasEntry.drawFn(stochCanvasEntry.ctx, stochCanvasEntry.width, stochCanvasEntry.height);
+
+      // 6. Explore-or-Exploit auto-run & pulse
+      if (eoeState.auto && now - eoeState.lastTick > 420) {
+        eoeState.lastTick = now;
+        stepEoe();
+      }
+      eoeState.pulseT = Math.max(0, eoeState.pulseT - 0.035);
+      if (eoeCanvasEntry) eoeCanvasEntry.drawFn(eoeCanvasEntry.ctx, eoeCanvasEntry.width, eoeCanvasEntry.height);
+
+      requestAnimationFrame(animate);
+    }
+
+    // =========================================================================
+    // SCROLL PROGRESS & ACTIVE CHAPTER TRACKING
+    // =========================================================================
+    const sections = ['hook', 'act1', 'hoeffding', 'act2', 'lock-bound', 'act3', 'sim-lemma', 'act4'];
+    function updateScrollNav() {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, Math.round((scrollTop / docHeight) * 100)) : 0;
+      const pctEl = document.getElementById('scroll-pct');
+      const barEl = document.getElementById('scroll-bar');
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (barEl) barEl.style.width = `${pct}%`;
+
+      let currentId = sections[0];
+      for (const id of sections) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 180) {
+          currentId = id;
+        }
+      }
+      document.querySelectorAll('#desktop-nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === `#${currentId}`);
+      });
+    }
+    window.addEventListener('scroll', updateScrollNav, { passive: true });
+
+    // Initialize everything on DOM load
+    window.addEventListener('load', () => {
+      renderMath(document.body);
+      canvasRegistry.forEach(e => e.resize());
+      updateScrollNav();
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>

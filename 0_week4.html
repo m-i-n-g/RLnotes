@@ -1,0 +1,3305 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OMSCS RL · Week 4: Convergence, Exploration, Prediction & Control</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: STIX Two Text (CMU/3B1B math prose feel), Inter (UI), JetBrains Mono (data/readouts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for crisp mathematical typography -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"STIX Two Text"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            manimBg: '#0b0e14',
+            manimSurface: '#11151e',
+            manimCard: '#151b27',
+            manimBorder: '#242d3f',
+            manimBlue: '#58C4DD',
+            manimGold: '#F7D060',
+            manimGreen: '#83C167',
+            manimCoral: '#FC6255',
+            manimPurple: '#B189C6',
+            manimTeal: '#5CD0B3',
+            manimText: '#ECEFF4',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #11151e;
+      --card: #151b27;
+      --border: #242d3f;
+      --blue: #58C4DD;
+      --gold: #F7D060;
+      --green: #83C167;
+      --coral: #FC6255;
+      --purple: #B189C6;
+      --teal: #5CD0B3;
+      --text: #ECEFF4;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    /* Subtle 3B1B dark graph-paper background texture */
+    body {
+      background-image:
+        linear-gradient(rgba(88, 196, 221, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(88, 196, 221, 0.03) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+
+    .math-prose {
+      font-family: 'STIX Two Text', Georgia, serif;
+      line-height: 1.68;
+      letter-spacing: 0.005em;
+    }
+
+    /* KaTeX readability on dark canvas */
+    .katex {
+      font-size: 1.05em;
+      color: #ECEFF4;
+    }
+    .katex-display {
+      margin: 0.65rem 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.25rem 0;
+    }
+
+    /* Glowing Manim borders and buttons */
+    .manim-panel {
+      background: linear-gradient(180deg, rgba(21, 27, 39, 0.94), rgba(14, 18, 27, 0.96));
+      border: 1px solid rgba(88, 196, 221, 0.16);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .manim-canvas-wrap {
+      background: radial-gradient(circle at 50% 35%, #121826 0%, #0a0d13 100%);
+      border: 1px solid rgba(88, 196, 221, 0.22);
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.65), 0 8px 24px rgba(0, 0, 0, 0.35);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .manim-btn {
+      transition: all 0.18s ease;
+      user-select: none;
+    }
+    .manim-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.1);
+    }
+    .manim-btn:active {
+      transform: translateY(0px);
+    }
+
+    /* Custom sleek dark range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #1f293d;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #58C4DD;
+      box-shadow: 0 0 10px rgba(88, 196, 221, 0.7);
+      cursor: pointer;
+      border: 2px solid #0b0e14;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #58C4DD;
+      box-shadow: 0 0 10px rgba(88, 196, 221, 0.7);
+      cursor: pointer;
+      border: 2px solid #0b0e14;
+    }
+
+    .tab-btn {
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      color: #58C4DD;
+      background: rgba(88, 196, 221, 0.12);
+      border-color: rgba(88, 196, 221, 0.45);
+      box-shadow: 0 0 16px rgba(88, 196, 221, 0.16);
+    }
+
+    .scene-section {
+      display: none;
+      animation: fadeScene 0.32s ease;
+    }
+    .scene-section.active {
+      display: block;
+    }
+    @keyframes fadeScene {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Subtle scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #263147;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #394a6a;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== STICKY CHAPTER NAVIGATION ==================== -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-[#0b0e14]/90 border-b border-[#242d3f]">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col gap-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <!-- Manim-style geometric emblem -->
+          <div class="w-9 h-9 rounded-xl bg-[#131926] border border-[#58C4DD]/40 flex items-center justify-center shadow-[0_0_15px_rgba(88,196,221,0.2)]">
+            <svg viewBox="0 0 36 36" class="w-6 h-6">
+              <circle cx="18" cy="18" r="13" fill="none" stroke="#58C4DD" stroke-width="1.8" stroke-dasharray="4 2" />
+              <rect x="10.5" y="10.5" width="15" height="15" fill="none" stroke="#F7D060" stroke-width="1.6" />
+              <circle cx="18" cy="18" r="3" fill="#F7D060" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-[11px] uppercase tracking-[0.2em] text-[#58C4DD] font-semibold">Georgia Tech OMSCS · CS7642</div>
+            <h1 class="text-base sm:text-lg font-serif font-bold text-[#ECEFF4] leading-tight">
+              Week 4: Convergence, Exploration, Prediction &amp; Control
+            </h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="prevSceneBtn" class="manim-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#151b27] border border-[#2a354b] text-[#ECEFF4] hover:border-[#58C4DD]/60 disabled:opacity-35 disabled:pointer-events-none">
+            ← Prev
+          </button>
+          <span id="sceneIndicator" class="text-xs font-mono text-[#9aa7bd] px-1.5">1 / 5</span>
+          <button id="nextSceneBtn" class="manim-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#58C4DD]/15 border border-[#58C4DD]/50 text-[#58C4DD] hover:bg-[#58C4DD]/25 disabled:opacity-35 disabled:pointer-events-none">
+            Next →
+          </button>
+        </div>
+      </div>
+
+      <!-- 5 Chapter Tabs -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto pb-0.5" aria-label="Lecture Scenes">
+        <button data-scene="0" class="tab-btn active shrink-0 px-3 py-1.5 rounded-lg border border-transparent text-xs font-medium text-[#b5c0d4] hover:text-white">
+          <span class="font-mono text-[#F7D060] mr-1">01</span> Bellman &amp; Contractions
+        </button>
+        <button data-scene="1" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg border border-transparent text-xs font-medium text-[#b5c0d4] hover:text-white">
+          <span class="font-mono text-[#F7D060] mr-1">02</span> Max Non-Expansion &amp; Gen. MDPs
+        </button>
+        <button data-scene="2" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg border border-transparent text-xs font-medium text-[#b5c0d4] hover:text-white">
+          <span class="font-mono text-[#F7D060] mr-1">03</span> Slippery Bandit Walk
+        </button>
+        <button data-scene="3" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg border border-transparent text-xs font-medium text-[#b5c0d4] hover:text-white">
+          <span class="font-mono text-[#F7D060] mr-1">04</span> MC vs. TD($\lambda$) &amp; Traces
+        </button>
+        <button data-scene="4" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg border border-transparent text-xs font-medium text-[#b5c0d4] hover:text-white">
+          <span class="font-mono text-[#F7D060] mr-1">05</span> SARSA vs. Q-Learning &amp; GLIE
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6">
+
+    <!-- ================================================================== -->
+    <!-- SCENE 1: THE BELLMAN OPERATOR & CONTRACTION MAPPINGS               -->
+    <!-- ================================================================== -->
+    <section id="scene-0" class="scene-section active space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left Narrative Column -->
+        <div class="lg:col-span-5 manim-panel rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
+          <div class="space-y-4">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#58C4DD]/10 border border-[#58C4DD]/30 text-[#58C4DD] text-xs font-mono">
+              SCENE 01 · FIXED POINTS &amp; BANACH CONTRACTIONS
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-serif font-bold text-[#ECEFF4]">
+              The Bellman Operator as a Shrinking Machine
+            </h2>
+            <p class="math-prose text-[#cdd6e6] text-[16px]">
+              Think of a value function $Q$ as an entire spreadsheet of numbers—one per state-action pair. A regular function transforms a number into a number, whereas an <span class="text-[#58C4DD] font-semibold">operator</span> $B$ swallows an entire table $Q$ and outputs an updated table $BQ$:
+            </p>
+            <div class="rounded-xl bg-[#0c1018] border border-[#242d3f] px-3 py-2.5 text-center">
+              $$[BQ](s,a) = R(s,a) + \gamma \sum_{s'} T(s,a,s') \max_{a'} Q(s',a')$$
+            </div>
+            <p class="math-prose text-[#cdd6e6] text-[15.5px]">
+              In this notation, the Bellman optimality equation simply asks for a <span class="text-[#F7D060] font-semibold">fixed point</span> $Q^* = BQ^*$, and <span class="text-[#83C167] font-semibold">Value Iteration</span> is just applying the machine repeatedly: $Q_t = B Q_{t-1}$.
+            </p>
+            <div class="rounded-xl bg-[#111723] border-l-4 border-[#F7D060] p-3.5 space-y-1.5">
+              <div class="text-xs font-mono uppercase tracking-wider text-[#F7D060]">Why It Must Converge</div>
+              <p class="math-prose text-sm text-[#d6dfee]">
+                Measure distance between two tables by their worst single-cell disagreement: $\|Q_1 - Q_2\|_\infty = \max_{s,a}|Q_1(s,a)-Q_2(s,a)|$. Because $B$ is a <span class="text-[#58C4DD]">$\gamma$-contraction</span>, every step shrinks that bounding box:
+              </p>
+              <div class="text-center text-sm pt-1">
+                $$\|BQ_1 - BQ_2\|_\infty \le \gamma \|Q_1 - Q_2\|_\infty \quad (\gamma < 1)$$
+              </div>
+              <p class="math-prose text-xs text-[#9aa7bd]">
+                By Banach's theorem, two consequences follow instantly: (1) a <strong>unique</strong> fixed point $Q^*$ exists, and (2) starting from <em>any</em> guess $Q_0$, iterating $Q_t = BQ_{t-1}$ collapses straight onto $Q^*$.
+              </p>
+            </div>
+          </div>
+
+          <!-- Toggleable 1D Contraction Quiz Mini-Demo -->
+          <div class="rounded-xl bg-[#0e131e] border border-[#28344b] p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-mono uppercase tracking-wider text-[#B189C6]">1D Quiz Sandbox · Contraction vs. Shift</span>
+              <div class="flex gap-1">
+                <button id="s1MiniStep" class="manim-btn px-2.5 py-1 rounded-md text-xs bg-[#B189C6]/20 border border-[#B189C6]/50 text-[#B189C6]">Step $B$</button>
+                <button id="s1MiniReset" class="manim-btn px-2 py-1 rounded-md text-xs bg-[#1c2436] text-[#cbd5e1]">Reset</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button data-mini="half" class="s1-mini-mode px-2.5 py-1 rounded-lg text-xs font-mono border border-[#58C4DD]/60 bg-[#58C4DD]/15 text-[#58C4DD]">B(x) = x/2 ✓</button>
+              <button data-mini="affine" class="s1-mini-mode px-2.5 py-1 rounded-lg text-xs font-mono border border-[#2a354b] bg-[#151b27] text-[#9aa7bd]">B(x) = (x+100)·0.9 ✓</button>
+              <button data-mini="shift" class="s1-mini-mode px-2.5 py-1 rounded-lg text-xs font-mono border border-[#2a354b] bg-[#151b27] text-[#9aa7bd]">B(x) = x + 1 ✗</button>
+            </div>
+            <div class="manim-canvas-wrap rounded-xl h-28">
+              <canvas id="s1MiniCanvas" class="w-full h-full block"></canvas>
+            </div>
+            <div id="s1MiniReadout" class="text-xs font-mono text-[#b5c0d4] flex flex-wrap justify-between gap-2">
+              <span>x = 6.00, y = 8.00</span>
+              <span class="text-[#F7D060]">|x - y| = 2.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Interactive 2D Contraction Space -->
+        <div class="lg:col-span-7 manim-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-[#ECEFF4]">2D Value Space $(V(s_1), V(s_2))$ — Live $L_\infty$ Box Contraction</h3>
+              <p class="text-xs text-[#94a3b8]">Drag <span class="text-[#58C4DD] font-semibold">Q₁</span> or <span class="text-[#FC6255] font-semibold">Q₂</span> anywhere on the plane, then apply operator $B$.</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs font-mono">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#58C4DD] shadow-[0_0_6px_#58C4DD]"></span>$Q_1$</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#FC6255] shadow-[0_0_6px_#FC6255]"></span>$Q_2$</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#F7D060] shadow-[0_0_6px_#F7D060]"></span>$Q^*$</span>
+            </div>
+          </div>
+
+          <div class="manim-canvas-wrap rounded-2xl h-[360px] sm:h-[420px]">
+            <canvas id="s1Canvas" class="w-full h-full block cursor-grab active:cursor-grabbing" style="touch-action: none;"></canvas>
+          </div>
+
+          <!-- Controls -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center bg-[#0d111a] border border-[#222c40] rounded-xl p-3.5">
+            <div class="sm:col-span-5 flex flex-col gap-1">
+              <div class="flex justify-between text-xs font-mono">
+                <span class="text-[#9aa7bd]">Discount Factor $\gamma$</span>
+                <span id="s1GammaVal" class="text-[#F7D060] font-semibold">0.75</span>
+              </div>
+              <input id="s1Gamma" type="range" min="0.10" max="0.95" step="0.05" value="0.75" class="w-full" />
+            </div>
+            <div class="sm:col-span-7 flex flex-wrap items-center justify-end gap-2">
+              <button id="s1StepBtn" class="manim-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#58C4DD] text-[#0b0e14] shadow-[0_0_16px_rgba(88,196,221,0.35)]">
+                Apply Operator B
+              </button>
+              <button id="s1AutoBtn" class="manim-btn px-3 py-2 rounded-lg text-xs font-semibold bg-[#83C167]/20 border border-[#83C167]/50 text-[#83C167]">
+                ▶ Auto-Play
+              </button>
+              <button id="s1ResetBtn" class="manim-btn px-3 py-2 rounded-lg text-xs font-medium bg-[#1a2234] border border-[#2d3952] text-[#cbd5e1]">
+                Randomize
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Metric Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono text-xs">
+            <div class="rounded-xl bg-[#0e131e] border border-[#232d42] p-3">
+              <div class="text-[#8a98b0] text-[11px]">Iteration $t$</div>
+              <div id="s1Iter" class="text-lg font-bold text-[#ECEFF4] mt-0.5">0</div>
+            </div>
+            <div class="rounded-xl bg-[#0e131e] border border-[#232d42] p-3">
+              <div class="text-[#8a98b0] text-[11px]">$\|Q_1 - Q_2\|_\infty$</div>
+              <div id="s1Dist" class="text-lg font-bold text-[#5CD0B3] mt-0.5">0.00</div>
+            </div>
+            <div class="rounded-xl bg-[#0e131e] border border-[#232d42] p-3">
+              <div class="text-[#8a98b0] text-[11px]">Shrink Ratio ($\le \gamma$)</div>
+              <div id="s1Ratio" class="text-lg font-bold text-[#F7D060] mt-0.5">—</div>
+            </div>
+            <div class="rounded-xl bg-[#0e131e] border border-[#232d42] p-3">
+              <div class="text-[#8a98b0] text-[11px]">$\|Q_1 - Q^*\|_\infty$</div>
+              <div id="s1Err" class="text-lg font-bold text-[#58C4DD] mt-0.5">0.00</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SCENE 2: WHY MAX IS A NON-EXPANSION & GENERALIZED MDPS             -->
+    <!-- ================================================================== -->
+    <section id="scene-1" class="scene-section space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left Proof Stepper -->
+        <div class="lg:col-span-5 manim-panel rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
+          <div class="space-y-3.5">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#83C167]/10 border border-[#83C167]/30 text-[#83C167] text-xs font-mono">
+              SCENE 02 · THE HEART OF THE PROOF
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-serif font-bold text-[#ECEFF4]">
+              Why $\max$ Never Expands Error
+            </h2>
+            <p class="math-prose text-[#cdd6e6] text-[15.5px]">
+              When subtracting $BQ_1 - BQ_2$, the reward $R(s,a)$ cancels out, and the weighted sum $\sum T$ is just an average. The only nonlinear piece left is $\max_{a'}$. To prove $B$ is a $\gamma$-contraction, we only need $\max$ to be a <span class="text-[#83C167] font-semibold">non-expansion</span>:
+            </p>
+            <div class="rounded-xl bg-[#0c1018] border border-[#242d3f] px-3 py-2 text-center">
+              $$\left|\max_a f(a) - \max_a g(a)\right| \;\le\; \max_a \left|f(a) - g(a)\right|$$
+            </div>
+
+            <!-- Interactive 4-Line WLOG Proof -->
+            <div class="space-y-2 pt-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono uppercase tracking-wider text-[#F7D060]">Interactive 4-Line Proof</span>
+                <div class="flex gap-1.5">
+                  <button id="s2ProofPrev" class="manim-btn px-2 py-1 rounded-md text-xs bg-[#1a2234] text-[#cbd5e1]">←</button>
+                  <button id="s2ProofNext" class="manim-btn px-2.5 py-1 rounded-md text-xs bg-[#F7D060]/20 border border-[#F7D060]/50 text-[#F7D060]">Next Line →</button>
+                </div>
+              </div>
+              <div id="s2ProofSteps" class="space-y-2 text-sm">
+                <div data-step="0" class="proof-step cursor-pointer rounded-xl p-2.5 border border-[#F7D060]/50 bg-[#F7D060]/10 transition">
+                  <div class="text-[11px] font-mono text-[#F7D060]">STEP 1 · WLOG ORDERING</div>
+                  <div class="math-prose text-[#ECEFF4]">Assume $\max_a f(a) \ge \max_a g(a)$ (otherwise swap names). Drop the outer absolute value.</div>
+                </div>
+                <div data-step="1" class="proof-step cursor-pointer rounded-xl p-2.5 border border-[#242d3f] bg-[#0e131e] transition">
+                  <div class="text-[11px] font-mono text-[#58C4DD]">STEP 2 · NAME THE PEAKS</div>
+                  <div class="math-prose text-[#cdd6e6]">Let $a_1 = \arg\max_a f(a)$ and $a_2 = \arg\max_a g(a)$. Then $\max f - \max g = f(a_1) - g(a_2)$.</div>
+                </div>
+                <div data-step="2" class="proof-step cursor-pointer rounded-xl p-2.5 border border-[#242d3f] bg-[#0e131e] transition">
+                  <div class="text-[11px] font-mono text-[#B189C6]">STEP 3 · REPLACE $g(a_2)$ WITH $g(a_1)$</div>
+                  <div class="math-prose text-[#cdd6e6]">Since $a_2$ maximizes $g$, $g(a_2) \ge g(a_1)$. Subtracting something smaller makes it larger: $f(a_1) - g(a_2) \le f(a_1) - g(a_1)$.</div>
+                </div>
+                <div data-step="3" class="proof-step cursor-pointer rounded-xl p-2.5 border border-[#242d3f] bg-[#0e131e] transition">
+                  <div class="text-[11px] font-mono text-[#83C167]">STEP 4 · BOUND BY MAX PAIRWISE GAP</div>
+                  <div class="math-prose text-[#cdd6e6]">Finally, $f(a_1) - g(a_1) = |f(a_1) - g(a_1)| \le \max_a |f(a) - g(a)|$. Q.E.D.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Draggable Bar Sandbox -->
+        <div class="lg:col-span-7 manim-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-[#ECEFF4]">Drag Any Bar Vertically — Try to Break the Inequality!</h3>
+              <p class="text-xs text-[#94a3b8]">Preloaded with the lecture quiz values ($f$ in Blue, $g$ in Coral). Peak gap is always $\le$ largest pairwise gap.</p>
+            </div>
+            <div class="flex gap-2">
+              <button id="s2QuizBtn" class="manim-btn px-2.5 py-1.5 rounded-lg text-xs bg-[#1a2234] border border-[#2d3952] text-[#cbd5e1]">Lecture Quiz</button>
+              <button id="s2RandBtn" class="manim-btn px-2.5 py-1.5 rounded-lg text-xs bg-[#58C4DD]/15 border border-[#58C4DD]/40 text-[#58C4DD]">Randomize</button>
+            </div>
+          </div>
+
+          <div class="manim-canvas-wrap rounded-2xl h-[330px] sm:h-[370px]">
+            <canvas id="s2Canvas" class="w-full h-full block cursor-ns-resize" style="touch-action: none;"></canvas>
+          </div>
+
+          <!-- Live Inequality Comparison Strip -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs">
+            <div class="rounded-xl bg-[#0e131e] border border-[#F7D060]/40 p-3 text-center">
+              <div class="text-[#F7D060] text-[11px]">PEAK GAP $|\max f - \max g|$</div>
+              <div id="s2PeakGap" class="text-2xl font-bold text-[#F7D060] mt-0.5">1.0</div>
+              <div id="s2PeakDetail" class="text-[11px] text-[#94a3b8]">|9.0 − 8.0|</div>
+            </div>
+            <div class="rounded-xl bg-[#0e131e] border border-[#242d3f] p-3 flex flex-col items-center justify-center">
+              <div class="text-2xl font-bold text-[#83C167]">≤</div>
+              <div id="s2MidBound" class="text-[11px] text-[#B189C6] mt-0.5">via |f(a₁)−g(a₁)| = 4.0</div>
+            </div>
+            <div class="rounded-xl bg-[#0e131e] border border-[#83C167]/40 p-3 text-center">
+              <div class="text-[#83C167] text-[11px]">MAX POINTWISE GAP $\max |f - g|$</div>
+              <div id="s2MaxPairGap" class="text-2xl font-bold text-[#83C167] mt-0.5">7.0</div>
+              <div id="s2PairDetail" class="text-[11px] text-[#94a3b8]">at a₆: |1.0 − 8.0|</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Generalized MDP Operator Swapper -->
+      <div class="manim-panel rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-mono uppercase tracking-wider text-[#B189C6]">The Big Payoff · Generalized MDPs</div>
+            <h3 class="text-xl font-serif font-bold text-[#ECEFF4] mt-0.5">
+              Swap Out $\sum T$ and $\max$ for Any Non-Expansion — Convergence Still Holds!
+            </h3>
+          </div>
+          <div class="rounded-xl bg-[#0c1018] border border-[#B189C6]/35 px-4 py-2 text-center">
+            $$Q^*(s,a) = R(s,a) + \gamma \;\bigoplus_{s'} \;\bigotimes_{a'} Q^*(s', a')$$
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="genMdpCards">
+          <button data-mdp="standard" class="mdp-card text-left rounded-xl p-4 border border-[#58C4DD] bg-[#58C4DD]/10 transition">
+            <div class="text-xs font-mono text-[#58C4DD] font-semibold">01 · STANDARD MDP</div>
+            <div class="text-sm font-semibold text-[#ECEFF4] mt-1">Expectation + Max</div>
+            <div class="text-xs font-mono text-[#b5c0d4] mt-2">⊕ = Σ T(s,a,s') · g(s')</div>
+            <div class="text-xs font-mono text-[#b5c0d4]">⊗ = max_{a'} Q(s', a')</div>
+            <p class="text-xs text-[#94a3b8] mt-2">Classic Bellman backup: average over stochastic transitions, pick best next action.</p>
+          </button>
+
+          <button data-mdp="pessimistic" class="mdp-card text-left rounded-xl p-4 border border-[#242d3f] bg-[#0e131e] hover:border-[#FC6255]/50 transition">
+            <div class="text-xs font-mono text-[#FC6255] font-semibold">02 · RISK-AVERSE MDP</div>
+            <div class="text-sm font-semibold text-[#ECEFF4] mt-1">Pessimistic (Worst State)</div>
+            <div class="text-xs font-mono text-[#b5c0d4] mt-2">⊕ = min_{s': T&gt;0} g(s')</div>
+            <div class="text-xs font-mono text-[#b5c0d4]">⊗ = max_{a'} Q(s', a')</div>
+            <p class="text-xs text-[#94a3b8] mt-2">Assume the environment deals the worst reachable state, then act optimally from it.</p>
+          </button>
+
+          <button data-mdp="rank" class="mdp-card text-left rounded-xl p-4 border border-[#242d3f] bg-[#0e131e] hover:border-[#F7D060]/50 transition">
+            <div class="text-xs font-mono text-[#F7D060] font-semibold">03 · EXPLORATION-SENSITIVE</div>
+            <div class="text-sm font-semibold text-[#ECEFF4] mt-1">Rank-Weighted Actions</div>
+            <div class="text-xs font-mono text-[#b5c0d4] mt-2">⊕ = Σ T(s,a,s') · g(s')</div>
+            <div class="text-xs font-mono text-[#b5c0d4]">⊗ = Σ p(ord(a')) Q(s',a')</div>
+            <p class="text-xs text-[#94a3b8] mt-2">Fixed convex weights by rank (like ε-greedy). Order statistics are non-expansions!</p>
+          </button>
+
+          <button data-mdp="zerosum" class="mdp-card text-left rounded-xl p-4 border border-[#242d3f] bg-[#0e131e] hover:border-[#B189C6]/50 transition">
+            <div class="text-xs font-mono text-[#B189C6] font-semibold">04 · ZERO-SUM GAME</div>
+            <div class="text-sm font-semibold text-[#ECEFF4] mt-1">Multi-Agent Minimax</div>
+            <div class="text-xs font-mono text-[#b5c0d4] mt-2">⊕ = Σ T(s,a,s') · g(s')</div>
+            <div class="text-xs font-mono text-[#b5c0d4]">⊗ = minimax Q(s', a', b')</div>
+            <p class="text-xs text-[#94a3b8] mt-2">Opponent tries to minimize your future value while you maximize it. Still converges!</p>
+          </button>
+        </div>
+
+        <!-- Live Numerical Toy Evaluation -->
+        <div id="genMdpDetail" class="rounded-xl bg-[#0c1018] border border-[#242d3f] p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center text-xs font-mono">
+          <div class="md:col-span-7 space-y-1.5">
+            <div class="text-[#58C4DD] font-semibold" id="genMdpTitle">Standard MDP Evaluation on Sample Next States (R = 1.0, γ = 0.8)</div>
+            <div class="text-[#b5c0d4]" id="genMdpStates">
+              State s'₁ (prob 0.7): Q-actions = [2.0, 5.0, 8.0] &nbsp;|&nbsp; State s'₂ (prob 0.3): Q-actions = [1.0, 3.0, 4.0]
+            </div>
+            <div class="text-[#94a3b8] math-prose text-sm" id="genMdpWhy">
+              Both weighted averaging (convex combination) and max are non-expansions, so multiplying by γ = 0.8 guarantees a strict contraction.
+            </div>
+          </div>
+          <div class="md:col-span-5 rounded-xl bg-[#131926] border border-[#28344b] p-3 text-center">
+            <div class="text-[11px] text-[#94a3b8]">COMPUTED BACKUP [BQ](s,a)</div>
+            <div id="genMdpCalc" class="text-xs text-[#cbd5e1] mt-1">1.0 + 0.8 × (0.7×8.0 + 0.3×4.0)</div>
+            <div id="genMdpResult" class="text-2xl font-bold text-[#F7D060] mt-1">= 6.44</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SCENE 3: EXPLORATION VS. EXPLOITATION — SLIPPERY BANDIT WALK       -->
+    <!-- ================================================================== -->
+    <section id="scene-2" class="scene-section space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left Controls & Narrative -->
+        <div class="lg:col-span-5 manim-panel rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
+          <div class="space-y-3.5">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#F7D060]/10 border border-[#F7D060]/30 text-[#F7D060] text-xs font-mono">
+              SCENE 03 · MULTI-ARMED BANDITS
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-serif font-bold text-[#ECEFF4]">
+              Slippery Bandit Walk &amp; The Greedy Trap
+            </h2>
+            <p class="math-prose text-[#cdd6e6] text-[15.5px]">
+              When we lose the map $(T, R)$, we enter Reinforcement Learning. A <span class="text-[#F7D060] font-semibold">Multi-Armed Bandit</span> strips RL to its purest form: 1 starting state, 1 step per episode ($H=1, \gamma=1$), and multiple actions whose expected rewards $q(a) = \mathbb{E}[R_t \mid A_t = a]$ are unknown.
+            </p>
+            <div class="rounded-xl bg-[#0e131e] border border-[#253047] p-3.5 text-xs space-y-1.5 font-mono">
+              <div class="flex justify-between"><span class="text-[#FC6255]">Action a=0 (Left):</span><span>80% → Hole (0), 20% → Goal (+1) · <strong class="text-[#F7D060]">q*(0) = 0.20</strong></span></div>
+              <div class="flex justify-between"><span class="text-[#83C167]">Action a=1 (Right):</span><span>80% → Goal (+1), 20% → Hole (0) · <strong class="text-[#F7D060]">q*(1) = 0.80</strong></span></div>
+            </div>
+
+            <!-- Strategy Selector -->
+            <div class="space-y-2">
+              <label class="text-xs font-mono uppercase tracking-wider text-[#9aa7bd]">Select Exploration Strategy</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button data-strat="greedy" class="s3-strat-btn px-2.5 py-2 rounded-xl text-xs font-semibold border border-[#FC6255] bg-[#FC6255]/15 text-[#FC6255]">
+                  Pure Greedy
+                </button>
+                <button data-strat="random" class="s3-strat-btn px-2.5 py-2 rounded-xl text-xs font-semibold border border-[#2a354b] bg-[#141a26] text-[#9aa7bd]">
+                  Pure Random
+                </button>
+                <button data-strat="egreedy" class="s3-strat-btn px-2.5 py-2 rounded-xl text-xs font-semibold border border-[#2a354b] bg-[#141a26] text-[#9aa7bd]">
+                  ε-Greedy
+                </button>
+              </div>
+              <div id="s3EpsWrap" class="hidden pt-1 space-y-1">
+                <div class="flex justify-between text-xs font-mono">
+                  <span class="text-[#9aa7bd]">Exploration probability $\epsilon$</span>
+                  <span id="s3EpsVal" class="text-[#58C4DD] font-semibold">0.15</span>
+                </div>
+                <input id="s3Eps" type="range" min="0.02" max="0.50" step="0.01" value="0.15" class="w-full" />
+              </div>
+            </div>
+
+            <!-- Greedy Trap Callout -->
+            <div class="rounded-xl bg-[#FC6255]/10 border border-[#FC6255]/35 p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-mono font-semibold text-[#FC6255]">LECTURE FAILURE MODE</span>
+                <button id="s3TrapBtn" class="manim-btn px-3 py-1 rounded-lg text-xs font-semibold bg-[#FC6255] text-[#0b0e14] shadow-[0_0_12px_rgba(252,98,85,0.4)]">
+                  ⚡ Demo the Greedy Trap
+                </button>
+              </div>
+              <p id="s3StatusMsg" class="math-prose text-xs text-[#e2e8f0]">
+                Watch what happens when Pure Greedy breaks a tie in favor of Action 0 and gets lucky on Episode 1: $Q(0)$ jumps to $1.0$ while $Q(1)$ stays $0.0$, locking the agent into the bad arm forever!
+              </p>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button id="s3StepBtn" class="manim-btn flex-1 px-3 py-2 rounded-lg text-xs font-semibold bg-[#58C4DD] text-[#0b0e14]">
+              Step 1 Episode
+            </button>
+            <button id="s3Run100Btn" class="manim-btn px-3 py-2 rounded-lg text-xs font-semibold bg-[#83C167]/20 border border-[#83C167]/50 text-[#83C167]">
+              Run 100
+            </button>
+            <button id="s3AutoBtn" class="manim-btn px-3 py-2 rounded-lg text-xs font-semibold bg-[#F7D060]/20 border border-[#F7D060]/50 text-[#F7D060]">
+              ▶ Auto
+            </button>
+            <button id="s3ResetBtn" class="manim-btn px-3 py-2 rounded-lg text-xs bg-[#1a2234] border border-[#2d3952] text-[#cbd5e1]">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Visual Sandbox -->
+        <div class="lg:col-span-7 manim-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+          <!-- Animated Bandit Walk Transition Diagram -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-mono uppercase tracking-wider text-[#58C4DD]">Slippery Bandit Walk Environment</span>
+              <span id="s3EpCounter" class="text-xs font-mono text-[#F7D060]">Episode: 0 · Last Action: —</span>
+            </div>
+            <div class="manim-canvas-wrap rounded-2xl h-[210px] sm:h-[230px]">
+              <canvas id="s3EnvCanvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+
+          <!-- Bottom Charts: Q-Bars + Cumulative Regret Sparkline -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+            <div class="sm:col-span-5 flex flex-col gap-1.5">
+              <span class="text-xs font-mono text-[#9aa7bd]">Estimated $Q(a)$ vs True $q^*(a)$</span>
+              <div class="manim-canvas-wrap rounded-xl h-[195px]">
+                <canvas id="s3BarCanvas" class="w-full h-full block"></canvas>
+              </div>
+            </div>
+            <div class="sm:col-span-7 flex flex-col gap-1.5">
+              <div class="flex justify-between text-xs font-mono">
+                <span class="text-[#9aa7bd]">Cumulative <span class="text-[#83C167]">Reward</span> &amp; <span class="text-[#FC6255]">Regret</span></span>
+                <span id="s3RegretReadout" class="text-[#ECEFF4]">R: 0 | Regret: 0.0</span>
+              </div>
+              <div class="manim-canvas-wrap rounded-xl h-[195px]">
+                <canvas id="s3ChartCanvas" class="w-full h-full block"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SCENE 4: PREDICTION — MC VS. TD(0) VS. TD(LAMBDA) & TRACES         -->
+    <!-- ================================================================== -->
+    <section id="scene-3" class="scene-section space-y-5">
+      <!-- Top Narrative + Random Walk Chain -->
+      <div class="manim-panel rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <div class="lg:col-span-5 space-y-2">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#5CD0B3]/10 border border-[#5CD0B3]/30 text-[#5CD0B3] text-xs font-mono">
+              SCENE 04 · THE PREDICTION PROBLEM
+            </div>
+            <h2 class="text-2xl font-serif font-bold text-[#ECEFF4]">
+              Monte Carlo vs. TD(0) vs. TD($\lambda$)
+            </h2>
+            <p class="math-prose text-sm text-[#cdd6e6]">
+              All prediction methods move estimates toward a target: $V \leftarrow V + \alpha(\text{target} - V)$.
+              <span class="text-[#FC6255] font-semibold">Monte Carlo</span> waits for the true episode return $G_{t:T}$ (unbiased, high variance).
+              <span class="text-[#58C4DD] font-semibold">TD(0)</span> <em>bootstraps</em> every step using $R_{t+1}+\gamma V(S_{t+1})$ (smooth, early bias).
+              <span class="text-[#83C167] font-semibold">TD($\lambda$)</span> blends every $n$-step return via decaying <span class="text-[#F7D060]">eligibility traces</span>.
+            </p>
+          </div>
+          <div class="lg:col-span-7 space-y-2">
+            <div class="flex flex-wrap items-center justify-between text-xs font-mono">
+              <span class="text-[#9aa7bd]">7-State Random Walk (50% Left / 50% Right · True $v(s) = s/6$)</span>
+              <span id="s4WalkInfo" class="text-[#F7D060]">Ep: 0 · Step: 0 · State: 3</span>
+            </div>
+            <div class="manim-canvas-wrap rounded-xl h-[118px]">
+              <canvas id="s4WalkCanvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls Strip -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center bg-[#0d111a] border border-[#222c40] rounded-xl p-3">
+          <div class="md:col-span-3 flex flex-col gap-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span class="text-[#83C167]">Trace Decay $\lambda$</span>
+              <span id="s4LambdaVal" class="text-[#83C167] font-semibold">0.55</span>
+            </div>
+            <input id="s4Lambda" type="range" min="0.00" max="1.00" step="0.05" value="0.55" class="w-full" />
+          </div>
+          <div class="md:col-span-3 flex flex-col gap-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span class="text-[#58C4DD]">Learning Rate $\alpha$</span>
+              <span id="s4AlphaVal" class="text-[#58C4DD] font-semibold">0.10</span>
+            </div>
+            <input id="s4Alpha" type="range" min="0.02" max="0.30" step="0.02" value="0.10" class="w-full" />
+          </div>
+          <div class="md:col-span-6 flex flex-wrap items-center justify-end gap-1.5">
+            <button id="s4HopBtn" class="manim-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#58C4DD] text-[#0b0e14]">Step Hop</button>
+            <button id="s4EpBtn" class="manim-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#5CD0B3]/20 border border-[#5CD0B3]/50 text-[#5CD0B3]">Finish Ep</button>
+            <button id="s4Run10Btn" class="manim-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#83C167]/20 border border-[#83C167]/50 text-[#83C167]">+10 Eps</button>
+            <button id="s4Run100Btn" class="manim-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#F7D060]/20 border border-[#F7D060]/50 text-[#F7D060]">+100 Eps</button>
+            <button id="s4ResetBtn" class="manim-btn px-2.5 py-1.5 rounded-lg text-xs bg-[#1a2234] border border-[#2d3952] text-[#cbd5e1]">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Middle Row: State Values Comparison + Bias/Variance History -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 manim-panel rounded-2xl p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+            <span class="font-semibold text-[#ECEFF4]">State-Value Estimates $V(1)\dots V(5)$ vs True</span>
+            <div class="flex gap-2.5 text-[11px]">
+              <span class="text-[#F7D060]">--- True</span>
+              <span class="text-[#FC6255]">● MC</span>
+              <span class="text-[#58C4DD]">● TD(0)</span>
+              <span class="text-[#83C167]">● TD($\lambda$)</span>
+            </div>
+          </div>
+          <div class="manim-canvas-wrap rounded-xl h-[240px]">
+            <canvas id="s4ProfileCanvas" class="w-full h-full block"></canvas>
+          </div>
+          <div id="s4RmseReadout" class="grid grid-cols-3 gap-2 text-center font-mono text-xs">
+            <div class="rounded-lg bg-[#0d121c] p-2 border border-[#FC6255]/30 text-[#FC6255]">MC RMSE: 0.236</div>
+            <div class="rounded-lg bg-[#0d121c] p-2 border border-[#58C4DD]/30 text-[#58C4DD]">TD(0) RMSE: 0.236</div>
+            <div class="rounded-lg bg-[#0d121c] p-2 border border-[#83C167]/30 text-[#83C167]">TD(λ) RMSE: 0.236</div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 manim-panel rounded-2xl p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+            <span class="font-semibold text-[#ECEFF4]">Bias-Variance Trajectory: $V(3)$ Through Time (True = 0.50)</span>
+            <span class="text-[11px] text-[#94a3b8]">Notice MC's jumps vs TD's smoothness</span>
+          </div>
+          <div class="manim-canvas-wrap rounded-xl h-[240px]">
+            <canvas id="s4HistoryCanvas" class="w-full h-full block"></canvas>
+          </div>
+          <div class="text-xs text-[#9aa7bd] math-prose">
+            With $\lambda = 0$, TD($\lambda$) matches <span class="text-[#58C4DD]">TD(0)</span> exactly; as $\lambda \to 1$, it approaches <span class="text-[#FC6255]">Monte Carlo</span>—unifying both worlds on one spectrum.
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Eligibility Traces Sawtooth Timeline -->
+      <div class="manim-panel rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-mono uppercase tracking-wider text-[#F7D060]">Backward View · Credit Assignment</div>
+            <h3 class="text-base font-serif font-bold text-[#ECEFF4]">
+              Eligibility Traces $e_t(s) = \gamma\lambda\, e_{t-1}(s) + \mathbf{1}[S_t = s]$
+            </h3>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="s4TraceLiveBtn" class="manim-btn px-2.5 py-1.5 rounded-lg text-xs font-mono border border-[#58C4DD] bg-[#58C4DD]/15 text-[#58C4DD]">Live Episode Trace</button>
+            <button id="s4TraceLecBtn" class="manim-btn px-2.5 py-1.5 rounded-lg text-xs font-mono border border-[#2a354b] bg-[#141a26] text-[#9aa7bd]">Lecture Sequence (1,2,1,0,3,3,3,0,3)</button>
+          </div>
+        </div>
+        <div class="manim-canvas-wrap rounded-xl h-[225px]">
+          <canvas id="s4TraceCanvas" class="w-full h-full block"></canvas>
+        </div>
+        <p id="s4TraceCaption" class="text-xs text-[#9aa7bd] math-prose">
+          Each time a state is visited, its eligibility spikes upward and then decays exponentially by $\gamma\lambda$ ($\gamma=0.95$). When a TD error arrives, every recently visited state receives credit proportional to its current trace height.
+        </p>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SCENE 5: CONTROL — SARSA VS. Q-LEARNING & CONVERGENCE LAB          -->
+    <!-- ================================================================== -->
+    <section id="scene-4" class="scene-section space-y-6">
+      <!-- Equation Spotlight -->
+      <div class="manim-panel rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#B189C6]/10 border border-[#B189C6]/30 text-[#B189C6] text-xs font-mono">
+              SCENE 05 · ON-POLICY VS. OFF-POLICY CONTROL
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-serif font-bold text-[#ECEFF4] mt-1">
+              One Subtle Change in the Target Changes Everything
+            </h2>
+          </div>
+          <p class="math-prose text-sm text-[#9aa7bd] max-w-md">
+            Without $T(s,a,s')$, knowing $V(s)$ isn't enough—we must learn action values $Q(s,a)$. The <em>only</em> difference between SARSA and Q-Learning is which next action enters the TD target.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-xl bg-[#0c121d] border border-[#58C4DD]/45 p-4 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-semibold text-[#58C4DD]">SARSA · ON-POLICY</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-[#58C4DD]/15 text-[#58C4DD]">Learns the policy it plays</span>
+            </div>
+            <div class="text-center overflow-x-auto py-1">
+              $$Q(S_t,A_t) \leftarrow Q(S_t,A_t) + \alpha_t \Big[ R_{t+1} + \gamma\,\color{#58C4DD}{Q(S_{t+1}, A_{t+1})} - Q(S_t,A_t) \Big]$$
+            </div>
+            <p class="math-prose text-xs text-[#b5c0d4]">
+              Uses the <strong>actual next action $A_{t+1}$</strong> chosen by your $\epsilon$-greedy policy. Because random slips can drop it off the cliff, SARSA learns a <em>safer upper detour</em>!
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-[#0c121d] border border-[#F7D060]/45 p-4 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-semibold text-[#F7D060]">Q-LEARNING · OFF-POLICY</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-[#F7D060]/15 text-[#F7D060]">Learns optimal greedy policy</span>
+            </div>
+            <div class="text-center overflow-x-auto py-1">
+              $$Q(S_t,A_t) \leftarrow Q(S_t,A_t) + \alpha_t \Big[ R_{t+1} + \gamma\,\color{#F7D060}{\max_a Q(S_{t+1}, a)} - Q(S_t,A_t) \Big]$$
+            </div>
+            <p class="math-prose text-xs text-[#b5c0d4]">
+              Uses the <strong>greedy best next action $\max_a$</strong> regardless of what exploratory action is actually taken. It learns the <em>shortest cliff-edge path</em>—even while occasionally slipping during training!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cliff Walk Side-by-Side Arena -->
+      <div class="manim-panel rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center bg-[#0d111a] border border-[#222c40] rounded-xl p-3">
+          <div class="md:col-span-4 flex flex-col gap-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span class="text-[#9aa7bd]">Exploration $\epsilon$ (both agents)</span>
+              <span id="s5EpsVal" class="text-[#F7D060] font-semibold">0.15</span>
+            </div>
+            <input id="s5Eps" type="range" min="0.00" max="0.35" step="0.01" value="0.15" class="w-full" />
+          </div>
+          <div class="md:col-span-8 flex flex-wrap items-center justify-end gap-2">
+            <button id="s5StepBtn" class="manim-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#58C4DD] text-[#0b0e14]">Step</button>
+            <button id="s5PlayBtn" class="manim-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#83C167]/20 border border-[#83C167]/50 text-[#83C167]">▶ Play</button>
+            <button id="s5Train50Btn" class="manim-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#F7D060]/20 border border-[#F7D060]/50 text-[#F7D060]">Train +50 Eps</button>
+            <button id="s5Train250Btn" class="manim-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#B189C6]/20 border border-[#B189C6]/50 text-[#B189C6]">Train +250 Eps</button>
+            <button id="s5ResetBtn" class="manim-btn px-3 py-1.5 rounded-lg text-xs bg-[#1a2234] border border-[#2d3952] text-[#cbd5e1]">Reset</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs font-mono">
+              <span class="text-[#58C4DD] font-semibold">SARSA (On-Policy · Safe Upper Path)</span>
+              <span id="s5SarsaStats" class="text-[#9aa7bd]">Ep: 0 · Avg Ret: —</span>
+            </div>
+            <div class="manim-canvas-wrap rounded-xl h-[230px]">
+              <canvas id="s5SarsaCanvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs font-mono">
+              <span class="text-[#F7D060] font-semibold">Q-Learning (Off-Policy · Optimal Cliff Edge)</span>
+              <span id="s5QStats" class="text-[#9aa7bd]">Ep: 0 · Avg Ret: —</span>
+            </div>
+            <div class="manim-canvas-wrap rounded-xl h-[230px]">
+              <canvas id="s5QCanvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Online Episode Return Comparison Sparkline -->
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap justify-between items-center text-xs font-mono">
+            <span class="text-[#9aa7bd]">Smoothed Online Episode Return (Higher = Fewer Cliff Falls During Exploration)</span>
+            <span class="text-[11px]"><span class="text-[#58C4DD]">■ SARSA</span> &nbsp; <span class="text-[#F7D060]">■ Q-Learning</span></span>
+          </div>
+          <div class="manim-canvas-wrap rounded-xl h-[135px]">
+            <canvas id="s5ReturnCanvas" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Convergence Conditions Lab: GLIE + Stochastic Approximation -->
+      <div class="manim-panel rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-mono uppercase tracking-wider text-[#5CD0B3]">Convergence Conditions Lab</div>
+            <h3 class="text-xl font-serif font-bold text-[#ECEFF4]">
+              GLIE &amp; Stochastic Approximation ($\sum \alpha_t = \infty,\; \sum \alpha_t^2 < \infty$)
+            </h3>
+          </div>
+          <div class="flex gap-2">
+            <button id="s5ConvRunBtn" class="manim-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#5CD0B3] text-[#0b0e14]">
+              ↻ Replay Convergence
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div class="lg:col-span-5 flex flex-col justify-between gap-3">
+            <!-- Epsilon Schedule -->
+            <div class="rounded-xl bg-[#0e131e] border border-[#242d3f] p-3.5 space-y-2">
+              <div class="text-xs font-mono text-[#F7D060]">1. EXPLORATION SCHEDULE $\epsilon_t$ (GLIE)</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button data-eps-sched="decay" class="s5-eps-sched px-2 py-1.5 rounded-lg text-[11px] font-mono border border-[#83C167] bg-[#83C167]/15 text-[#83C167]">Decay → 0</button>
+                <button data-eps-sched="fixed" class="s5-eps-sched px-2 py-1.5 rounded-lg text-[11px] font-mono border border-[#2a354b] bg-[#141a26] text-[#9aa7bd]">Fixed 0.25</button>
+                <button data-eps-sched="zero" class="s5-eps-sched px-2 py-1.5 rounded-lg text-[11px] font-mono border border-[#2a354b] bg-[#141a26] text-[#9aa7bd]">Zero (ε=0)</button>
+              </div>
+            </div>
+
+            <!-- Alpha Schedule -->
+            <div class="rounded-xl bg-[#0e131e] border border-[#242d3f] p-3.5 space-y-2">
+              <div class="text-xs font-mono text-[#58C4DD]">2. LEARNING RATE SCHEDULE $\alpha_t$ (ROBBINS-MONRO)</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button data-alpha-sched="inv" class="s5-alpha-sched px-2 py-1.5 rounded-lg text-[11px] font-mono border border-[#83C167] bg-[#83C167]/15 text-[#83C167]">1 / t ✓</button>
+                <button data-alpha-sched="const" class="s5-alpha-sched px-2 py-1.5 rounded-lg text-[11px] font-mono border border-[#2a354b] bg-[#141a26] text-[#9aa7bd]">Const 0.20</button>
+                <button data-alpha-sched="sq" class="s5-alpha-sched px-2 py-1.5 rounded-lg text-[11px] font-mono border border-[#2a354b] bg-[#141a26] text-[#9aa7bd]">1 / t² (Fast)</button>
+              </div>
+            </div>
+
+            <!-- Live Condition Checklist -->
+            <div id="s5Checklist" class="rounded-xl bg-[#0c1018] border border-[#242d3f] p-3.5 space-y-1.5 text-xs font-mono">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 flex flex-col gap-2">
+            <div class="flex justify-between text-xs font-mono">
+              <span class="text-[#9aa7bd]">Estimating Optimal $Q^*(a^*) = 0.80$ from Noisy Samples (2-Arm Bandit)</span>
+              <span id="s5ConvStatus" class="text-[#83C167] font-semibold">Converging to Q*</span>
+            </div>
+            <div class="manim-canvas-wrap rounded-xl flex-1 min-h-[245px]">
+              <canvas id="s5ConvCanvas" class="w-full h-full block"></canvas>
+            </div>
+            <p class="math-prose text-xs text-[#9aa7bd]">
+              <strong>Key lecture distinction:</strong> On-policy algorithms (MC Control, SARSA) need <em>both</em> GLIE rules (infinite visits + greedy in the limit). Off-policy <strong>Q-Learning</strong> only needs infinite visits to all $(s,a)$ pairs because its $\max_a$ target already evaluates the greedy policy!
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-[#1e2638] py-4 text-center text-xs text-[#6e7b94] font-mono">
+    OMSCS CS7642 · Reinforcement Learning Week 4 Visual Explainer · Interactive Manim-Style Sandbox
+  </footer>
+
+  <!-- ==================== INTERACTIVE VISUALIZATION ENGINE ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // GLOBAL PALETTE & CANVAS HELPERS
+      // =========================================================================
+      const COLORS = {
+        bg: '#0b0e14',
+        grid: 'rgba(88, 196, 221, 0.08)',
+        axis: 'rgba(236, 239, 244, 0.25)',
+        blue: '#58C4DD',
+        gold: '#F7D060',
+        green: '#83C167',
+        coral: '#FC6255',
+        purple: '#B189C6',
+        teal: '#5CD0B3',
+        text: '#ECEFF4',
+        muted: '#8a98b0',
+      };
+
+      let activeScene = 0;
+      const totalScenes = 5;
+
+      function setupCanvas(canvas) {
+        if (!canvas) return null;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width < 2 || rect.height < 2) return null;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        const targetW = Math.round(rect.width * dpr);
+        const targetH = Math.round(rect.height * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w: rect.width, h: rect.height };
+      }
+
+      function drawArrow(ctx, x1, y1, x2, y2, color, width = 2, headLen = 8) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const angle = Math.atan2(dy, dx);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawGlowingCircle(ctx, x, y, r, color, glow = 12) {
+        ctx.save();
+        ctx.shadowColor = color;
+        ctx.shadowBlur = glow;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawStar(ctx, cx, cy, outerR, innerR, color) {
+        ctx.save();
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const a = (Math.PI / 5) * i - Math.PI / 2;
+          const px = cx + Math.cos(a) * r;
+          const py = cy + Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+      }
+
+      // Safe KaTeX auto-renderer
+      function renderAllMath() {
+        try {
+          if (typeof renderMathInElement === 'function') {
+            renderMathInElement(document.body, {
+              delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '$', right: '$', display: false },
+              ],
+              throwOnError: false,
+            });
+          }
+        } catch (e) {
+          // Graceful fallback: plain text remains visible
+        }
+      }
+
+      // =========================================================================
+      // NAVIGATION CONTROLLER
+      // =========================================================================
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const sections = document.querySelectorAll('.scene-section');
+      const prevBtn = document.getElementById('prevSceneBtn');
+      const nextBtn = document.getElementById('nextSceneBtn');
+      const indicator = document.getElementById('sceneIndicator');
+
+      function setScene(idx) {
+        activeScene = Math.max(0, Math.min(totalScenes - 1, idx));
+        sections.forEach((s, i) => s.classList.toggle('active', i === activeScene));
+        tabBtns.forEach((b, i) => b.classList.toggle('active', i === activeScene));
+        prevBtn.disabled = activeScene === 0;
+        nextBtn.disabled = activeScene === totalScenes - 1;
+        indicator.textContent = `${activeScene + 1} / ${totalScenes}`;
+        // Trigger immediate redraw for newly visible canvases
+        requestAnimationFrame(() => renderActiveScene(performance.now()));
+      }
+
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => setScene(Number(btn.dataset.scene)));
+      });
+      prevBtn.addEventListener('click', () => setScene(activeScene - 1));
+      nextBtn.addEventListener('click', () => setScene(activeScene + 1));
+
+      // =========================================================================
+      // SCENE 1: BELLMAN OPERATOR & CONTRACTION MAPPINGS
+      // =========================================================================
+      const s1 = {
+        gamma: 0.75,
+        iter: 0,
+        q1: [1.0, 9.2],
+        q2: [9.0, 1.5],
+        prevQ1: null,
+        prevQ2: null,
+        trail1: [[1.0, 9.2]],
+        trail2: [[9.0, 1.5]],
+        qStar: [5.0, 5.5],
+        animT: 1,
+        autoPlay: false,
+        lastAutoTime: 0,
+        dragging: null, // 'q1' | 'q2'
+        prevDist: null,
+        lastRatio: null,
+        // 1D mini demo state
+        miniMode: 'half',
+        miniX: 6,
+        miniY: 8,
+        miniStepCount: 0,
+      };
+
+      // Genuine 2-state MDP Bellman operator B whose fixed point stays centered near (4.8, 6.2)
+      function bellmanOp2D(v, gamma) {
+        const [v1, v2] = v;
+        const b1 = Math.max(
+          (1 - gamma) * 4.5 + gamma * (0.75 * v1 + 0.25 * v2),
+          (1 - gamma) * 3.1 + gamma * (0.20 * v1 + 0.80 * v2)
+        );
+        const b2 = Math.max(
+          (1 - gamma) * 6.4 + gamma * (0.30 * v1 + 0.70 * v2),
+          (1 - gamma) * 5.2 + gamma * (0.85 * v1 + 0.15 * v2)
+        );
+        return [b1, b2];
+      }
+
+      function computeQStar() {
+        let v = [5, 5];
+        for (let i = 0; i < 300; i++) v = bellmanOp2D(v, s1.gamma);
+        s1.qStar = v;
+      }
+
+      function lInf(a, b) {
+        return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+      }
+
+      function s1UpdateReadouts() {
+        const d = lInf(s1.q1, s1.q2);
+        const err = lInf(s1.q1, s1.qStar);
+        document.getElementById('s1Iter').textContent = s1.iter;
+        document.getElementById('s1Dist').textContent = d.toFixed(3);
+        document.getElementById('s1Err').textContent = err.toFixed(3);
+        document.getElementById('s1Ratio').textContent =
+          s1.lastRatio !== null ? `${s1.lastRatio.toFixed(2)}×` : '—';
+      }
+
+      function s1Step() {
+        const oldDist = lInf(s1.q1, s1.q2);
+        s1.prevQ1 = [...s1.q1];
+        s1.prevQ2 = [...s1.q2];
+        s1.q1 = bellmanOp2D(s1.q1, s1.gamma);
+        s1.q2 = bellmanOp2D(s1.q2, s1.gamma);
+        s1.trail1.push([...s1.q1]);
+        s1.trail2.push([...s1.q2]);
+        if (s1.trail1.length > 35) s1.trail1.shift();
+        if (s1.trail2.length > 35) s1.trail2.shift();
+        s1.iter++;
+        s1.animT = 0;
+        const newDist = lInf(s1.q1, s1.q2);
+        s1.lastRatio = oldDist > 1e-6 ? newDist / oldDist : null;
+        s1UpdateReadouts();
+      }
+
+      function s1Reset(random = true) {
+        s1.autoPlay = false;
+        document.getElementById('s1AutoBtn').textContent = '▶ Auto-Play';
+        if (random) {
+          s1.q1 = [0.6 + Math.random() * 3.2, 6.2 + Math.random() * 3.4];
+          s1.q2 = [6.2 + Math.random() * 3.4, 0.6 + Math.random() * 3.2];
+        } else {
+          s1.q1 = [1.0, 9.2];
+          s1.q2 = [9.0, 1.5];
+        }
+        s1.prevQ1 = null;
+        s1.prevQ2 = null;
+        s1.trail1 = [[...s1.q1]];
+        s1.trail2 = [[...s1.q2]];
+        s1.iter = 0;
+        s1.animT = 1;
+        s1.lastRatio = null;
+        computeQStar();
+        s1UpdateReadouts();
+      }
+
+      // Scene 1 world <-> canvas coordinate transforms ([0, 10] x [0, 10])
+      function s1WorldToCanvas(vx, vy, w, h) {
+        const pad = 42;
+        const size = Math.min(w - pad * 2, h - pad * 2);
+        const ox = (w - size) / 2 + 8;
+        const oy = (h - size) / 2 - 4;
+        return [ox + (vx / 10) * size, oy + size - (vy / 10) * size, ox, oy, size];
+      }
+
+      function s1CanvasToWorld(px, py, w, h) {
+        const pad = 42;
+        const size = Math.min(w - pad * 2, h - pad * 2);
+        const ox = (w - size) / 2 + 8;
+        const oy = (h - size) / 2 - 4;
+        const vx = Math.max(0, Math.min(10, ((px - ox) / size) * 10));
+        const vy = Math.max(0, Math.min(10, ((oy + size - py) / size) * 10));
+        return [vx, vy];
+      }
+
+      function renderScene1(now) {
+        // Auto-play stepping
+        if (s1.autoPlay && now - s1.lastAutoTime > 750) {
+          s1.lastAutoTime = now;
+          if (lInf(s1.q1, s1.q2) < 0.015 && lInf(s1.q1, s1.qStar) < 0.015) {
+            s1.autoPlay = false;
+            document.getElementById('s1AutoBtn').textContent = '▶ Auto-Play';
+          } else {
+            s1Step();
+          }
+        }
+
+        if (s1.animT < 1) {
+          s1.animT = Math.min(1, s1.animT + 0.055);
+        }
+        const t = easeOutCubic(s1.animT);
+        const curQ1 = s1.prevQ1 ? [lerp(s1.prevQ1[0], s1.q1[0], t), lerp(s1.prevQ1[1], s1.q1[1], t)] : s1.q1;
+        const curQ2 = s1.prevQ2 ? [lerp(s1.prevQ2[0], s1.q2[0], t), lerp(s1.prevQ2[1], s1.q2[1], t)] : s1.q2;
+
+        // Main 2D Canvas
+        const c = setupCanvas(document.getElementById('s1Canvas'));
+        if (c) {
+          const { ctx, w, h } = c;
+          ctx.clearRect(0, 0, w, h);
+          const [, , ox, oy, size] = s1WorldToCanvas(0, 0, w, h);
+
+          // Grid lines
+          ctx.strokeStyle = COLORS.grid;
+          ctx.lineWidth = 1;
+          for (let i = 0; i <= 10; i++) {
+            const gx = ox + (i / 10) * size;
+            const gy = oy + size - (i / 10) * size;
+            ctx.beginPath();
+            ctx.moveTo(gx, oy);
+            ctx.lineTo(gx, oy + size);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(ox, gy);
+            ctx.lineTo(ox + size, gy);
+            ctx.stroke();
+          }
+
+          // Axes
+          ctx.strokeStyle = COLORS.axis;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(ox, oy + size);
+          ctx.lineTo(ox + size + 10, oy + size);
+          ctx.moveTo(ox, oy + size);
+          ctx.lineTo(ox, oy - 10);
+          ctx.stroke();
+
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = '11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          for (let i = 0; i <= 10; i += 2) {
+            ctx.fillText(String(i), ox + (i / 10) * size, oy + size + 16);
+          }
+          ctx.textAlign = 'right';
+          for (let i = 0; i <= 10; i += 2) {
+            ctx.fillText(String(i), ox - 8, oy + size - (i / 10) * size + 4);
+          }
+
+          ctx.fillStyle = COLORS.text;
+          ctx.font = 'italic 13px "STIX Two Text", serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('V(s₁)', ox + size / 2, oy + size + 34);
+          ctx.save();
+          ctx.translate(ox - 28, oy + size / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillText('V(s₂)', 0, 0);
+          ctx.restore();
+
+          // Previous L-infinity ghost box (for visual shrink comparison)
+          if (s1.prevQ1 && s1.prevQ2) {
+            const pd = lInf(s1.prevQ1, s1.prevQ2);
+            const pmx = (s1.prevQ1[0] + s1.prevQ2[0]) / 2;
+            const pmy = (s1.prevQ1[1] + s1.prevQ2[1]) / 2;
+            const [bx, by] = s1WorldToCanvas(pmx - pd / 2, pmy + pd / 2, w, h);
+            const bpx = (pd / 10) * size;
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = 'rgba(247, 208, 96, 0.24)';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(bx, by, bpx, bpx);
+            ctx.restore();
+          }
+
+          // Current L-infinity bounding square of side ||Q1 - Q2||_inf
+          const d = lInf(curQ1, curQ2);
+          const mx = (curQ1[0] + curQ2[0]) / 2;
+          const my = (curQ1[1] + curQ2[1]) / 2;
+          const [cx1, cy1] = s1WorldToCanvas(mx - d / 2, my + d / 2, w, h);
+          const boxPx = (d / 10) * size;
+
+          ctx.save();
+          ctx.fillStyle = 'rgba(92, 208, 179, 0.08)';
+          ctx.strokeStyle = COLORS.teal;
+          ctx.lineWidth = 1.7;
+          ctx.setLineDash([6, 4]);
+          ctx.fillRect(cx1, cy1, boxPx, boxPx);
+          ctx.strokeRect(cx1, cy1, boxPx, boxPx);
+          ctx.restore();
+
+          if (boxPx > 28) {
+            ctx.fillStyle = COLORS.teal;
+            ctx.font = '11px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`‖Q₁−Q₂‖∞ = ${d.toFixed(2)}`, cx1 + boxPx / 2, Math.max(oy + 12, cy1 - 6));
+          }
+
+          // Draw trails
+          const drawTrail = (trail, color) => {
+            if (trail.length < 2) return;
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.globalAlpha = 0.45;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            trail.forEach((pt, idx) => {
+              const [px, py] = s1WorldToCanvas(pt[0], pt[1], w, h);
+              if (idx === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            });
+            ctx.stroke();
+            trail.forEach((pt, idx) => {
+              if (idx === trail.length - 1) return;
+              const [px, py] = s1WorldToCanvas(pt[0], pt[1], w, h);
+              ctx.fillStyle = color;
+              ctx.beginPath();
+              ctx.arc(px, py, 2.8, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            ctx.restore();
+          };
+          drawTrail(s1.trail1, COLORS.blue);
+          drawTrail(s1.trail2, COLORS.coral);
+
+          // Unique fixed point Q*
+          const [sx, sy] = s1WorldToCanvas(s1.qStar[0], s1.qStar[1], w, h);
+          const pulse = 1 + 0.12 * Math.sin(now * 0.004);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(247, 208, 96, 0.35)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 14 * pulse, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          drawStar(ctx, sx, sy, 9.5, 4.5, COLORS.gold);
+          ctx.fillStyle = COLORS.gold;
+          ctx.font = 'bold 12px "STIX Two Text", serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(`Q* = BQ*`, sx + 13, sy - 6);
+
+          // Current Q1 & Q2 points
+          const [p1x, p1y] = s1WorldToCanvas(curQ1[0], curQ1[1], w, h);
+          const [p2x, p2y] = s1WorldToCanvas(curQ2[0], curQ2[1], w, h);
+
+          // Subtle connecting line between Q1 and Q2
+          ctx.save();
+          ctx.strokeStyle = 'rgba(236, 239, 244, 0.25)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(p1x, p1y);
+          ctx.lineTo(p2x, p2y);
+          ctx.stroke();
+          ctx.restore();
+
+          drawGlowingCircle(ctx, p1x, p1y, 7.5, COLORS.blue, 14);
+          drawGlowingCircle(ctx, p2x, p2y, 7.5, COLORS.coral, 14);
+
+          ctx.font = 'bold 12px "JetBrains Mono", monospace';
+          ctx.fillStyle = COLORS.blue;
+          ctx.textAlign = 'left';
+          ctx.fillText(`Q₁`, p1x + 11, p1y + 4);
+          ctx.fillStyle = COLORS.coral;
+          ctx.fillText(`Q₂`, p2x + 11, p2y + 4);
+        }
+
+        // 1D Mini Contraction Demo Canvas
+        const mc = setupCanvas(document.getElementById('s1MiniCanvas'));
+        if (mc) {
+          const { ctx, w, h } = mc;
+          ctx.clearRect(0, 0, w, h);
+          const padX = 28;
+          const midY = h * 0.56;
+
+          // Determine dynamic number-line span so affine (x+100)*0.9 stays nicely framed
+          let minV = 0, maxV = 12;
+          if (s1.miniMode === 'affine') {
+            const center = (s1.miniX + s1.miniY) / 2;
+            const span = Math.max(12, Math.abs(s1.miniY - s1.miniX) * 3.5);
+            minV = center - span / 2;
+            maxV = center + span / 2;
+          } else if (s1.miniMode === 'shift') {
+            minV = Math.min(0, s1.miniX - 2);
+            maxV = Math.max(12, s1.miniY + 3);
+          }
+
+          const toX = (val) => padX + ((val - minV) / (maxV - minV)) * (w - padX * 2);
+
+          // Axis line
+          ctx.strokeStyle = COLORS.axis;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(padX, midY);
+          ctx.lineTo(w - padX, midY);
+          ctx.stroke();
+
+          // Ticks
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          for (let i = 0; i <= 4; i++) {
+            const v = minV + (i / 4) * (maxV - minV);
+            const tx = toX(v);
+            ctx.beginPath();
+            ctx.moveTo(tx, midY - 4);
+            ctx.lineTo(tx, midY + 4);
+            ctx.stroke();
+            ctx.fillText(v.toFixed(0), tx, midY + 17);
+          }
+
+          const xPos = toX(s1.miniX);
+          const yPos = toX(s1.miniY);
+
+          // Distance bracket above points
+          const isContract = s1.miniMode !== 'shift';
+          const bracketColor = isContract ? COLORS.green : COLORS.coral;
+          ctx.strokeStyle = bracketColor;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(xPos, midY - 12);
+          ctx.lineTo(xPos, midY - 22);
+          ctx.lineTo(yPos, midY - 22);
+          ctx.lineTo(yPos, midY - 12);
+          ctx.stroke();
+
+          ctx.fillStyle = bracketColor;
+          ctx.font = 'bold 11px "JetBrains Mono", monospace';
+          ctx.fillText(`d = ${Math.abs(s1.miniY - s1.miniX).toFixed(2)}`, (xPos + yPos) / 2, midY - 28);
+
+          drawGlowingCircle(ctx, xPos, midY, 6, COLORS.blue, 10);
+          drawGlowingCircle(ctx, yPos, midY, 6, COLORS.coral, 10);
+        }
+      }
+
+      // Scene 1 Event Listeners
+      document.getElementById('s1Gamma').addEventListener('input', (e) => {
+        s1.gamma = parseFloat(e.target.value);
+        document.getElementById('s1GammaVal').textContent = s1.gamma.toFixed(2);
+        computeQStar();
+        s1UpdateReadouts();
+      });
+      document.getElementById('s1StepBtn').addEventListener('click', s1Step);
+      document.getElementById('s1AutoBtn').addEventListener('click', () => {
+        s1.autoPlay = !s1.autoPlay;
+        s1.lastAutoTime = 0;
+        document.getElementById('s1AutoBtn').textContent = s1.autoPlay ? '⏸ Pause' : '▶ Auto-Play';
+      });
+      document.getElementById('s1ResetBtn').addEventListener('click', () => s1Reset(true));
+
+      // Drag Q1 or Q2 on Scene 1 Canvas
+      const s1CanvasEl = document.getElementById('s1Canvas');
+      s1CanvasEl.addEventListener('pointerdown', (e) => {
+        const rect = s1CanvasEl.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        const [p1x, p1y] = s1WorldToCanvas(s1.q1[0], s1.q1[1], rect.width, rect.height);
+        const [p2x, p2y] = s1WorldToCanvas(s1.q2[0], s1.q2[1], rect.width, rect.height);
+        const d1 = Math.hypot(px - p1x, py - p1y);
+        const d2 = Math.hypot(px - p2x, py - p2y);
+        if (d1 < 26 || d2 < 26) {
+          s1.dragging = d1 <= d2 ? 'q1' : 'q2';
+          s1CanvasEl.setPointerCapture(e.pointerId);
+          s1.autoPlay = false;
+          document.getElementById('s1AutoBtn').textContent = '▶ Auto-Play';
+        }
+      });
+      s1CanvasEl.addEventListener('pointermove', (e) => {
+        if (!s1.dragging) return;
+        const rect = s1CanvasEl.getBoundingClientRect();
+        const [vx, vy] = s1CanvasToWorld(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+        if (s1.dragging === 'q1') {
+          s1.q1 = [vx, vy];
+          s1.trail1 = [[vx, vy]];
+        } else {
+          s1.q2 = [vx, vy];
+          s1.trail2 = [[vx, vy]];
+        }
+        s1.prevQ1 = null;
+        s1.prevQ2 = null;
+        s1.iter = 0;
+        s1.lastRatio = null;
+        s1.animT = 1;
+        s1UpdateReadouts();
+      });
+      s1CanvasEl.addEventListener('pointerup', () => { s1.dragging = null; });
+      s1CanvasEl.addEventListener('pointercancel', () => { s1.dragging = null; });
+
+      // Scene 1 Mini-Demo Listeners
+      function s1MiniUpdateReadout() {
+        const dist = Math.abs(s1.miniY - s1.miniX);
+        const status = s1.miniMode === 'shift' ? 'Distance stuck at 2.00 (Not a contraction)' : `Shrinks each step! (Step ${s1.miniStepCount})`;
+        document.getElementById('s1MiniReadout').innerHTML =
+          `<span>x=${s1.miniX.toFixed(2)}, y=${s1.miniY.toFixed(2)}</span><span class="${s1.miniMode === 'shift' ? 'text-[#FC6255]' : 'text-[#83C167]'}">${status}</span>`;
+      }
+      document.querySelectorAll('.s1-mini-mode').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          s1.miniMode = btn.dataset.mini;
+          s1.miniX = 6; s1.miniY = 8; s1.miniStepCount = 0;
+          document.querySelectorAll('.s1-mini-mode').forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 's1-mini-mode px-2.5 py-1 rounded-lg text-xs font-mono border border-[#58C4DD]/60 bg-[#58C4DD]/15 text-[#58C4DD]'
+              : 's1-mini-mode px-2.5 py-1 rounded-lg text-xs font-mono border border-[#2a354b] bg-[#151b27] text-[#9aa7bd]';
+          });
+          s1MiniUpdateReadout();
+        });
+      });
+      document.getElementById('s1MiniStep').addEventListener('click', () => {
+        if (s1.miniMode === 'half') { s1.miniX /= 2; s1.miniY /= 2; }
+        else if (s1.miniMode === 'affine') { s1.miniX = (s1.miniX + 100) * 0.9; s1.miniY = (s1.miniY + 100) * 0.9; }
+        else { s1.miniX += 1; s1.miniY += 1; }
+        s1.miniStepCount++;
+        s1MiniUpdateReadout();
+      });
+      document.getElementById('s1MiniReset').addEventListener('click', () => {
+        s1.miniX = 6; s1.miniY = 8; s1.miniStepCount = 0;
+        s1MiniUpdateReadout();
+      });
+
+      // =========================================================================
+      // SCENE 2: MAX NON-EXPANSION & GENERALIZED MDPS
+      // =========================================================================
+      const s2 = {
+        // Matches lecture quiz on page 6: max f=9, max g=8 -> |9-8|=1 <= |1-8|=7
+        f: [7.0, 5.0, 3.0, 8.0, 9.0, 1.0],
+        g: [6.0, 3.0, 2.0, 7.0, 5.0, 8.0],
+        proofStep: 0,
+        dragging: null, // { arr: 'f'|'g', idx: number }
+      };
+
+      function s2UpdateStats() {
+        let maxF = -Infinity, argF = 0;
+        let maxG = -Infinity, argG = 0;
+        let maxDiff = -Infinity, argDiff = 0;
+        for (let i = 0; i < 6; i++) {
+          if (s2.f[i] > maxF) { maxF = s2.f[i]; argF = i; }
+          if (s2.g[i] > maxG) { maxG = s2.g[i]; argG = i; }
+          const d = Math.abs(s2.f[i] - s2.g[i]);
+          if (d > maxDiff) { maxDiff = d; argDiff = i; }
+        }
+        const peakGap = Math.abs(maxF - maxG);
+        const hiIdx = maxF >= maxG ? argF : argG;
+        const midGap = Math.abs(s2.f[hiIdx] - s2.g[hiIdx]);
+
+        document.getElementById('s2PeakGap').textContent = peakGap.toFixed(1);
+        document.getElementById('s2PeakDetail').textContent = `|${maxF.toFixed(1)} − ${maxG.toFixed(1)}|`;
+        document.getElementById('s2MidBound').textContent = `via |f(a${hiIdx + 1})−g(a${hiIdx + 1})| = ${midGap.toFixed(1)}`;
+        document.getElementById('s2MaxPairGap').textContent = maxDiff.toFixed(1);
+        document.getElementById('s2PairDetail').textContent = `at a${argDiff + 1}: |${s2.f[argDiff].toFixed(1)} − ${s2.g[argDiff].toFixed(1)}|`;
+      }
+
+      function s2GetLayout(w, h) {
+        const padL = 44, padR = 56, padT = 38, padB = 40;
+        const chartW = w - padL - padR;
+        const chartH = h - padT - padB;
+        const groupW = chartW / 6;
+        const barW = Math.min(26, groupW * 0.32);
+        const valToY = (v) => padT + chartH * (1 - v / 10);
+        const yToVal = (y) => Math.max(0.2, Math.min(10, (1 - (y - padT) / chartH) * 10));
+        return { padL, padR, padT, padB, chartW, chartH, groupW, barW, valToY, yToVal };
+      }
+
+      function renderScene2() {
+        const c = setupCanvas(document.getElementById('s2Canvas'));
+        if (!c) return;
+        const { ctx, w, h } = c;
+        ctx.clearRect(0, 0, w, h);
+
+        const L = s2GetLayout(w, h);
+        const { padL, padT, chartW, chartH, groupW, barW, valToY } = L;
+
+        // Horizontal grid lines (0..10)
+        ctx.strokeStyle = COLORS.grid;
+        ctx.lineWidth = 1;
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        for (let v = 0; v <= 10; v += 2) {
+          const y = valToY(v);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + chartW, y);
+          ctx.stroke();
+          ctx.fillText(String(v), padL - 8, y + 3);
+        }
+
+        // Compute argmax & max pair diff
+        let maxF = -Infinity, argF = 0;
+        let maxG = -Infinity, argG = 0;
+        let maxDiff = -Infinity, argDiff = 0;
+        for (let i = 0; i < 6; i++) {
+          if (s2.f[i] > maxF) { maxF = s2.f[i]; argF = i; }
+          if (s2.g[i] > maxG) { maxG = s2.g[i]; argG = i; }
+          const d = Math.abs(s2.f[i] - s2.g[i]);
+          if (d > maxDiff) { maxDiff = d; argDiff = i; }
+        }
+        const fIsHigher = maxF >= maxG;
+        const a1 = fIsHigher ? argF : argG;
+
+        // Peak horizontal dashed lines
+        const yMaxF = valToY(maxF);
+        const yMaxG = valToY(maxG);
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = 'rgba(88, 196, 221, 0.55)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(padL, yMaxF);
+        ctx.lineTo(padL + chartW + 24, yMaxF);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(252, 98, 85, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(padL, yMaxG);
+        ctx.lineTo(padL + chartW + 24, yMaxG);
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw bars for each action a1..a6
+        for (let i = 0; i < 6; i++) {
+          const cx = padL + groupW * (i + 0.5);
+          const fx = cx - barW - 2;
+          const gx = cx + 2;
+          const fy = valToY(s2.f[i]);
+          const gy = valToY(s2.g[i]);
+          const baseY = valToY(0);
+
+          // Highlight background column for step 3 (a1) or step 4 (argDiff)
+          if (s2.proofStep === 2 && i === a1) {
+            ctx.fillStyle = 'rgba(177, 137, 198, 0.12)';
+            ctx.fillRect(cx - groupW * 0.44, padT, groupW * 0.88, chartH);
+          } else if (s2.proofStep === 3 && i === argDiff) {
+            ctx.fillStyle = 'rgba(131, 193, 103, 0.12)';
+            ctx.fillRect(cx - groupW * 0.44, padT, groupW * 0.88, chartH);
+          }
+
+          // f(a) bar (Blue)
+          ctx.save();
+          if (i === argF) { ctx.shadowColor = COLORS.blue; ctx.shadowBlur = 14; }
+          ctx.fillStyle = i === argF ? COLORS.blue : 'rgba(88, 196, 221, 0.65)';
+          ctx.beginPath();
+          ctx.roundRect(fx, fy, barW, baseY - fy, [5, 5, 0, 0]);
+          ctx.fill();
+          ctx.restore();
+
+          // g(a) bar (Coral)
+          ctx.save();
+          if (i === argG) { ctx.shadowColor = COLORS.coral; ctx.shadowBlur = 14; }
+          ctx.fillStyle = i === argG ? COLORS.coral : 'rgba(252, 98, 85, 0.65)';
+          ctx.beginPath();
+          ctx.roundRect(gx, gy, barW, baseY - gy, [5, 5, 0, 0]);
+          ctx.fill();
+          ctx.restore();
+
+          // Draggable handle dots
+          ctx.fillStyle = '#ECEFF4';
+          ctx.beginPath(); ctx.arc(fx + barW / 2, fy + 6, 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(gx + barW / 2, gy + 6, 2.5, 0, Math.PI * 2); ctx.fill();
+
+          // Numeric labels above bars
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = COLORS.blue;
+          ctx.fillText(s2.f[i].toFixed(1), fx + barW / 2, fy - 5);
+          ctx.fillStyle = COLORS.coral;
+          ctx.fillText(s2.g[i].toFixed(1), gx + barW / 2, gy - 5);
+
+          // X-axis action label
+          ctx.fillStyle = COLORS.text;
+          ctx.font = '12px "STIX Two Text", serif';
+          ctx.fillText(`a${i + 1}`, cx, baseY + 18);
+
+          // Argmax badges
+          if (i === argF) {
+            ctx.fillStyle = COLORS.blue;
+            ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
+            ctx.fillText('argmax f', fx + barW / 2, baseY + 32);
+          }
+          if (i === argG) {
+            ctx.fillStyle = COLORS.coral;
+            ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
+            ctx.fillText('argmax g', gx + barW / 2, baseY + 32);
+          }
+        }
+
+        // Purple vertical bracket at a1 (Proof Step 3)
+        if (s2.proofStep >= 2) {
+          const cx = padL + groupW * (a1 + 0.5);
+          const y1 = valToY(s2.f[a1]);
+          const y2 = valToY(s2.g[a1]);
+          ctx.save();
+          ctx.strokeStyle = COLORS.purple;
+          ctx.lineWidth = 2.4;
+          ctx.shadowColor = COLORS.purple;
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.moveTo(cx, y1);
+          ctx.lineTo(cx, y2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Green vertical bracket at max pointwise gap
+        {
+          const cx = padL + groupW * (argDiff + 0.5);
+          const y1 = valToY(s2.f[argDiff]);
+          const y2 = valToY(s2.g[argDiff]);
+          ctx.save();
+          ctx.strokeStyle = COLORS.green;
+          ctx.lineWidth = 3;
+          ctx.shadowColor = COLORS.green;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.moveTo(cx - 5, y1); ctx.lineTo(cx + 5, y1);
+          ctx.moveTo(cx, y1); ctx.lineTo(cx, y2);
+          ctx.moveTo(cx - 5, y2); ctx.lineTo(cx + 5, y2);
+          ctx.stroke();
+          ctx.fillStyle = COLORS.green;
+          ctx.font = 'bold 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`max|f−g|=${maxDiff.toFixed(1)}`, cx, Math.min(y1, y2) - 18);
+          ctx.restore();
+        }
+
+        // Gold bracket on the right side for Peak Gap |max f - max g|
+        {
+          const bx = padL + chartW + 22;
+          ctx.save();
+          ctx.strokeStyle = COLORS.gold;
+          ctx.lineWidth = 3;
+          ctx.shadowColor = COLORS.gold;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.moveTo(bx - 5, yMaxF); ctx.lineTo(bx + 4, yMaxF);
+          ctx.lineTo(bx + 4, yMaxG); ctx.lineTo(bx - 5, yMaxG);
+          ctx.stroke();
+          ctx.fillStyle = COLORS.gold;
+          ctx.font = 'bold 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`${Math.abs(maxF - maxG).toFixed(1)}`, bx + 8, (yMaxF + yMaxG) / 2 + 4);
+          ctx.restore();
+        }
+      }
+
+      // Scene 2 Drag Interaction
+      const s2CanvasEl = document.getElementById('s2Canvas');
+      s2CanvasEl.addEventListener('pointerdown', (e) => {
+        const rect = s2CanvasEl.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        const L = s2GetLayout(rect.width, rect.height);
+        for (let i = 0; i < 6; i++) {
+          const cx = L.padL + L.groupW * (i + 0.5);
+          const fx = cx - L.barW - 2;
+          const gx = cx + 2;
+          if (px >= fx - 6 && px <= fx + L.barW + 2) {
+            s2.dragging = { arr: 'f', idx: i };
+            s2.f[i] = Math.round(L.yToVal(py) * 2) / 2;
+            s2CanvasEl.setPointerCapture(e.pointerId);
+            s2UpdateStats();
+            return;
+          }
+          if (px >= gx - 2 && px <= gx + L.barW + 6) {
+            s2.dragging = { arr: 'g', idx: i };
+            s2.g[i] = Math.round(L.yToVal(py) * 2) / 2;
+            s2CanvasEl.setPointerCapture(e.pointerId);
+            s2UpdateStats();
+            return;
+          }
+        }
+      });
+      s2CanvasEl.addEventListener('pointermove', (e) => {
+        if (!s2.dragging) return;
+        const rect = s2CanvasEl.getBoundingClientRect();
+        const L = s2GetLayout(rect.width, rect.height);
+        const val = Math.round(L.yToVal(e.clientY - rect.top) * 2) / 2;
+        s2[s2.dragging.arr][s2.dragging.idx] = val;
+        s2UpdateStats();
+      });
+      s2CanvasEl.addEventListener('pointerup', () => { s2.dragging = null; });
+      s2CanvasEl.addEventListener('pointercancel', () => { s2.dragging = null; });
+
+      // Scene 2 Proof Stepper & Quiz Buttons
+      function setS2ProofStep(step) {
+        s2.proofStep = (step + 4) % 4;
+        document.querySelectorAll('#s2ProofSteps .proof-step').forEach((el, i) => {
+          const active = i === s2.proofStep;
+          el.className = active
+            ? 'proof-step cursor-pointer rounded-xl p-2.5 border border-[#F7D060]/60 bg-[#F7D060]/10 transition'
+            : 'proof-step cursor-pointer rounded-xl p-2.5 border border-[#242d3f] bg-[#0e131e] transition hover:border-[#3c4b69]';
+        });
+      }
+      document.querySelectorAll('#s2ProofSteps .proof-step').forEach((el) => {
+        el.addEventListener('click', () => setS2ProofStep(Number(el.dataset.step)));
+      });
+      document.getElementById('s2ProofPrev').addEventListener('click', () => setS2ProofStep(s2.proofStep - 1));
+      document.getElementById('s2ProofNext').addEventListener('click', () => setS2ProofStep(s2.proofStep + 1));
+      document.getElementById('s2QuizBtn').addEventListener('click', () => {
+        s2.f = [7.0, 5.0, 3.0, 8.0, 9.0, 1.0];
+        s2.g = [6.0, 3.0, 2.0, 7.0, 5.0, 8.0];
+        s2UpdateStats();
+      });
+      document.getElementById('s2RandBtn').addEventListener('click', () => {
+        for (let i = 0; i < 6; i++) {
+          s2.f[i] = Math.round((1 + Math.random() * 8.5) * 2) / 2;
+          s2.g[i] = Math.round((1 + Math.random() * 8.5) * 2) / 2;
+        }
+        s2UpdateStats();
+      });
+
+      // Generalized MDP Card Swapper
+      const genMdpData = {
+        standard: {
+          title: 'Standard MDP Evaluation (R = 1.0, γ = 0.8)',
+          states: "s'₁ (T=0.7): Q = [2.0, 5.0, 8.0] → max = 8.0  |  s'₂ (T=0.3): Q = [1.0, 3.0, 4.0] → max = 4.0",
+          why: 'Weighted average (Σ T) is a fixed convex combination and max is a non-expansion. Multiplying by γ = 0.8 produces a strict contraction.',
+          calc: '1.0 + 0.8 × (0.7 × 8.0 + 0.3 × 4.0)',
+          result: '= 6.44',
+          border: 'border-[#58C4DD] bg-[#58C4DD]/10',
+        },
+        pessimistic: {
+          title: 'Pessimistic / Risk-Averse MDP (R = 1.0, γ = 0.8)',
+          states: "s'₁ (reachable): max Q = 8.0  |  s'₂ (reachable): max Q = 4.0  →  min_{s'} picks s'₂ (4.0)",
+          why: 'Both min and max are order statistics (non-expansions). Even though probabilities are ignored for worst-case planning, Value Iteration still converges uniquely!',
+          calc: '1.0 + 0.8 × min(8.0, 4.0)',
+          result: '= 4.20',
+          border: 'border-[#FC6255] bg-[#FC6255]/10',
+        },
+        rank: {
+          title: 'Exploration-Sensitive Rank-Weighted MDP (R = 1.0, γ = 0.8, rank weights 0.7 / 0.2 / 0.1)',
+          states: "s'₁: 0.7(8)+0.2(5)+0.1(2) = 6.80  |  s'₂: 0.7(4)+0.2(3)+0.1(1) = 3.50",
+          why: 'Fixed weights over sorted (ranked) actions form a non-expansion—making it ideal for huge action spaces or baking exploration directly into the Bellman backup.',
+          calc: '1.0 + 0.8 × (0.7 × 6.80 + 0.3 × 3.50)',
+          result: '= 5.65',
+          border: 'border-[#F7D060] bg-[#F7D060]/10',
+        },
+        zerosum: {
+          title: 'Zero-Sum Stochastic Game · Minimax Backup (R = 1.0, γ = 0.8)',
+          states: "s'₁ (T=0.7): minimax value = 5.5  |  s'₂ (T=0.3): minimax value = 2.0",
+          why: 'The minimax operator (saddle point of a zero-sum matrix game) is also a non-expansion! Thus Minimax-Q inherits the exact same contraction guarantee.',
+          calc: '1.0 + 0.8 × (0.7 × 5.5 + 0.3 × 2.0)',
+          result: '= 4.56',
+          border: 'border-[#B189C6] bg-[#B189C6]/10',
+        },
+      };
+
+      document.querySelectorAll('#genMdpCards .mdp-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const key = card.dataset.mdp;
+          const info = genMdpData[key];
+          document.querySelectorAll('#genMdpCards .mdp-card').forEach((c) => {
+            c.className = 'mdp-card text-left rounded-xl p-4 border border-[#242d3f] bg-[#0e131e] hover:border-[#3e4f70] transition';
+          });
+          card.className = `mdp-card text-left rounded-xl p-4 border ${info.border} transition`;
+          document.getElementById('genMdpTitle').textContent = info.title;
+          document.getElementById('genMdpStates').textContent = info.states;
+          document.getElementById('genMdpWhy').textContent = info.why;
+          document.getElementById('genMdpCalc').textContent = info.calc;
+          document.getElementById('genMdpResult').textContent = info.result;
+        });
+      });
+
+      // =========================================================================
+      // SCENE 3: EXPLORATION VS. EXPLOITATION — SLIPPERY BANDIT WALK
+      // =========================================================================
+      const s3 = {
+        strategy: 'greedy', // 'greedy' | 'random' | 'egreedy'
+        eps: 0.15,
+        Q: [0, 0],
+        N: [0, 0],
+        episodes: 0,
+        cumReward: 0,
+        cumRegret: 0,
+        rewardHist: [0],
+        regretHist: [0],
+        lastAction: null,
+        lastOutcome: null, // 0 (hole) | 2 (goal)
+        lastReward: null,
+        animT: 1,
+        autoPlay: false,
+        lastAutoTime: 0,
+        trapQueue: [], // scripted outcomes for "Demo the Greedy Trap"
+      };
+
+      const TRUE_Q_BANDIT = [0.2, 0.8];
+
+      function s3SelectStrategy(strat) {
+        s3.strategy = strat;
+        document.querySelectorAll('.s3-strat-btn').forEach((b) => {
+          const active = b.dataset.strat === strat;
+          const colorClass =
+            strat === 'greedy' ? 'border-[#FC6255] bg-[#FC6255]/15 text-[#FC6255]' :
+            strat === 'random' ? 'border-[#58C4DD] bg-[#58C4DD]/15 text-[#58C4DD]' :
+            'border-[#83C167] bg-[#83C167]/15 text-[#83C167]';
+          b.className = active
+            ? `s3-strat-btn px-2.5 py-2 rounded-xl text-xs font-semibold border ${colorClass}`
+            : 's3-strat-btn px-2.5 py-2 rounded-xl text-xs font-semibold border border-[#2a354b] bg-[#141a26] text-[#9aa7bd]';
+        });
+        document.getElementById('s3EpsWrap').classList.toggle('hidden', strat !== 'egreedy');
+      }
+
+      function s3Step(animate = true) {
+        let action = 0;
+        let outcome = 0;
+
+        if (s3.trapQueue.length > 0) {
+          const scripted = s3.trapQueue.shift();
+          action = scripted.action;
+          outcome = scripted.outcome;
+        } else {
+          if (s3.strategy === 'greedy') {
+            action = s3.Q[0] >= s3.Q[1] ? 0 : 1; // tie-break favors 0 (lecture)
+          } else if (s3.strategy === 'random') {
+            action = Math.random() < 0.5 ? 0 : 1;
+          } else {
+            if (Math.random() < s3.eps) action = Math.random() < 0.5 ? 0 : 1;
+            else action = s3.Q[0] >= s3.Q[1] ? 0 : 1;
+          }
+          const probGoal = TRUE_Q_BANDIT[action];
+          outcome = Math.random() < probGoal ? 2 : 0;
+        }
+
+        const reward = outcome === 2 ? 1 : 0;
+        s3.N[action]++;
+        s3.Q[action] += (reward - s3.Q[action]) / s3.N[action];
+        s3.episodes++;
+        s3.cumReward += reward;
+        s3.cumRegret += (0.8 - TRUE_Q_BANDIT[action]);
+        s3.rewardHist.push(s3.cumReward);
+        s3.regretHist.push(s3.cumRegret);
+        if (s3.rewardHist.length > 260) {
+          s3.rewardHist.shift();
+          s3.regretHist.shift();
+        }
+        s3.lastAction = action;
+        s3.lastOutcome = outcome;
+        s3.lastReward = reward;
+        s3.animT = animate ? 0 : 1;
+
+        document.getElementById('s3EpCounter').textContent =
+          `Episode: ${s3.episodes} · Action: a=${action} → ${outcome === 2 ? 'Goal (+1)' : 'Hole (0)'}`;
+        document.getElementById('s3RegretReadout').textContent =
+          `R: ${s3.cumReward} | Regret: ${s3.cumRegret.toFixed(1)}`;
+      }
+
+      function s3Reset() {
+        s3.Q = [0, 0];
+        s3.N = [0, 0];
+        s3.episodes = 0;
+        s3.cumReward = 0;
+        s3.cumRegret = 0;
+        s3.rewardHist = [0];
+        s3.regretHist = [0];
+        s3.lastAction = null;
+        s3.lastOutcome = null;
+        s3.lastReward = null;
+        s3.animT = 1;
+        s3.autoPlay = false;
+        s3.trapQueue = [];
+        document.getElementById('s3AutoBtn').textContent = '▶ Auto';
+        document.getElementById('s3EpCounter').textContent = 'Episode: 0 · Last Action: —';
+        document.getElementById('s3RegretReadout').textContent = 'R: 0 | Regret: 0.0';
+      }
+
+      function renderScene3(now) {
+        if (s3.autoPlay && now - s3.lastAutoTime > 650) {
+          s3.lastAutoTime = now;
+          s3Step(true);
+        }
+        if (s3.animT < 1) s3.animT = Math.min(1, s3.animT + 0.05);
+
+        // 1. Environment Transition Diagram Canvas
+        const env = setupCanvas(document.getElementById('s3EnvCanvas'));
+        if (env) {
+          const { ctx, w, h } = env;
+          ctx.clearRect(0, 0, w, h);
+
+          const midY = h * 0.52;
+          const xH = w * 0.16;
+          const xS = w * 0.50;
+          const xG = w * 0.84;
+          const dot0X = lerp(xS, xH, 0.42);
+          const dot1X = lerp(xS, xG, 0.42);
+
+          // Draw arcs helper (quadratic bezier)
+          const drawArc = (sx, sy, cx, cy, ex, ey, color, width, label, lx, ly) => {
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.quadraticCurveTo(cx, cy, ex, ey);
+            ctx.stroke();
+            ctx.fillStyle = color;
+            ctx.font = '11px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(label, lx, ly);
+            ctx.restore();
+          };
+
+          const activeArc = (act, out) => s3.lastAction === act && s3.lastOutcome === out;
+
+          // Action 0 (Left) branches
+          // 0.8 -> Hole
+          drawArc(dot0X, midY, (dot0X + xH) / 2, midY, xH + 26, midY,
+            activeArc(0, 0) ? COLORS.coral : 'rgba(252,98,85,0.35)', activeArc(0, 0) ? 3.2 : 1.6,
+            '0.8', (dot0X + xH) / 2 + 4, midY - 10);
+          // 0.2 slip -> Goal (bottom curve)
+          drawArc(dot0X, midY, xS, h * 0.94, xG - 22, midY + 18,
+            activeArc(0, 2) ? COLORS.gold : 'rgba(247,208,96,0.32)', activeArc(0, 2) ? 3.2 : 1.5,
+            '0.2 (slip)', xS, h * 0.89);
+
+          // Action 1 (Right) branches
+          // 0.8 -> Goal
+          drawArc(dot1X, midY, (dot1X + xG) / 2, midY, xG - 26, midY,
+            activeArc(1, 2) ? COLORS.green : 'rgba(131,193,103,0.38)', activeArc(1, 2) ? 3.2 : 1.6,
+            '0.8', (dot1X + xG) / 2 - 4, midY - 10);
+          // 0.2 slip -> Hole (top curve)
+          drawArc(dot1X, midY, xS, h * 0.08, xH + 22, midY - 18,
+            activeArc(1, 0) ? COLORS.coral : 'rgba(252,98,85,0.28)', activeArc(1, 0) ? 3.2 : 1.5,
+            '0.2 (slip)', xS, h * 0.16);
+
+          // Lines from Start to action dots
+          ctx.strokeStyle = 'rgba(236,239,244,0.35)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(xS - 24, midY); ctx.lineTo(dot0X, midY);
+          ctx.moveTo(xS + 24, midY); ctx.lineTo(dot1X, midY);
+          ctx.stroke();
+
+          // Action dots
+          drawGlowingCircle(ctx, dot0X, midY, 5.5, s3.lastAction === 0 ? COLORS.coral : '#94a3b8', s3.lastAction === 0 ? 12 : 0);
+          drawGlowingCircle(ctx, dot1X, midY, 5.5, s3.lastAction === 1 ? COLORS.green : '#94a3b8', s3.lastAction === 1 ? 12 : 0);
+          ctx.font = 'bold 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = COLORS.coral; ctx.fillText('a=0', dot0X, midY + 20);
+          ctx.fillStyle = COLORS.green; ctx.fillText('a=1', dot1X, midY + 20);
+
+          // Hole [0] terminal square
+          ctx.save();
+          ctx.fillStyle = '#18131a';
+          ctx.strokeStyle = COLORS.coral;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.roundRect(xH - 24, midY - 24, 48, 48, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = COLORS.coral;
+          ctx.font = 'bold 14px "JetBrains Mono", monospace';
+          ctx.fillText('H [0]', xH, midY + 5);
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.fillStyle = COLORS.muted;
+          ctx.fillText('R = 0', xH, midY + 38);
+          ctx.restore();
+
+          // Start (1) circle
+          ctx.save();
+          ctx.fillStyle = '#131d2d';
+          ctx.strokeStyle = COLORS.blue;
+          ctx.lineWidth = 2.4;
+          ctx.shadowColor = COLORS.blue;
+          ctx.shadowBlur = 12;
+          ctx.beginPath(); ctx.arc(xS, midY, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = COLORS.text;
+          ctx.font = 'bold 14px "JetBrains Mono", monospace';
+          ctx.fillText('S (1)', xS, midY + 5);
+          ctx.restore();
+
+          // Goal [2] terminal square
+          ctx.save();
+          ctx.fillStyle = '#132018';
+          ctx.strokeStyle = COLORS.green;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.roundRect(xG - 24, midY - 24, 48, 48, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = COLORS.green;
+          ctx.font = 'bold 14px "JetBrains Mono", monospace';
+          ctx.fillText('G [2]', xG, midY + 5);
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.fillStyle = COLORS.gold;
+          ctx.fillText('R = +1', xG, midY + 38);
+          ctx.restore();
+
+          // Animated agent orb traveling along active bezier path
+          if (s3.lastAction !== null) {
+            const u = easeOutCubic(s3.animT);
+            let ox = xS, oy = midY;
+            if (u < 0.25) {
+              const t1 = u / 0.25;
+              ox = lerp(xS, s3.lastAction === 0 ? dot0X : dot1X, t1);
+            } else {
+              const t2 = (u - 0.25) / 0.75;
+              const p0 = s3.lastAction === 0 ? [dot0X, midY] : [dot1X, midY];
+              let p1, p2;
+              if (s3.lastAction === 0 && s3.lastOutcome === 0) {
+                p1 = [(dot0X + xH) / 2, midY]; p2 = [xH, midY];
+              } else if (s3.lastAction === 0 && s3.lastOutcome === 2) {
+                p1 = [xS, h * 0.94]; p2 = [xG, midY];
+              } else if (s3.lastAction === 1 && s3.lastOutcome === 2) {
+                p1 = [(dot1X + xG) / 2, midY]; p2 = [xG, midY];
+              } else {
+                p1 = [xS, h * 0.08]; p2 = [xH, midY];
+              }
+              ox = (1 - t2) * (1 - t2) * p0[0] + 2 * (1 - t2) * t2 * p1[0] + t2 * t2 * p2[0];
+              oy = (1 - t2) * (1 - t2) * p0[1] + 2 * (1 - t2) * t2 * p1[1] + t2 * t2 * p2[1];
+            }
+            const orbColor = s3.lastReward === 1 ? COLORS.gold : COLORS.coral;
+            drawGlowingCircle(ctx, ox, oy, 7.5, orbColor, 16);
+
+            if (u > 0.85) {
+              ctx.fillStyle = orbColor;
+              ctx.font = 'bold 13px "JetBrains Mono", monospace';
+              ctx.fillText(s3.lastReward === 1 ? '+1!' : '0', s3.lastOutcome === 2 ? xG : xH, midY - 32);
+            }
+          }
+        }
+
+        // 2. Q(a=0) vs Q(a=1) Bar Canvas
+        const bar = setupCanvas(document.getElementById('s3BarCanvas'));
+        if (bar) {
+          const { ctx, w, h } = bar;
+          ctx.clearRect(0, 0, w, h);
+          const padL = 34, padR = 16, padT = 22, padB = 34;
+          const ch = h - padT - padB;
+          const cw = w - padL - padR;
+          const toY = (v) => padT + ch * (1 - v);
+
+          // Grid 0, 0.5, 1.0
+          ctx.strokeStyle = COLORS.grid;
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'right';
+          [0, 0.2, 0.5, 0.8, 1.0].forEach((v) => {
+            const y = toY(v);
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+            ctx.fillText(v.toFixed(1), padL - 6, y + 3);
+          });
+
+          const barW = Math.min(44, cw * 0.28);
+          const centers = [padL + cw * 0.3, padL + cw * 0.72];
+          const barColors = [COLORS.coral, COLORS.green];
+
+          [0, 1].forEach((a) => {
+            const cx = centers[a];
+            const bh = s3.Q[a] * ch;
+            ctx.fillStyle = barColors[a];
+            ctx.beginPath();
+            ctx.roundRect(cx - barW / 2, toY(s3.Q[a]), barW, Math.max(2, bh), [6, 6, 0, 0]);
+            ctx.fill();
+
+            // True q*(a) dashed gold marker
+            const ty = toY(TRUE_Q_BANDIT[a]);
+            ctx.save();
+            ctx.strokeStyle = COLORS.gold;
+            ctx.setLineDash([4, 3]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx - barW * 0.72, ty);
+            ctx.lineTo(cx + barW * 0.72, ty);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = COLORS.text;
+            ctx.font = 'bold 11px "JetBrains Mono", monospace';
+            ctx.fillText(s3.Q[a].toFixed(2), cx, toY(s3.Q[a]) - 6);
+            ctx.fillStyle = barColors[a];
+            ctx.fillText(`a=${a} (n=${s3.N[a]})`, cx, h - 14);
+          });
+        }
+
+        // 3. Cumulative Reward & Regret Sparkline
+        const chrt = setupCanvas(document.getElementById('s3ChartCanvas'));
+        if (chrt) {
+          const { ctx, w, h } = chrt;
+          ctx.clearRect(0, 0, w, h);
+          const padL = 38, padR = 14, padT = 18, padB = 26;
+          const cw = w - padL - padR;
+          const ch = h - padT - padB;
+          const n = s3.rewardHist.length;
+          const maxVal = Math.max(5, ...s3.rewardHist, ...s3.regretHist);
+
+          ctx.strokeStyle = COLORS.grid;
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'right';
+          for (let i = 0; i <= 4; i++) {
+            const v = (i / 4) * maxVal;
+            const y = padT + ch * (1 - i / 4);
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+            ctx.fillText(v.toFixed(0), padL - 6, y + 3);
+          }
+
+          const plotLine = (arr, color) => {
+            if (arr.length < 2) return;
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.2;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            arr.forEach((v, i) => {
+              const x = padL + (i / Math.max(1, n - 1)) * cw;
+              const y = padT + ch * (1 - v / maxVal);
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+            ctx.restore();
+          };
+          plotLine(s3.rewardHist, COLORS.green);
+          plotLine(s3.regretHist, COLORS.coral);
+
+          ctx.fillStyle = COLORS.muted;
+          ctx.textAlign = 'center';
+          ctx.fillText('Episodes', padL + cw / 2, h - 7);
+        }
+      }
+
+      document.querySelectorAll('.s3-strat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          s3SelectStrategy(btn.dataset.strat);
+          s3Reset();
+        });
+      });
+      document.getElementById('s3Eps').addEventListener('input', (e) => {
+        s3.eps = parseFloat(e.target.value);
+        document.getElementById('s3EpsVal').textContent = s3.eps.toFixed(2);
+      });
+      document.getElementById('s3StepBtn').addEventListener('click', () => s3Step(true));
+      document.getElementById('s3Run100Btn').addEventListener('click', () => {
+        for (let i = 0; i < 100; i++) s3Step(false);
+        s3.animT = 1;
+      });
+      document.getElementById('s3AutoBtn').addEventListener('click', () => {
+        s3.autoPlay = !s3.autoPlay;
+        s3.lastAutoTime = 0;
+        document.getElementById('s3AutoBtn').textContent = s3.autoPlay ? '⏸ Pause' : '▶ Auto';
+      });
+      document.getElementById('s3ResetBtn').addEventListener('click', s3Reset);
+
+      document.getElementById('s3TrapBtn').addEventListener('click', () => {
+        s3SelectStrategy('greedy');
+        s3Reset();
+        // Exact lecture trap: lucky +1 on a=0, then 0, 0, 0, 0 — permanently trapped on a=0!
+        s3.trapQueue = [
+          { action: 0, outcome: 2 },
+          { action: 0, outcome: 0 },
+          { action: 0, outcome: 0 },
+          { action: 0, outcome: 0 },
+          { action: 0, outcome: 0 },
+        ];
+        document.getElementById('s3StatusMsg').textContent =
+          'Trap Demo Running: Step 1 hits the 20% lucky slip on a=0 (+1). Now Q(0)>0 while Q(1)=0, so Pure Greedy picks a=0 forever—even as it loses repeatedly!';
+        s3.autoPlay = true;
+        s3.lastAutoTime = 0;
+        document.getElementById('s3AutoBtn').textContent = '⏸ Pause';
+      });
+
+      // =========================================================================
+      // SCENE 4: PREDICTION — MC VS. TD(0) VS. TD(LAMBDA) & ELIGIBILITY TRACES
+      // =========================================================================
+      const TRUE_RW = [0, 1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6, 1];
+      const s4 = {
+        alpha: 0.10,
+        lambda: 0.55,
+        gammaTrace: 0.95, // trace visual decay factor
+        vMC: [0, 0.5, 0.5, 0.5, 0.5, 0.5, 0],
+        vTD: [0, 0.5, 0.5, 0.5, 0.5, 0.5, 0],
+        vTDL: [0, 0.5, 0.5, 0.5, 0.5, 0.5, 0],
+        elig: [0, 0, 0, 0, 0, 0, 0],
+        curState: 3,
+        epStates: [3],
+        episodes: 0,
+        stepsInEp: 0,
+        histMC: [0.5],
+        histTD: [0.5],
+        histTDL: [0.5],
+        traceHistory: [], // array of snapshots [e1..e5]
+        traceMode: 'live', // 'live' | 'lecture'
+        lastTransition: null,
+      };
+
+      function s4InitTrace() {
+        s4.elig = [0, 0, 0, 0, 0, 0, 0];
+        s4.traceHistory = [{ state: 3, e: [0, 0, 1, 0, 0] }];
+        s4.elig[3] = 1;
+      }
+
+      function s4Reset() {
+        s4.vMC = [0, 0.5, 0.5, 0.5, 0.5, 0.5, 0];
+        s4.vTD = [0, 0.5, 0.5, 0.5, 0.5, 0.5, 0];
+        s4.vTDL = [0, 0.5, 0.5, 0.5, 0.5, 0.5, 0];
+        s4.curState = 3;
+        s4.epStates = [3];
+        s4.episodes = 0;
+        s4.stepsInEp = 0;
+        s4.histMC = [0.5];
+        s4.histTD = [0.5];
+        s4.histTDL = [0.5];
+        s4.lastTransition = null;
+        s4InitTrace();
+        s4UpdateReadouts();
+      }
+
+      function s4Rmse(vArr) {
+        let sum = 0;
+        for (let s = 1; s <= 5; s++) {
+          const d = vArr[s] - TRUE_RW[s];
+          sum += d * d;
+        }
+        return Math.sqrt(sum / 5);
+      }
+
+      function s4UpdateReadouts() {
+        document.getElementById('s4WalkInfo').textContent =
+          `Ep: ${s4.episodes} · Step: ${s4.stepsInEp} · State: ${s4.curState}`;
+        document.getElementById('s4RmseReadout').innerHTML = `
+          <div class="rounded-lg bg-[#0d121c] p-2 border border-[#FC6255]/30 text-[#FC6255]">MC RMSE: ${s4Rmse(s4.vMC).toFixed(3)}</div>
+          <div class="rounded-lg bg-[#0d121c] p-2 border border-[#58C4DD]/30 text-[#58C4DD]">TD(0) RMSE: ${s4Rmse(s4.vTD).toFixed(3)}</div>
+          <div class="rounded-lg bg-[#0d121c] p-2 border border-[#83C167]/30 text-[#83C167]">TD(λ) RMSE: ${s4Rmse(s4.vTDL).toFixed(3)}</div>
+        `;
+      }
+
+      function s4StepHop(recordTrace = true) {
+        if (s4.curState === 0 || s4.curState === 6) {
+          s4.curState = 3;
+          s4.epStates = [3];
+          s4.stepsInEp = 0;
+          s4InitTrace();
+        }
+        const s = s4.curState;
+        const nextS = Math.random() < 0.5 ? s - 1 : s + 1;
+        const r = nextS === 6 ? 1 : 0;
+        const isTerminal = nextS === 0 || nextS === 6;
+
+        // TD(0) update (online every step, gamma=1)
+        const vNextTD = isTerminal ? 0 : s4.vTD[nextS];
+        s4.vTD[s] += s4.alpha * (r + vNextTD - s4.vTD[s]);
+
+        // TD(lambda) backward-view update with accumulating traces
+        const vNextTDL = isTerminal ? 0 : s4.vTDL[nextS];
+        const deltaL = r + vNextTDL - s4.vTDL[s];
+        for (let k = 1; k <= 5; k++) {
+          s4.vTDL[k] += s4.alpha * deltaL * s4.elig[k];
+          s4.elig[k] *= s4.gammaTrace * s4.lambda;
+        }
+        if (!isTerminal) {
+          s4.elig[nextS] += 1;
+        }
+
+        s4.curState = nextS;
+        s4.stepsInEp++;
+        s4.lastTransition = { from: s, to: nextS, r };
+        if (!isTerminal) s4.epStates.push(nextS);
+
+        if (recordTrace) {
+          s4.traceHistory.push({
+            state: nextS,
+            e: [s4.elig[1], s4.elig[2], s4.elig[3], s4.elig[4], s4.elig[5]],
+          });
+          if (s4.traceHistory.length > 26) s4.traceHistory.shift();
+        }
+
+        if (isTerminal) {
+          // First-Visit Monte Carlo update at end of episode!
+          const G = r; // gamma = 1, only terminal reward
+          const seen = new Set();
+          for (const st of s4.epStates) {
+            if (!seen.has(st)) {
+              seen.add(st);
+              s4.vMC[st] += s4.alpha * (G - s4.vMC[st]);
+            }
+          }
+          s4.episodes++;
+          s4.histMC.push(s4.vMC[3]);
+          s4.histTD.push(s4.vTD[3]);
+          s4.histTDL.push(s4.vTDL[3]);
+          if (s4.histMC.length > 250) {
+            s4.histMC.shift();
+            s4.histTD.shift();
+            s4.histTDL.shift();
+          }
+        }
+        s4UpdateReadouts();
+        return isTerminal;
+      }
+
+      function s4RunEpisodes(count) {
+        for (let i = 0; i < count; i++) {
+          let guard = 0;
+          const keepTrace = i === count - 1;
+          if (s4.curState === 0 || s4.curState === 6) {
+            s4.curState = 3;
+            s4.epStates = [3];
+            s4.stepsInEp = 0;
+            s4InitTrace();
+          }
+          while (!s4StepHop(keepTrace) && guard < 200) guard++;
+        }
+      }
+
+      function renderScene4() {
+        // 1. 7-State Random Walk Chain
+        const wc = setupCanvas(document.getElementById('s4WalkCanvas'));
+        if (wc) {
+          const { ctx, w, h } = wc;
+          ctx.clearRect(0, 0, w, h);
+          const padX = 36;
+          const midY = h * 0.50;
+          const stepX = (w - padX * 2) / 6;
+
+          // Connecting lines
+          ctx.strokeStyle = 'rgba(236,239,244,0.22)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(padX, midY);
+          ctx.lineTo(w - padX, midY);
+          ctx.stroke();
+
+          // Highlight last hop arc
+          if (s4.lastTransition) {
+            const fx = padX + s4.lastTransition.from * stepX;
+            const tx = padX + s4.lastTransition.to * stepX;
+            ctx.save();
+            ctx.strokeStyle = s4.lastTransition.r > 0 ? COLORS.gold : COLORS.blue;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(fx, midY - 18);
+            ctx.quadraticCurveTo((fx + tx) / 2, midY - 40, tx, midY - 18);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          for (let s = 0; s <= 6; s++) {
+            const x = padX + s * stepX;
+            const isTerm = s === 0 || s === 6;
+            const isCur = s === s4.curState;
+            ctx.save();
+            if (isTerm) {
+              ctx.fillStyle = s === 6 ? '#14261a' : '#241319';
+              ctx.strokeStyle = s === 6 ? COLORS.green : COLORS.coral;
+              ctx.lineWidth = isCur ? 3.2 : 2;
+              if (isCur) { ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 14; }
+              ctx.beginPath();
+              ctx.roundRect(x - 18, midY - 18, 36, 36, 6);
+              ctx.fill(); ctx.stroke();
+              ctx.shadowBlur = 0;
+              ctx.fillStyle = s === 6 ? COLORS.green : COLORS.coral;
+              ctx.font = 'bold 12px "JetBrains Mono", monospace';
+              ctx.textAlign = 'center';
+              ctx.fillText(s === 6 ? '6 (+1)' : '0 (0)', x, midY + 4);
+            } else {
+              ctx.fillStyle = isCur ? '#1a2b42' : '#121826';
+              ctx.strokeStyle = isCur ? COLORS.gold : COLORS.blue;
+              ctx.lineWidth = isCur ? 3 : 1.8;
+              if (isCur) { ctx.shadowColor = COLORS.gold; ctx.shadowBlur = 16; }
+              ctx.beginPath();
+              ctx.arc(x, midY, 17, 0, Math.PI * 2);
+              ctx.fill(); ctx.stroke();
+              ctx.shadowBlur = 0;
+              ctx.fillStyle = COLORS.text;
+              ctx.font = 'bold 13px "JetBrains Mono", monospace';
+              ctx.textAlign = 'center';
+              ctx.fillText(String(s), x, midY + 4.5);
+
+              // Show TD estimate under node
+              ctx.fillStyle = COLORS.muted;
+              ctx.font = '9.5px "JetBrains Mono", monospace';
+              ctx.fillText(`v*=${TRUE_RW[s].toFixed(2)}`, x, midY + 32);
+            }
+            ctx.restore();
+          }
+        }
+
+        // 2. State Value Profiles Canvas (States 1..5)
+        const pc = setupCanvas(document.getElementById('s4ProfileCanvas'));
+        if (pc) {
+          const { ctx, w, h } = pc;
+          ctx.clearRect(0, 0, w, h);
+          const padL = 38, padR = 20, padT = 18, padB = 30;
+          const cw = w - padL - padR;
+          const ch = h - padT - padB;
+          const toX = (s) => padL + ((s - 1) / 4) * cw;
+          const toY = (v) => padT + ch * (1 - Math.max(0, Math.min(1, v)));
+
+          ctx.strokeStyle = COLORS.grid;
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'right';
+          for (let i = 0; i <= 5; i++) {
+            const v = i / 5;
+            const y = toY(v);
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+            ctx.fillText(v.toFixed(1), padL - 6, y + 3);
+          }
+
+          // True line (Gold dashed)
+          ctx.save();
+          ctx.strokeStyle = COLORS.gold;
+          ctx.setLineDash([6, 4]);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let s = 1; s <= 5; s++) {
+            if (s === 1) ctx.moveTo(toX(s), toY(TRUE_RW[s]));
+            else ctx.lineTo(toX(s), toY(TRUE_RW[s]));
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          const drawSeries = (arr, color) => {
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            for (let s = 1; s <= 5; s++) {
+              const x = toX(s), y = toY(arr[s]);
+              if (s === 1) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            for (let s = 1; s <= 5; s++) {
+              drawGlowingCircle(ctx, toX(s), toY(arr[s]), 4.2, color, 8);
+            }
+            ctx.restore();
+          };
+          drawSeries(s4.vMC, COLORS.coral);
+          drawSeries(s4.vTD, COLORS.blue);
+          drawSeries(s4.vTDL, COLORS.green);
+
+          ctx.fillStyle = COLORS.text;
+          ctx.font = '11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          for (let s = 1; s <= 5; s++) {
+            ctx.fillText(`S=${s}`, toX(s), h - 9);
+          }
+        }
+
+        // 3. History of V(3) over episodes (Bias vs Variance)
+        const hc = setupCanvas(document.getElementById('s4HistoryCanvas'));
+        if (hc) {
+          const { ctx, w, h } = hc;
+          ctx.clearRect(0, 0, w, h);
+          const padL = 38, padR = 14, padT = 18, padB = 28;
+          const cw = w - padL - padR;
+          const ch = h - padT - padB;
+          const toY = (v) => padT + ch * (1 - Math.max(0, Math.min(1, v)));
+
+          ctx.strokeStyle = COLORS.grid;
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'right';
+          [0, 0.25, 0.5, 0.75, 1.0].forEach((v) => {
+            const y = toY(v);
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+            ctx.fillText(v.toFixed(2), padL - 6, y + 3);
+          });
+
+          // True value 0.5 line
+          ctx.save();
+          ctx.strokeStyle = COLORS.gold;
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(padL, toY(0.5));
+          ctx.lineTo(w - padR, toY(0.5));
+          ctx.stroke();
+          ctx.restore();
+
+          const plotHist = (arr, color, lw) => {
+            if (arr.length < 2) return;
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = lw;
+            ctx.beginPath();
+            arr.forEach((v, i) => {
+              const x = padL + (i / Math.max(1, arr.length - 1)) * cw;
+              const y = toY(v);
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+            ctx.restore();
+          };
+          plotHist(s4.histMC, COLORS.coral, 1.7);
+          plotHist(s4.histTD, COLORS.blue, 2.2);
+          plotHist(s4.histTDL, COLORS.green, 2.0);
+
+          ctx.fillStyle = COLORS.muted;
+          ctx.textAlign = 'center';
+          ctx.fillText(`Episodes (total ${s4.episodes})`, padL + cw / 2, h - 8);
+        }
+
+        // 4. Dedicated Eligibility Traces Sawtooth Timeline
+        const tc = setupCanvas(document.getElementById('s4TraceCanvas'));
+        if (tc) {
+          const { ctx, w, h } = tc;
+          ctx.clearRect(0, 0, w, h);
+
+          // Build timeline either from lecture sequence [1,2,1,0,3,3,3,0,3] or live Random Walk
+          let statesList, rowLabels, decayRate;
+          if (s4.traceMode === 'lecture') {
+            statesList = [1, 2, 1, 0, 3, 3, 3, 0, 3];
+            rowLabels = ['State 0', 'State 1', 'State 2', 'State 3'];
+            decayRate = Math.max(0.15, s4.gammaTrace * s4.lambda);
+          } else {
+            statesList = s4.traceHistory.map((item) => item.state).filter((st) => st >= 1 && st <= 5);
+            if (statesList.length === 0) statesList = [3];
+            rowLabels = ['State 1', 'State 2', 'State 3', 'State 4', 'State 5'];
+            decayRate = s4.gammaTrace * s4.lambda;
+          }
+
+          const numRows = rowLabels.length;
+          const padL = 64, padR = 22, padT = 18, padB = 26;
+          const cw = w - padL - padR;
+          const ch = h - padT - padB;
+          const rowH = ch / numRows;
+          const T = Math.max(8, statesList.length);
+          const stepW = cw / T;
+
+          // Compute continuous exponential curves per row
+          const rowColors = [COLORS.blue, COLORS.green, COLORS.gold, COLORS.purple, COLORS.coral];
+
+          for (let r = 0; r < numRows; r++) {
+            const baseY = padT + (r + 1) * rowH - 5;
+            const maxPeakH = rowH * 0.72;
+            const stateId = s4.traceMode === 'lecture' ? r : r + 1;
+
+            // Row baseline & label
+            ctx.strokeStyle = 'rgba(236,239,244,0.18)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(padL, baseY);
+            ctx.lineTo(w - padR, baseY);
+            ctx.stroke();
+
+            ctx.fillStyle = rowColors[r % rowColors.length];
+            ctx.font = 'bold 11px "JetBrains Mono", monospace';
+            ctx.textAlign = 'right';
+            ctx.fillText(rowLabels[r], padL - 10, baseY - 4);
+
+            // Simulate accumulating trace across time steps 0..T-1
+            let eVal = 0;
+            const maxScale = 2.4;
+            ctx.save();
+            ctx.strokeStyle = rowColors[r % rowColors.length];
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            let started = false;
+
+            for (let t = 0; t < statesList.length; t++) {
+              const x0 = padL + t * stepW;
+              const x1 = padL + (t + 1) * stepW;
+              const visited = statesList[t] === stateId;
+              if (visited) {
+                eVal += 1.0;
+              }
+              const yJump = baseY - Math.min(1, eVal / maxScale) * maxPeakH;
+              if (!started) {
+                ctx.moveTo(x0, baseY);
+                started = true;
+              }
+              if (visited) {
+                ctx.lineTo(x0, yJump);
+              }
+              // Smooth exponential decay over [x0, x1]
+              const subSteps = 8;
+              const eNext = eVal * decayRate;
+              for (let k = 1; k <= subSteps; k++) {
+                const frac = k / subSteps;
+                const eInterp = eVal * Math.pow(Math.max(0.001, decayRate), frac);
+                const px = lerp(x0, x1, frac);
+                const py = baseY - Math.min(1, eInterp / maxScale) * maxPeakH;
+                ctx.lineTo(px, py);
+              }
+              eVal = eNext;
+            }
+            ctx.stroke();
+
+            // Subtle fill under trace
+            ctx.lineTo(padL + statesList.length * stepW, baseY);
+            ctx.lineTo(padL, baseY);
+            ctx.closePath();
+            ctx.fillStyle = rowColors[r % rowColors.length];
+            ctx.globalAlpha = 0.14;
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Time-step tick marks along bottom
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          for (let t = 0; t < statesList.length; t++) {
+            const x = padL + t * stepW;
+            ctx.fillText(`t=${t}`, x + 4, h - 8);
+          }
+        }
+      }
+
+      document.getElementById('s4Lambda').addEventListener('input', (e) => {
+        s4.lambda = parseFloat(e.target.value);
+        document.getElementById('s4LambdaVal').textContent = s4.lambda.toFixed(2);
+      });
+      document.getElementById('s4Alpha').addEventListener('input', (e) => {
+        s4.alpha = parseFloat(e.target.value);
+        document.getElementById('s4AlphaVal').textContent = s4.alpha.toFixed(2);
+      });
+      document.getElementById('s4HopBtn').addEventListener('click', () => s4StepHop(true));
+      document.getElementById('s4EpBtn').addEventListener('click', () => s4RunEpisodes(1));
+      document.getElementById('s4Run10Btn').addEventListener('click', () => s4RunEpisodes(10));
+      document.getElementById('s4Run100Btn').addEventListener('click', () => s4RunEpisodes(100));
+      document.getElementById('s4ResetBtn').addEventListener('click', s4Reset);
+
+      const traceLiveBtn = document.getElementById('s4TraceLiveBtn');
+      const traceLecBtn = document.getElementById('s4TraceLecBtn');
+      traceLiveBtn.addEventListener('click', () => {
+        s4.traceMode = 'live';
+        traceLiveBtn.className = 'manim-btn px-2.5 py-1.5 rounded-lg text-xs font-mono border border-[#58C4DD] bg-[#58C4DD]/15 text-[#58C4DD]';
+        traceLecBtn.className = 'manim-btn px-2.5 py-1.5 rounded-lg text-xs font-mono border border-[#2a354b] bg-[#141a26] text-[#9aa7bd]';
+      });
+      traceLecBtn.addEventListener('click', () => {
+        s4.traceMode = 'lecture';
+        traceLecBtn.className = 'manim-btn px-2.5 py-1.5 rounded-lg text-xs font-mono border border-[#F7D060] bg-[#F7D060]/15 text-[#F7D060]';
+        traceLiveBtn.className = 'manim-btn px-2.5 py-1.5 rounded-lg text-xs font-mono border border-[#2a354b] bg-[#141a26] text-[#9aa7bd]';
+      });
+
+      // =========================================================================
+      // SCENE 5: CONTROL — SARSA VS. Q-LEARNING & CONVERGENCE LAB
+      // =========================================================================
+      const CW_ROWS = 4, CW_COLS = 6;
+      const CW_DIRS = [[-1, 0], [0, 1], [1, 0], [0, -1]]; // Up, Right, Down, Left
+
+      function createGridQ() {
+        return Array.from({ length: CW_ROWS }, () =>
+          Array.from({ length: CW_COLS }, () => [0, 0, 0, 0])
+        );
+      }
+
+      const s5 = {
+        eps: 0.15,
+        alpha: 0.25,
+        gamma: 0.95,
+        playing: false,
+        lastStepTime: 0,
+        // SARSA agent
+        sarsaQ: createGridQ(),
+        sarsaPos: [3, 0],
+        sarsaNextAct: null,
+        sarsaEp: 0,
+        sarsaCurRet: 0,
+        sarsaReturns: [],
+        // Q-Learning agent
+        qQ: createGridQ(),
+        qPos: [3, 0],
+        qEp: 0,
+        qCurRet: 0,
+        qReturns: [],
+        // Convergence Lab state
+        epsSched: 'decay', // 'decay' | 'fixed' | 'zero'
+        alphaSched: 'inv', // 'inv' | 'const' | 'sq'
+        convData: [],
+        convAnimIdx: 0,
+      };
+
+      function cwIsCliff(r, c) {
+        return r === 3 && c >= 1 && c <= 4;
+      }
+      function cwIsGoal(r, c) {
+        return r === 3 && c === 5;
+      }
+      function cwStepEnv(r, c, a) {
+        const nr = Math.max(0, Math.min(CW_ROWS - 1, r + CW_DIRS[a][0]));
+        const nc = Math.max(0, Math.min(CW_COLS - 1, c + CW_DIRS[a][1]));
+        if (cwIsCliff(nr, nc)) {
+          return { nr: 3, nc: 0, reward: -100, done: false, fell: true };
+        }
+        if (cwIsGoal(nr, nc)) {
+          return { nr, nc, reward: 0, done: true, fell: false };
+        }
+        return { nr, nc, reward: -1, done: false, fell: false };
+      }
+
+      function cwArgMax(arr) {
+        let best = -Infinity;
+        let indices = [];
+        for (let i = 0; i < arr.length; i++) {
+          if (arr[i] > best + 1e-9) { best = arr[i]; indices = [i]; }
+          else if (Math.abs(arr[i] - best) <= 1e-9) indices.push(i);
+        }
+        return indices[Math.floor(Math.random() * indices.length)];
+      }
+
+      function cwChooseAction(Q, r, c, eps) {
+        if (Math.random() < eps) return Math.floor(Math.random() * 4);
+        return cwArgMax(Q[r][c]);
+      }
+
+      function s5StepSarsa() {
+        const [r, c] = s5.sarsaPos;
+        if (s5.sarsaNextAct === null) {
+          s5.sarsaNextAct = cwChooseAction(s5.sarsaQ, r, c, s5.eps);
+        }
+        const a = s5.sarsaNextAct;
+        const { nr, nc, reward, done } = cwStepEnv(r, c, a);
+        const na = done ? 0 : cwChooseAction(s5.sarsaQ, nr, nc, s5.eps);
+        const target = done ? reward : reward + s5.gamma * s5.sarsaQ[nr][nc][na];
+        s5.sarsaQ[r][c][a] += s5.alpha * (target - s5.sarsaQ[r][c][a]);
+        s5.sarsaCurRet += reward;
+
+        if (done) {
+          s5.sarsaEp++;
+          s5.sarsaReturns.push(Math.max(-150, s5.sarsaCurRet));
+          if (s5.sarsaReturns.length > 300) s5.sarsaReturns.shift();
+          s5.sarsaPos = [3, 0];
+          s5.sarsaNextAct = null;
+          s5.sarsaCurRet = 0;
+        } else {
+          s5.sarsaPos = [nr, nc];
+          s5.sarsaNextAct = na;
+        }
+        return done;
+      }
+
+      function s5StepQL() {
+        const [r, c] = s5.qPos;
+        const a = cwChooseAction(s5.qQ, r, c, s5.eps);
+        const { nr, nc, reward, done } = cwStepEnv(r, c, a);
+        const maxNext = done ? 0 : Math.max(...s5.qQ[nr][nc]);
+        const target = done ? reward : reward + s5.gamma * maxNext;
+        s5.qQ[r][c][a] += s5.alpha * (target - s5.qQ[r][c][a]);
+        s5.qCurRet += reward;
+
+        if (done) {
+          s5.qEp++;
+          s5.qReturns.push(Math.max(-150, s5.qCurRet));
+          if (s5.qReturns.length > 300) s5.qReturns.shift();
+          s5.qPos = [3, 0];
+          s5.qCurRet = 0;
+        } else {
+          s5.qPos = [nr, nc];
+        }
+        return done;
+      }
+
+      function s5TrainEpisodes(n) {
+        for (let i = 0; i < n; i++) {
+          let g1 = 0; while (!s5StepSarsa() && g1 < 250) g1++;
+          let g2 = 0; while (!s5StepQL() && g2 < 250) g2++;
+        }
+        s5UpdateStats();
+      }
+
+      function s5UpdateStats() {
+        const avg = (arr) => {
+          if (!arr.length) return '—';
+          const slice = arr.slice(-25);
+          return (slice.reduce((a, b) => a + b, 0) / slice.length).toFixed(1);
+        };
+        document.getElementById('s5SarsaStats').textContent = `Ep: ${s5.sarsaEp} · Avg Ret: ${avg(s5.sarsaReturns)}`;
+        document.getElementById('s5QStats').textContent = `Ep: ${s5.qEp} · Avg Ret: ${avg(s5.qReturns)}`;
+      }
+
+      function s5ResetGrid() {
+        s5.playing = false;
+        document.getElementById('s5PlayBtn').textContent = '▶ Play';
+        s5.sarsaQ = createGridQ();
+        s5.sarsaPos = [3, 0];
+        s5.sarsaNextAct = null;
+        s5.sarsaEp = 0;
+        s5.sarsaCurRet = 0;
+        s5.sarsaReturns = [];
+
+        s5.qQ = createGridQ();
+        s5.qPos = [3, 0];
+        s5.qEp = 0;
+        s5.qCurRet = 0;
+        s5.qReturns = [];
+        s5UpdateStats();
+      }
+
+      function extractGreedyPath(Q) {
+        let r = 3, c = 0;
+        const path = [[r, c]];
+        const visited = new Set(['3,0']);
+        for (let step = 0; step < 24; step++) {
+          if (cwIsGoal(r, c)) break;
+          // pick deterministic argmax
+          let bestA = 0, bestV = -Infinity;
+          for (let a = 0; a < 4; a++) {
+            if (Q[r][c][a] > bestV) { bestV = Q[r][c][a]; bestA = a; }
+          }
+          if (bestV === 0 && Q[r][c].every((v) => v === 0)) break;
+          const nr = Math.max(0, Math.min(CW_ROWS - 1, r + CW_DIRS[bestA][0]));
+          const nc = Math.max(0, Math.min(CW_COLS - 1, c + CW_DIRS[bestA][1]));
+          if (cwIsCliff(nr, nc)) break;
+          const key = `${nr},${nc}`;
+          if (visited.has(key)) break;
+          visited.add(key);
+          r = nr; c = nc;
+          path.push([r, c]);
+        }
+        return path;
+      }
+
+      function drawCliffCanvas(canvasId, Q, agentPos, accentColor) {
+        const c = setupCanvas(document.getElementById(canvasId));
+        if (!c) return;
+        const { ctx, w, h } = c;
+        ctx.clearRect(0, 0, w, h);
+
+        const pad = 16;
+        const cellW = (w - pad * 2) / CW_COLS;
+        const cellH = (h - pad * 2) / CW_ROWS;
+
+        for (let r = 0; r < CW_ROWS; r++) {
+          for (let col = 0; col < CW_COLS; col++) {
+            const x = pad + col * cellW;
+            const y = pad + r * cellH;
+            const isCliff = cwIsCliff(r, col);
+            const isGoal = cwIsGoal(r, col);
+            const isStart = r === 3 && col === 0;
+
+            if (isCliff) {
+              ctx.fillStyle = 'rgba(252, 98, 85, 0.22)';
+            } else if (isGoal) {
+              ctx.fillStyle = 'rgba(131, 193, 103, 0.25)';
+            } else {
+              const maxV = Math.max(...Q[r][col]);
+              // Normalize Q value roughly from -20..0 to subtle heatmap
+              const heat = Math.max(0, Math.min(1, (maxV + 18) / 18));
+              ctx.fillStyle = maxV === 0 && Q[r][col].every((v) => v === 0)
+                ? '#111622'
+                : `rgba(${accentColor === COLORS.blue ? '88,196,221' : '247,208,96'}, ${0.06 + heat * 0.22})`;
+            }
+
+            ctx.strokeStyle = isCliff ? 'rgba(252,98,85,0.45)' : 'rgba(236,239,244,0.12)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.roundRect(x + 2, y + 2, cellW - 4, cellH - 4, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            const cx = x + cellW / 2;
+            const cy = y + cellH / 2;
+
+            if (isCliff) {
+              ctx.fillStyle = COLORS.coral;
+              ctx.font = 'bold 10px "JetBrains Mono", monospace';
+              ctx.textAlign = 'center';
+              ctx.fillText('CLIFF', cx, cy - 1);
+              ctx.font = '9px "JetBrains Mono", monospace';
+              ctx.fillText('-100', cx, cy + 12);
+            } else if (isGoal) {
+              ctx.fillStyle = COLORS.green;
+              ctx.font = 'bold 13px "JetBrains Mono", monospace';
+              ctx.textAlign = 'center';
+              ctx.fillText('GOAL', cx, cy + 5);
+            } else {
+              if (isStart) {
+                ctx.fillStyle = COLORS.muted;
+                ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
+                ctx.textAlign = 'left';
+                ctx.fillText('S', x + 7, y + 14);
+              }
+              // Draw learned greedy arrow if cell has been updated
+              if (!Q[r][col].every((v) => v === 0)) {
+                let bestA = 0, bestV = -Infinity;
+                for (let a = 0; a < 4; a++) {
+                  if (Q[r][col][a] > bestV) { bestV = Q[r][col][a]; bestA = a; }
+                }
+                const [dr, dc] = CW_DIRS[bestA];
+                const len = Math.min(cellW, cellH) * 0.24;
+                drawArrow(ctx, cx - dc * len * 0.5, cy - dr * len * 0.5, cx + dc * len, cy + dr * len, accentColor, 2, 6);
+              }
+            }
+          }
+        }
+
+        // Draw learned greedy path ribbon
+        const path = extractGreedyPath(Q);
+        if (path.length > 2) {
+          ctx.save();
+          ctx.strokeStyle = accentColor;
+          ctx.lineWidth = 3.2;
+          ctx.globalAlpha = 0.7;
+          ctx.shadowColor = accentColor;
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          path.forEach(([pr, pc], idx) => {
+            const px = pad + (pc + 0.5) * cellW;
+            const py = pad + (pr + 0.5) * cellH;
+            if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Current agent dot
+        const ax = pad + (agentPos[1] + 0.5) * cellW;
+        const ay = pad + (agentPos[0] + 0.5) * cellH;
+        drawGlowingCircle(ctx, ax, ay, 7, '#ffffff', 12);
+        drawGlowingCircle(ctx, ax, ay, 4.5, accentColor, 8);
+      }
+
+      // Convergence Conditions Lab Simulation (2-arm noisy bandit, true best = 0.80, worse = 0.35)
+      function runConvSimulation() {
+        const steps = 240;
+        const trueBest = 0.80;
+        const trueOther = 0.35;
+        let qBest = 0.10;   // intentionally poor initial guess
+        let qOther = 0.25;  // slightly higher initial guess so ε=0 traps on wrong arm!
+        let nBest = 0;
+        let nOther = 0;
+        const series = [];
+
+        for (let t = 1; t <= steps; t++) {
+          let eps = 0;
+          if (s5.epsSched === 'decay') eps = 1 / (1 + 0.04 * t);
+          else if (s5.epsSched === 'fixed') eps = 0.25;
+          else eps = 0;
+
+          const explore = Math.random() < eps;
+          const act = explore ? (Math.random() < 0.5 ? 1 : 0) : (qBest >= qOther ? 1 : 0);
+
+          // Gaussian-like noisy reward
+          const noise = (Math.random() + Math.random() + Math.random() - 1.5) * 0.45;
+          if (act === 1) {
+            nBest++;
+            const r = trueBest + noise;
+            const a = s5.alphaSched === 'inv' ? 1 / nBest : s5.alphaSched === 'const' ? 0.20 : 1 / (nBest * nBest);
+            qBest += a * (r - qBest);
+          } else {
+            nOther++;
+            const r = trueOther + noise;
+            const a = s5.alphaSched === 'inv' ? 1 / nOther : s5.alphaSched === 'const' ? 0.20 : 1 / (nOther * nOther);
+            qOther += a * (r - qOther);
+          }
+
+          // Track the agent's active/expected policy value (shows fixed-eps penalty for on-policy!)
+          const chosenEst = s5.epsSched === 'fixed'
+            ? (1 - eps / 2) * qBest + (eps / 2) * qOther
+            : Math.max(qBest, qOther);
+
+          series.push({ t, qBest, policyVal: chosenEst });
+        }
+        s5.convData = series;
+        s5.convAnimIdx = 1;
+        updateConvChecklist();
+      }
+
+      function updateConvChecklist() {
+        const infVisits = s5.epsSched !== 'zero';
+        const greedyLimit = s5.epsSched !== 'fixed';
+        const sumAlphaInf = s5.alphaSched !== 'sq';
+        const sumAlphaSqFin = s5.alphaSched !== 'const';
+
+        const badge = (ok, label, note) =>
+          `<div class="flex items-center justify-between gap-2 ${ok ? 'text-[#83C167]' : 'text-[#FC6255]'}">
+            <span>${ok ? '✓' : '✗'} ${label}</span>
+            <span class="text-[10px] text-[#94a3b8]">${note}</span>
+          </div>`;
+
+        document.getElementById('s5Checklist').innerHTML =
+          badge(infVisits, 'Infinite visits to all (s,a)', infVisits ? 'Explores all arms' : 'Stuck on wrong arm!') +
+          badge(greedyLimit, 'Greedy in the limit (ε → 0)', greedyLimit ? 'On-policy optimal' : 'On-policy stays suboptimal') +
+          badge(sumAlphaInf, 'Σ α_t = ∞ (Steps reach target)', sumAlphaInf ? 'Can travel arbitrarily far' : '1/t² freezes too early!') +
+          badge(sumAlphaSqFin, 'Σ α_t² < ∞ (Noise damps out)', sumAlphaSqFin ? 'Variance shrinks to 0' : 'Constant α bounces forever!');
+
+        const allGood = infVisits && greedyLimit && sumAlphaInf && sumAlphaSqFin;
+        const statusEl = document.getElementById('s5ConvStatus');
+        if (allGood) {
+          statusEl.textContent = '✓ Converges smoothly to Q* = 0.80';
+          statusEl.className = 'text-[#83C167] font-semibold';
+        } else if (!infVisits) {
+          statusEl.textContent = '✗ Trapped: Never discovered optimal arm';
+          statusEl.className = 'text-[#FC6255] font-semibold';
+        } else if (!sumAlphaInf) {
+          statusEl.textContent = '✗ Frozen early: α_t = 1/t² decayed too fast';
+          statusEl.className = 'text-[#FC6255] font-semibold';
+        } else if (!sumAlphaSqFin) {
+          statusEl.textContent = '⚠ Noisy: Constant α bounces forever';
+          statusEl.className = 'text-[#F7D060] font-semibold';
+        } else {
+          statusEl.textContent = '⚠ Fixed ε: Q* found (off-policy), behavior suboptimal';
+          statusEl.className = 'text-[#F7D060] font-semibold';
+        }
+      }
+
+      function renderScene5(now) {
+        if (s5.playing && now - s5.lastStepTime > 90) {
+          s5.lastStepTime = now;
+          s5StepSarsa();
+          s5StepQL();
+          s5UpdateStats();
+        }
+
+        drawCliffCanvas('s5SarsaCanvas', s5.sarsaQ, s5.sarsaPos, COLORS.blue);
+        drawCliffCanvas('s5QCanvas', s5.qQ, s5.qPos, COLORS.gold);
+
+        // Online Episode Return Sparkline
+        const rc = setupCanvas(document.getElementById('s5ReturnCanvas'));
+        if (rc) {
+          const { ctx, w, h } = rc;
+          ctx.clearRect(0, 0, w, h);
+          const padL = 42, padR = 14, padT = 14, padB = 22;
+          const cw = w - padL - padR;
+          const ch = h - padT - padB;
+          const minR = -120, maxR = 0;
+          const toY = (v) => padT + ch * (1 - (Math.max(minR, Math.min(maxR, v)) - minR) / (maxR - minR));
+
+          ctx.strokeStyle = COLORS.grid;
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'right';
+          [0, -40, -80, -120].forEach((v) => {
+            const y = toY(v);
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+            ctx.fillText(String(v), padL - 6, y + 3);
+          });
+
+          const smoothPlot = (arr, color) => {
+            if (arr.length < 2) return;
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            let ema = arr[0];
+            arr.forEach((v, i) => {
+              ema = 0.85 * ema + 0.15 * v;
+              const x = padL + (i / Math.max(1, arr.length - 1)) * cw;
+              const y = toY(ema);
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+            ctx.restore();
+          };
+          smoothPlot(s5.sarsaReturns, COLORS.blue);
+          smoothPlot(s5.qReturns, COLORS.gold);
+        }
+
+        // Convergence Lab Canvas
+        if (s5.convAnimIdx < s5.convData.length) {
+          s5.convAnimIdx = Math.min(s5.convData.length, s5.convAnimIdx + 4);
+        }
+        const cc = setupCanvas(document.getElementById('s5ConvCanvas'));
+        if (cc) {
+          const { ctx, w, h } = cc;
+          ctx.clearRect(0, 0, w, h);
+          const padL = 40, padR = 16, padT = 20, padB = 28;
+          const cw = w - padL - padR;
+          const ch = h - padT - padB;
+          const toY = (v) => padT + ch * (1 - Math.max(0, Math.min(1.1, v)) / 1.1);
+
+          ctx.strokeStyle = COLORS.grid;
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'right';
+          [0, 0.2, 0.4, 0.6, 0.8, 1.0].forEach((v) => {
+            const y = toY(v);
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+            ctx.fillText(v.toFixed(1), padL - 6, y + 3);
+          });
+
+          // Dashed Gold Q* = 0.80 line
+          ctx.save();
+          ctx.strokeStyle = COLORS.gold;
+          ctx.setLineDash([6, 4]);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(padL, toY(0.8));
+          ctx.lineTo(w - padR, toY(0.8));
+          ctx.stroke();
+          ctx.fillStyle = COLORS.gold;
+          ctx.textAlign = 'left';
+          ctx.fillText('True Q* = 0.80', padL + 6, toY(0.8) - 6);
+          ctx.restore();
+
+          if (s5.convData.length > 1) {
+            const count = s5.convAnimIdx;
+            const total = s5.convData.length;
+
+            // Off-policy Q(a*) estimate (Teal)
+            ctx.save();
+            ctx.strokeStyle = COLORS.teal;
+            ctx.lineWidth = 2.3;
+            ctx.shadowColor = COLORS.teal;
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            for (let i = 0; i < count; i++) {
+              const x = padL + (i / (total - 1)) * cw;
+              const y = toY(s5.convData[i].qBest);
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            // If fixed epsilon, also plot on-policy behavior value (Coral)
+            if (s5.epsSched === 'fixed') {
+              ctx.save();
+              ctx.strokeStyle = COLORS.coral;
+              ctx.lineWidth = 2;
+              ctx.setLineDash([4, 3]);
+              ctx.beginPath();
+              for (let i = 0; i < count; i++) {
+                const x = padL + (i / (total - 1)) * cw;
+                const y = toY(s5.convData[i].policyVal);
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+              }
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+
+          ctx.fillStyle = COLORS.muted;
+          ctx.textAlign = 'center';
+          ctx.fillText('Samples t (1 → 240)', padL + cw / 2, h - 8);
+        }
+      }
+
+      // Scene 5 Event Listeners
+      document.getElementById('s5Eps').addEventListener('input', (e) => {
+        s5.eps = parseFloat(e.target.value);
+        document.getElementById('s5EpsVal').textContent = s5.eps.toFixed(2);
+      });
+      document.getElementById('s5StepBtn').addEventListener('click', () => {
+        s5StepSarsa();
+        s5StepQL();
+        s5UpdateStats();
+      });
+      document.getElementById('s5PlayBtn').addEventListener('click', () => {
+        s5.playing = !s5.playing;
+        document.getElementById('s5PlayBtn').textContent = s5.playing ? '⏸ Pause' : '▶ Play';
+      });
+      document.getElementById('s5Train50Btn').addEventListener('click', () => s5TrainEpisodes(50));
+      document.getElementById('s5Train250Btn').addEventListener('click', () => s5TrainEpisodes(250));
+      document.getElementById('s5ResetBtn').addEventListener('click', s5ResetGrid);
+
+      document.querySelectorAll('.s5-eps-sched').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          s5.epsSched = btn.dataset.epsSched;
+          document.querySelectorAll('.s5-eps-sched').forEach((b) => {
+            const on = b === btn;
+            b.className = on
+              ? 's5-eps-sched px-2 py-1.5 rounded-lg text-[11px] font-mono border border-[#83C167] bg-[#83C167]/15 text-[#83C167]'
+              : 's5-eps-sched px-2 py-1.5 rounded-lg text-[11px] font-mono border border-[#2a354b] bg-[#141a26] text-[#9aa7bd]';
+          });
+          runConvSimulation();
+        });
+      });
+
+      document.querySelectorAll('.s5-alpha-sched').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          s5.alphaSched = btn.dataset.alphaSched;
+          document.querySelectorAll('.s5-alpha-sched').forEach((b) => {
+            const on = b === btn;
+            b.className = on
+              ? 's5-alpha-sched px-2 py-1.5 rounded-lg text-[11px] font-mono border border-[#83C167] bg-[#83C167]/15 text-[#83C167]'
+              : 's5-alpha-sched px-2 py-1.5 rounded-lg text-[11px] font-mono border border-[#2a354b] bg-[#141a26] text-[#9aa7bd]';
+          });
+          runConvSimulation();
+        });
+      });
+
+      document.getElementById('s5ConvRunBtn').addEventListener('click', runConvSimulation);
+
+      // =========================================================================
+      // MASTER ANIMATION LOOP & BOOTSTRAP
+      // =========================================================================
+      function renderActiveScene(now) {
+        if (activeScene === 0) renderScene1(now);
+        else if (activeScene === 1) renderScene2(now);
+        else if (activeScene === 2) renderScene3(now);
+        else if (activeScene === 3) renderScene4(now);
+        else if (activeScene === 4) renderScene5(now);
+      }
+
+      function animateLoop(now) {
+        renderActiveScene(now);
+        requestAnimationFrame(animateLoop);
+      }
+
+      window.addEventListener('resize', () => renderActiveScene(performance.now()));
+
+      window.addEventListener('load', () => {
+        // Initialize all scenes cleanly
+        s1Reset(false);
+        s1MiniUpdateReadout();
+        s2UpdateStats();
+        s3SelectStrategy('greedy');
+        s3Reset();
+        s4Reset();
+        s5ResetGrid();
+        // Pre-train a tiny bit (or keep clean at 0) -> let's run 120 episodes of Cliff Walk? No, start at 0 or let user click, actually pre-running 80 episodes in Cliff Walk makes the contrast immediately intriguing? Even better: start at 0 with clear Train +50 / +250 buttons, and run Conv Lab immediately.
+        runConvSimulation();
+        renderAllMath();
+        setScene(0);
+        requestAnimationFrame(animateLoop);
+      });
+    })();
+  </script>
+</body>
+</html>

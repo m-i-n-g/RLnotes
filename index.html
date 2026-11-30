@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OMSCS RL · CS 7642 — Visual Notes &amp; Interactive Explainers</title>
+
+  <!-- Tailwind CSS for responsive layout & utility styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter (UI), STIX Two Text (3Blue1Brown-style math serif), JetBrains Mono (data/readouts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for publication-grade mathematical typesetting (with graceful fallback) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0b0e14',
+            panel: '#111622',
+            panelLight: '#171e2e',
+            manimBlue: '#58C4DD',
+            manimGold: '#F4D03F',
+            manimGreen: '#83C167',
+            manimRed: '#FC6255',
+            manimPurple: '#9A72AC',
+            manimTeal: '#5CD0B3',
+            manimWhite: '#ECEFF4',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['"STIX Two Text"', 'Georgia', 'serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-obsidian: #0b0e14;
+      --manim-blue: #58C4DD;
+      --manim-gold: #F4D03F;
+      --manim-green: #83C167;
+      --manim-red: #FC6255;
+      --manim-purple: #9A72AC;
+      --manim-teal: #5CD0B3;
+      --manim-white: #ECEFF4;
+    }
+
+    html, body {
+      background-color: var(--bg-obsidian);
+      color: var(--manim-white);
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    /* Subtle Manim coordinate plane background */
+    .manim-grid-bg {
+      background-color: #0b0e14;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(88, 196, 221, 0.08), transparent 38%),
+        radial-gradient(circle at 85% 22%, rgba(154, 114, 172, 0.07), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(244, 208, 63, 0.045), transparent 42%),
+        linear-gradient(rgba(88, 196, 221, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(88, 196, 221, 0.045) 1px, transparent 1px),
+        linear-gradient(rgba(88, 196, 221, 0.09) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(88, 196, 221, 0.09) 1px, transparent 1px);
+      background-size:
+        100% 100%, 100% 100%, 100% 100%,
+        28px 28px, 28px 28px, 140px 140px, 140px 140px;
+      background-position: center center;
+    }
+
+    /* Crisp Manim card styling with subtle inner luminosity */
+    .manim-card {
+      background: linear-gradient(160deg, rgba(20, 27, 42, 0.92) 0%, rgba(13, 17, 26, 0.96) 100%);
+      border: 1px solid rgba(88, 196, 221, 0.16);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(10px);
+    }
+
+    .week-card {
+      background: linear-gradient(160deg, rgba(20, 27, 42, 0.9) 0%, rgba(13, 17, 26, 0.97) 100%);
+      border: 1px solid rgba(88, 196, 221, 0.15);
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .week-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--card-accent, rgba(88, 196, 221, 0.55));
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), 0 0 28px var(--card-glow, rgba(88, 196, 221, 0.12));
+    }
+
+    .week-card.is-highlighted {
+      border-color: var(--card-accent, #58C4DD);
+      box-shadow: 0 0 0 1px var(--card-accent, #58C4DD), 0 18px 46px rgba(0, 0, 0, 0.55), 0 0 32px var(--card-glow, rgba(88, 196, 221, 0.25));
+    }
+
+    .stage-panel {
+      background: radial-gradient(circle at 50% 35%, rgba(24, 34, 54, 0.72) 0%, rgba(11, 14, 20, 0.96) 100%);
+      border: 1px solid rgba(88, 196, 221, 0.22);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), inset 0 0 60px rgba(88, 196, 221, 0.03);
+    }
+
+    /* Smooth cubic-bezier transitions inspired by Manim's rate_functions.smooth */
+    .manim-smooth {
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Entrance animation */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .manim-enter {
+      animation: fadeSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Animated flow dash along the curriculum graph */
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -28; }
+    }
+    .flow-edge {
+      stroke-dasharray: 5 9;
+      animation: dashFlow 2.6s linear infinite;
+    }
+
+    /* SVG node interactivity */
+    .graph-node {
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+    .graph-node:hover .node-halo {
+      opacity: 0.45;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0b0e14; }
+    ::-webkit-scrollbar-thumb { background: #263147; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4c6e; }
+
+    /* KaTeX color harmonization */
+    .katex {
+      font-size: 0.98em;
+      color: #ECEFF4;
+    }
+  </style>
+</head>
+<body class="manim-grid-bg min-h-screen flex flex-col text-manimWhite antialiased selection:bg-manimBlue/30 selection:text-white">
+
+  <!-- ====================================================================== -->
+  <!-- TOP NAVIGATION BAR                                                     -->
+  <!-- ====================================================================== -->
+  <header class="sticky top-0 z-40 border-b border-manimBlue/15 bg-obsidian/85 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+      <!-- Brand / Course Emblem -->
+      <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
+        <a href="#top" class="flex items-center gap-3 group">
+          <!-- 3B1B-inspired Geometric Iris Emblem -->
+          <div class="w-9 h-9 rounded-xl bg-panel border border-manimBlue/40 flex items-center justify-center shadow-lg shadow-manimBlue/10 shrink-0 group-hover:border-manimBlue/80 manim-smooth">
+            <svg viewBox="0 0 40 40" class="w-7 h-7" aria-hidden="true">
+              <circle cx="20" cy="20" r="15" fill="none" stroke="#58C4DD" stroke-width="2" />
+              <path d="M 20 5 A 15 15 0 0 1 35 20 L 20 20 Z" fill="#F4D03F" opacity="0.85" />
+              <circle cx="20" cy="20" r="6" fill="#0b0e14" stroke="#ECEFF4" stroke-width="1.5" />
+              <circle cx="20" cy="20" r="2.2" fill="#58C4DD" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-[11px] uppercase tracking-widest text-manimBlue font-semibold">Georgia Tech OMSCS · CS 7642</div>
+            <h1 class="text-sm sm:text-base font-semibold text-manimWhite leading-tight">Reinforcement Learning — Visual Notes</h1>
+          </div>
+        </a>
+
+        <!-- Compact progress badge (mobile) -->
+        <span id="mobileProgressBadge" class="md:hidden text-xs font-mono px-2.5 py-1 rounded-full bg-manimBlue/15 text-manimBlue border border-manimBlue/30">0 / 13</span>
+      </div>
+
+      <!-- Right: Quick Search + Study Progress -->
+      <div class="flex items-center gap-3 w-full md:w-auto justify-end">
+        <div class="relative flex-1 md:w-64 lg:w-72">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Filter topics (Bellman, POMDP, Nash...)"
+            aria-label="Filter weeks and topics"
+            class="w-full pl-9 pr-10 py-1.5 rounded-xl bg-panel/90 border border-manimBlue/20 text-xs sm:text-sm text-manimWhite placeholder:text-slate-500 focus:outline-none focus:border-manimBlue/70 focus:ring-1 focus:ring-manimBlue/40 manim-smooth"
+          />
+          <kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-obsidian/90 border border-slate-700/80 rounded absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">/</kbd>
+        </div>
+
+        <!-- Desktop progress indicator -->
+        <div class="hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-panel/90 border border-manimBlue/15">
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Reviewed</span>
+          <div class="w-16 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="headerProgressBar" class="h-full bg-gradient-to-r from-manimBlue via-manimTeal to-manimGold rounded-full manim-smooth" style="width: 0%"></div>
+          </div>
+          <span id="headerProgressLabel" class="text-xs font-mono text-manimBlue">0/13</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ====================================================================== -->
+  <!-- MAIN CONTENT                                                           -->
+  <!-- ====================================================================== -->
+  <main id="top" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-10 space-y-8">
+
+    <!-- ==================================================================== -->
+    <!-- HERO SECTION + INTERACTIVE CURRICULUM GRAPH                          -->
+    <!-- ==================================================================== -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch manim-enter">
+      <!-- Left: Editorial Intro -->
+      <div class="lg:col-span-6 manim-card rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div class="space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-manimBlue/10 border border-manimBlue/30 text-[11px] font-mono uppercase tracking-widest text-manimBlue">
+            <span class="w-1.5 h-1.5 rounded-full bg-manimGold"></span>
+            CS 7642 · Interactive Visual Study Guide
+          </div>
+
+          <h2 class="font-serif text-3xl sm:text-4xl lg:text-[2.6rem] font-semibold leading-[1.12] text-manimWhite">
+            Reinforcement Learning,<br />
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-manimBlue via-manimTeal to-manimGold">Visualized Week by Week.</span>
+          </h2>
+
+          <p class="text-sm sm:text-[15px] text-slate-300 leading-relaxed max-w-xl">
+            Interactive 3Blue1Brown-inspired course notes for Georgia Tech's <span class="text-manimWhite font-medium">OMSCS Reinforcement Learning (CS 7642)</span>.
+            Follow the full mathematical arc from <span class="text-manimBlue">Markov Decision Processes</span> and <span class="text-manimTeal">Bellman contractions</span> through <span class="text-manimGreen">POMDPs &amp; PAC-MDP exploration</span> to <span class="text-manimPurple">Game Theory</span>, <span class="text-manimGold">Multi-Agent RL</span>, and <span class="text-manimRed">Reward Shaping</span>.
+          </p>
+        </div>
+
+        <!-- Quick Stats & Primary CTA -->
+        <div class="space-y-4">
+          <div class="grid grid-cols-3 gap-3">
+            <div class="rounded-xl bg-obsidian/70 border border-slate-800/90 px-3.5 py-2.5">
+              <div class="text-lg sm:text-xl font-mono font-semibold text-manimBlue">13</div>
+              <div class="text-[11px] text-slate-400">Weekly Explainers</div>
+            </div>
+            <div class="rounded-xl bg-obsidian/70 border border-slate-800/90 px-3.5 py-2.5">
+              <div class="text-lg sm:text-xl font-mono font-semibold text-manimGold">4</div>
+              <div class="text-[11px] text-slate-400">Thematic Modules</div>
+            </div>
+            <div class="rounded-xl bg-obsidian/70 border border-slate-800/90 px-3.5 py-2.5">
+              <div class="text-lg sm:text-xl font-mono font-semibold text-manimTeal">55+</div>
+              <div class="text-[11px] text-slate-400">Interactive Labs</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a href="0_week1.html" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-manimBlue/15 hover:bg-manimBlue/25 border border-manimBlue/50 text-sm font-medium text-manimBlue manim-smooth">
+              Start with Week 1
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+            <button id="continueBtn" type="button" class="hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-manimGold/12 hover:bg-manimGold/22 border border-manimGold/45 text-sm font-medium text-manimGold manim-smooth">
+              <span id="continueBtnText">Continue Next Unreviewed</span>
+            </button>
+            <button id="resetProgressBtn" type="button" class="hidden text-xs font-mono text-slate-500 hover:text-manimRed manim-smooth ml-auto">
+              Reset progress
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Interactive Manim Trajectory Map of All 13 Weeks -->
+      <div class="lg:col-span-6 stage-panel rounded-2xl p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Curriculum State Space · Click Any Node</span>
+          <span id="graphStatusBadge" class="text-[11px] font-mono text-manimGold">π* : W01 → W13</span>
+        </div>
+
+        <svg id="courseMapSvg" viewBox="0 0 600 350" class="w-full h-auto select-none" role="img" aria-label="Interactive 13-week CS 7642 trajectory graph">
+          <defs>
+            <filter id="nodeGlow" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <linearGradient id="arcGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#58C4DD" />
+              <stop offset="38%" stop-color="#5CD0B3" />
+              <stop offset="72%" stop-color="#9A72AC" />
+              <stop offset="100%" stop-color="#F4D03F" />
+            </linearGradient>
+          </defs>
+
+          <!-- Subtle Module Bands -->
+          <rect x="14" y="10" width="572" height="74" rx="12" fill="rgba(88, 196, 221, 0.045)" stroke="rgba(88, 196, 221, 0.14)" stroke-width="1" />
+          <text x="28" y="27" fill="#58C4DD" font-size="9.5" font-family="JetBrains Mono, monospace" letter-spacing="0.08em" opacity="0.9">I · FOUNDATIONS &amp; TABULAR RL</text>
+
+          <rect x="14" y="94" width="572" height="74" rx="12" fill="rgba(92, 208, 179, 0.045)" stroke="rgba(92, 208, 179, 0.14)" stroke-width="1" />
+          <text x="28" y="111" fill="#5CD0B3" font-size="9.5" font-family="JetBrains Mono, monospace" letter-spacing="0.08em" opacity="0.9">II · APPROXIMATION, POMDPs &amp; EXACT THEORY</text>
+
+          <rect x="14" y="178" width="572" height="74" rx="12" fill="rgba(154, 114, 172, 0.05)" stroke="rgba(154, 114, 172, 0.16)" stroke-width="1" />
+          <text x="28" y="195" fill="#9A72AC" font-size="9.5" font-family="JetBrains Mono, monospace" letter-spacing="0.08em" opacity="0.9">III · GAME THEORY &amp; MULTI-AGENT RL</text>
+
+          <rect x="14" y="262" width="572" height="74" rx="12" fill="rgba(244, 208, 63, 0.045)" stroke="rgba(244, 208, 63, 0.15)" stroke-width="1" />
+          <text x="28" y="279" fill="#F4D03F" font-size="9.5" font-family="JetBrains Mono, monospace" letter-spacing="0.08em" opacity="0.9">IV · COORDINATION, HUMANS &amp; REWARD SHAPING</text>
+
+          <!-- Trajectory Path Connecting All 13 Weeks -->
+          <path
+            d="M 95 49 L 232 49 L 368 49 L 505 49
+               C 562 49, 562 133, 505 133
+               L 368 133 L 232 133 L 95 133
+               C 38 133, 38 217, 95 217
+               L 300 217 L 505 217
+               C 562 217, 562 301, 505 301
+               L 400 301 L 200 301"
+            fill="none"
+            stroke="rgba(148, 163, 184, 0.22)"
+            stroke-width="2"
+          />
+          <path
+            d="M 95 49 L 232 49 L 368 49 L 505 49
+               C 562 49, 562 133, 505 133
+               L 368 133 L 232 133 L 95 133
+               C 38 133, 38 217, 95 217
+               L 300 217 L 505 217
+               C 562 217, 562 301, 505 301
+               L 400 301 L 200 301"
+            fill="none"
+            stroke="url(#arcGrad1)"
+            stroke-width="2"
+            opacity="0.7"
+            class="flow-edge"
+          />
+
+          <!-- Nodes Container populated by JS -->
+          <g id="graphNodesLayer"></g>
+        </svg>
+
+        <!-- Interactive Preview Bar beneath Graph -->
+        <div id="graphPreview" class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between gap-3 text-xs">
+          <div class="truncate">
+            <span id="previewWeekTag" class="font-mono text-manimBlue font-semibold mr-2">WEEK 01</span>
+            <span id="previewTitle" class="text-slate-300">Hover a node to preview · click to jump to its card</span>
+          </div>
+          <a id="previewOpenLink" href="0_week1.html" class="shrink-0 font-mono text-manimGold hover:underline">Open →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- MODULE FILTER BAR                                                    -->
+    <!-- ==================================================================== -->
+    <section aria-label="Module filters" class="flex flex-wrap items-center justify-between gap-3">
+      <div id="moduleFilters" class="flex flex-wrap items-center gap-2">
+        <button data-module="all" class="filter-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth border">
+          All Weeks <span class="font-mono text-[11px] opacity-75 ml-1">13</span>
+        </button>
+        <button data-module="foundations" class="filter-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth border">
+          <span class="inline-block w-2 h-2 rounded-full bg-manimBlue mr-1.5"></span>I · Foundations
+        </button>
+        <button data-module="scaling" class="filter-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth border">
+          <span class="inline-block w-2 h-2 rounded-full bg-manimTeal mr-1.5"></span>II · Scaling &amp; Theory
+        </button>
+        <button data-module="gametheory" class="filter-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth border">
+          <span class="inline-block w-2 h-2 rounded-full bg-manimPurple mr-1.5"></span>III · Game Theory &amp; MARL
+        </button>
+        <button data-module="shaping" class="filter-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth border">
+          <span class="inline-block w-2 h-2 rounded-full bg-manimGold mr-1.5"></span>IV · Humans &amp; Shaping
+        </button>
+      </div>
+
+      <div id="resultCount" class="text-xs font-mono text-slate-400">
+        Showing 13 of 13 weeks
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- WEEKLY EXPLAINER CARDS (GROUPED BY MODULE)                           -->
+    <!-- ==================================================================== -->
+    <div id="curriculumContainer" class="space-y-10">
+      <!-- Populated dynamically by JS for clean search, filtering, and progress sync -->
+    </div>
+
+    <!-- Empty search state -->
+    <div id="emptyState" class="hidden manim-card rounded-2xl p-10 text-center space-y-3">
+      <div class="w-12 h-12 rounded-2xl bg-manimBlue/10 border border-manimBlue/30 mx-auto flex items-center justify-center text-manimBlue font-mono text-lg">∅</div>
+      <h3 class="font-serif text-xl font-semibold text-manimWhite">No matching notes found</h3>
+      <p class="text-sm text-slate-400">Try searching for concepts like <span class="text-manimBlue font-mono">Bellman</span>, <span class="text-manimTeal font-mono">POMDP</span>, <span class="text-manimPurple font-mono">Nash</span>, or <span class="text-manimGold font-mono">Shaping</span>.</p>
+      <button id="clearFiltersBtn" type="button" class="mt-2 px-4 py-2 rounded-xl bg-manimBlue/15 hover:bg-manimBlue/25 border border-manimBlue/40 text-xs font-mono text-manimBlue manim-smooth">
+        Clear search &amp; filters
+      </button>
+    </div>
+
+  </main>
+
+  <!-- ====================================================================== -->
+  <!-- FOOTER                                                                 -->
+  <!-- ====================================================================== -->
+  <footer class="border-t border-manimBlue/15 bg-obsidian/80 backdrop-blur-md mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-manimBlue"></span>
+        <span>Georgia Tech OMSCS · CS 7642 Reinforcement Learning · Interactive Visual Notes</span>
+      </div>
+
+      <!-- Color-coded math legend echoing the individual week explainers -->
+      <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 font-mono text-[11px]">
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-manimBlue"></span>Foundations</span>
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-manimTeal"></span>Theory &amp; POMDPs</span>
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-manimPurple"></span>Game Theory</span>
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-manimGold"></span>Shaping &amp; Humans</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ====================================================================== -->
+  <!-- APPLICATION LOGIC                                                      -->
+  <!-- ====================================================================== -->
+  <script>
+    const MODULES = [
+      {
+        id: 'foundations',
+        roman: 'Module I',
+        title: 'Foundations & Tabular Reinforcement Learning',
+        subtitle: 'From stochastic interaction loops and MDPs to Bellman contractions, TD(λ), and model-free control.',
+        accent: '#58C4DD',
+        accentClass: 'text-manimBlue',
+        borderRgba: 'rgba(88, 196, 221, 0.55)',
+        glowRgba: 'rgba(88, 196, 221, 0.14)',
+        badgeBg: 'bg-manimBlue/12 border-manimBlue/35 text-manimBlue',
+      },
+      {
+        id: 'scaling',
+        roman: 'Module II',
+        title: 'Function Approximation, Partial Observability & Exact Theory',
+        subtitle: 'Taming large state spaces, acting under hidden state uncertainty, PAC-MDP exploration, and exact MDP proofs.',
+        accent: '#5CD0B3',
+        accentClass: 'text-manimTeal',
+        borderRgba: 'rgba(92, 208, 179, 0.55)',
+        glowRgba: 'rgba(92, 208, 179, 0.14)',
+        badgeBg: 'bg-manimTeal/12 border-manimTeal/35 text-manimTeal',
+      },
+      {
+        id: 'gametheory',
+        roman: 'Module III',
+        title: 'Game Theory & Multi-Agent Reinforcement Learning',
+        subtitle: 'When the environment learns back: minimax, Nash equilibria, iterated games, stochastic games, and correlated equilibria.',
+        accent: '#9A72AC',
+        accentClass: 'text-manimPurple',
+        borderRgba: 'rgba(154, 114, 172, 0.6)',
+        glowRgba: 'rgba(154, 114, 172, 0.16)',
+        badgeBg: 'bg-manimPurple/15 border-manimPurple/40 text-manimPurple',
+      },
+      {
+        id: 'shaping',
+        roman: 'Module IV',
+        title: 'Coordination, Human-in-the-Loop & Reward Shaping',
+        subtitle: 'Decentralized teams, inverse RL, human policy coaching, drama management, and potential-based reward shaping.',
+        accent: '#F4D03F',
+        accentClass: 'text-manimGold',
+        borderRgba: 'rgba(244, 208, 63, 0.55)',
+        glowRgba: 'rgba(244, 208, 63, 0.14)',
+        badgeBg: 'bg-manimGold/12 border-manimGold/35 text-manimGold',
+      },
+    ];
+
+    const WEEKS = [
+      {
+        week: 1,
+        file: '0_week1.html',
+        module: 'foundations',
+        shortLabel: 'RL Intro',
+        title: 'Foundations of Reinforcement Learning',
+        description: 'Why RL feedback is uniquely sequential, evaluative, and sampled—why fixed open-loop plans fail in stochastic worlds, and how small step penalties reshape optimal policies.',
+        formulaTex: '\\langle s, a, r \\rangle \\;\\longrightarrow\\; \\pi^*(s)',
+        formulaFallback: '⟨s, a, r⟩ → π*(s)',
+        chapters: ['What Makes RL Unique?', 'Why Fixed Plans Fail', 'MDPs & Policies', 'Reward Shaping Lab'],
+        keywords: 'ai ml drl taxonomy sequential evaluative sampled open loop closed loop stochastic gridworld',
+        graphPos: { x: 95, y: 49 },
+      },
+      {
+        week: 2,
+        file: '0_week2.html',
+        module: 'foundations',
+        shortLabel: 'MDPs',
+        title: 'Markov Decision Processes & RL Basics',
+        description: 'The agent–environment interaction loop, formal anatomy of an MDP, Gym transition tables, policy evaluation, and recursive discounted returns.',
+        formulaTex: 'G_t = R_{t+1} + \\gamma G_{t+1}',
+        formulaFallback: 'G_t = R_{t+1} + γ G_{t+1}',
+        chapters: ['Interaction Cycle', 'Anatomy of an MDP', 'Bandit Walk & Gym env.P', 'Policies & Evaluation', 'Discounting & Returns'],
+        keywords: 'markov property transition matrix gym env.p bandit walk discounting horizon return',
+        graphPos: { x: 232, y: 49 },
+      },
+      {
+        week: 3,
+        file: '0_week3.html',
+        module: 'foundations',
+        shortLabel: 'TD(λ)',
+        title: 'TD(λ) & Bellman Dynamics',
+        description: 'Learning to predict over time via incremental estimation and eligibility traces, alongside Bellman equations and solving known worlds with Policy and Value Iteration.',
+        formulaTex: 'V(s) \\leftarrow V(s) + \\alpha\\,\\delta_t\\,e_t(s)',
+        formulaFallback: 'V(s) ← V(s) + α δ_t e_t(s)',
+        chapters: ['Incremental Estimation', 'TD(0), TD(1) & TD(λ)', 'Returns, V, Q, A & Bellman', 'Policy vs. Value Iteration'],
+        keywords: 'temporal difference bootstrapping eligibility traces advantage bellman expectation optimality dynamic programming',
+        graphPos: { x: 368, y: 49 },
+      },
+      {
+        week: 4,
+        file: '0_week4.html',
+        module: 'foundations',
+        shortLabel: 'Control',
+        title: 'Convergence, Exploration, Prediction & Control',
+        description: 'The Bellman operator as an L∞ shrinking machine, why max never expands error, escaping the greedy trap, and how one target change separates SARSA from Q-Learning.',
+        formulaTex: '\\|BQ_1 - BQ_2\\|_\\infty \\le \\gamma\\|Q_1 - Q_2\\|_\\infty',
+        formulaFallback: '‖BQ₁ − BQ₂‖∞ ≤ γ‖Q₁ − Q₂‖∞',
+        chapters: ['Bellman Contraction', 'Non-Expansion of max', 'Slippery Bandit & Greedy Trap', 'MC vs. TD(0) vs. TD(λ)', 'SARSA vs. Q-Learning'],
+        keywords: 'banach fixed point contraction exploration exploitation epsilon greedy glie on-policy off-policy sarsa q-learning',
+        graphPos: { x: 505, y: 49 },
+      },
+      {
+        week: 5,
+        file: '0_week5.html',
+        module: 'scaling',
+        shortLabel: 'Approx.',
+        title: 'Generalization & Value Function Approximation',
+        description: 'Why tabular RL breaks in massive state spaces, how the Deadly Triad causes Baird’s counterexample to diverge, and why Geoff Gordon’s averagers guarantee convergence.',
+        formulaTex: '\\hat{V}(s;\\,\\theta) = \\theta^\\top \\phi(s) \\approx V(s)',
+        formulaFallback: 'V̂(s; θ) = θᵀφ(s) ≈ V(s)',
+        chapters: ['Why Tabular Breaks', "Deadly Triad & Baird's Star", "Gordon's Averagers", 'Why Averagers Converge', 'Exam Checklist'],
+        keywords: 'function approximation generalization deadly triad bootstrapping off-policy baird counterexample gordon averagers knn linear',
+        graphPos: { x: 505, y: 133 },
+      },
+      {
+        week: 6,
+        file: '0_week6.html',
+        module: 'scaling',
+        shortLabel: 'POMDPs',
+        title: 'Acting Behind the Fog: POMDPs',
+        description: 'Extending MDPs to partial observability via belief states, piecewise-linear convex α-vectors, memoryless policies, Bayesian RL as a POMDP, and Predictive State Representations.',
+        formulaTex: "b'(s') \\propto O(o \\mid s', a)\\sum_{s} T(s, a, s')\\,b(s)",
+        formulaFallback: "b'(s') ∝ O(o|s',a) Σ T(s,a,s') b(s)",
+        chapters: ['Belief States', 'α-Vectors & PWLC', 'RL in POMDPs', 'Bayesian RL as POMDP', 'PSRs', 'Concept Checklist'],
+        keywords: 'partially observable belief state tiger problem alpha vectors pwlc em memoryless bayesian rl predictive state representation',
+        graphPos: { x: 368, y: 133 },
+      },
+      {
+        week: 7,
+        file: '0_week7.html',
+        module: 'scaling',
+        shortLabel: 'R_max',
+        title: 'Optimism in the Face of Uncertainty',
+        description: 'Principled exploration with mathematical guarantees: PAC-MDP sample complexity, multi-armed bandits, deterministic & stochastic R_max, and the bridge to Deep RL.',
+        formulaTex: '\\Pr\\!\\left(V^{\\mathcal{A}}_t(s_t) \\ge V^*(s_t) - \\varepsilon\\right) \\ge 1 - \\delta',
+        formulaFallback: 'Pr(V_t(s_t) ≥ V*(s_t) − ε) ≥ 1 − δ',
+        chapters: ['PAC-MDP & R_max', 'Bandits & PAC Learning', 'Deterministic R_max', 'Stochastic MDPs & Theorems', 'Bridge to Deep RL'],
+        keywords: 'optimism uncertainty pac-mdp rmax r_max exploration sample complexity hoeffding bandit ucb kwik isbell littman',
+        graphPos: { x: 232, y: 133 },
+      },
+      {
+        week: 8,
+        file: '0_week8.html',
+        module: 'scaling',
+        shortLabel: 'Exact LP',
+        title: 'Solving MDPs Exactly & Mathematical Proofs',
+        description: 'Exact MDP solvers through geometry and linear algebra: Value Iteration with Cramer’s Rule, Primal & Dual Linear Programming, and the 4-step Policy Iteration proof.',
+        formulaTex: '\\min_{V}\\; \\sum_{s} V(s) \\quad \\text{s.t.}\\quad V(s) \\ge R(s,a) + \\gamma \\sum_{s\'} T(s,a,s\') V(s\')',
+        formulaFallback: 'min Σ V(s)  s.t.  V ≥ BV',
+        chapters: ['VI, Contraction & Cramer’s Rule', 'Primal Ceiling & Dual Plumbing LP', 'Policy Iteration 4-Step Proof', 'Exact Solver Synthesis'],
+        keywords: 'linear programming primal dual simplex cramers rule polynomial time exact solver proofs contraction horizon',
+        graphPos: { x: 95, y: 133 },
+      },
+      {
+        week: 9,
+        file: '0_week9.html',
+        module: 'gametheory',
+        shortLabel: 'Game Th.',
+        title: 'From Reinforcement Learning to Game Theory',
+        description: 'Relaxing the static environment assumption across four game dimensions: pure strategies, minimax, Von Neumann expectation folding, information sets, and Nash equilibria.',
+        formulaTex: 'v^* = \\max_{\\sigma_1}\\min_{\\sigma_2}\\; \\mathbb{E}[u(\\sigma_1, \\sigma_2)]',
+        formulaFallback: 'v* = max_{σ₁} min_{σ₂} E[u(σ₁, σ₂)]',
+        chapters: ['4 Game Dimensions', 'Pure Strategies & Minimax', 'Von Neumann Folding', 'Info Sets & Mixed Strategies', 'Domination & Nash Equilibrium'],
+        keywords: 'zero sum general sum minimax von neumann extensive form normal form information sets mixed strategies strict domination nash',
+        graphPos: { x: 95, y: 217 },
+      },
+      {
+        week: 10,
+        file: '0_week10.html',
+        module: 'gametheory',
+        shortLabel: 'MARL',
+        title: 'When the World Learns Back: Game Theory & MARL',
+        description: 'Repeated games and multi-agent learning: Iterated Prisoner’s Dilemma, the Folk Theorem, subgame perfection under noise (Pavlov), and Stochastic Games (Minimax-Q vs. Nash-Q).',
+        formulaTex: 'Q(s, a, o) \\leftarrow (1-\\alpha)Q + \\alpha\\!\\left(r + \\gamma V_{\\text{game}}(s\')\\right)',
+        formulaFallback: 'Q(s,a,o) ← (1−α)Q + α(r + γ V_game(s′))',
+        chapters: ['Iterated Prisoner’s Dilemma', 'Folk Theorem & Threats', 'Subgame Perfection & Pavlov', 'Minimax-Q vs. Nash-Q', 'Master Summary'],
+        keywords: 'multi-agent marl ipd prisoners dilemma tit for tat pavlov grim trigger folk theorem subgame perfection stochastic games minimax-q nash-q',
+        graphPos: { x: 300, y: 217 },
+      },
+      {
+        week: 11,
+        file: '0_week11.html',
+        module: 'gametheory',
+        shortLabel: 'Corr. Eq.',
+        title: 'Beyond Nash Equilibrium',
+        description: 'Why Nash equilibria can be PPAD-hard and Pareto-suboptimal, and how Correlated Equilibrium uses a shared signal to reach the convex hull of payoffs in polynomial time.',
+        formulaTex: '\\sum_{a_{-i}} p(a_i, a_{-i})\\,u_i(a_i, a_{-i}) \\ge \\sum_{a_{-i}} p(a_i, a_{-i})\\,u_i(a_i\', a_{-i})',
+        formulaFallback: 'E[u_i(a_i, a_{-i}) | a_i] ≥ E[u_i(a′_i, a_{-i}) | a_i]',
+        chapters: ['Why Nash Isn’t Enough', 'Three Paths Forward', 'General Tso Chicken', 'Payoff Convex Hull', 'Correlated Equilibrium'],
+        keywords: 'correlated equilibrium ce coco-q pareto frontier convex hull general tso chicken ppad linear program traffic light signal',
+        graphPos: { x: 505, y: 217 },
+      },
+      {
+        week: 12,
+        file: '0_week12.html',
+        module: 'shaping',
+        shortLabel: 'Coaching',
+        title: 'Coordinating, Communicating & Coaching',
+        description: 'Widening RL beyond solitary agents: decentralized coordination (DEC-POMDPs), inferring rewards via Inverse RL, human policy shaping, and interactive Drama Management.',
+        formulaTex: 'P(a \\mid s) \\propto \\pi_{\\text{RL}}(a \\mid s) \\cdot \\pi_{\\text{human}}(a \\mid s)',
+        formulaFallback: 'P(a|s) ∝ π_RL(a|s) · π_human(a|s)',
+        chapters: ['DEC-POMDPs', 'Inverse RL & MLIRL', 'Policy Shaping (Green/Red)', 'Drama Management & TTD-MDPs', 'Four Lenses Synthesis'],
+        keywords: 'dec-pomdp decentralized communication inverse rl irl mlirl apprenticeship policy shaping tamer human in the loop drama management ttd-mdp',
+        graphPos: { x: 400, y: 301 },
+      },
+      {
+        week: 13,
+        file: '0_week13.html',
+        module: 'shaping',
+        shortLabel: 'Shaping',
+        title: 'Reward Shaping in MDPs',
+        description: 'Refactoring reward functions without breaking π*: linear scaling, the soccer reward-farming trap, the Ng–Harada–Russell telescoping potential proof, and Wiewiora’s Q-init equivalence.',
+        formulaTex: "R'(s, a, s') = R(s, a, s') + \\gamma\\Psi(s') - \\Psi(s)",
+        formulaFallback: "R'(s,a,s') = R(s,a,s') + γΨ(s') − Ψ(s)",
+        chapters: ['Scaling & Shifting', 'The Soccer Farming Trap', 'The Telescoping Sum Proof', 'Wiewiora Equivalence'],
+        keywords: 'reward shaping potential based pbrs ng harada russell telescoping sum soccer farming trap wiewiora q-table initialization policy invariance',
+        graphPos: { x: 200, y: 301 },
+      },
+    ];
+
+    const STORAGE_KEY = 'omscs_cs7642_reviewed_weeks_v1';
+    let activeModule = 'all';
+    let searchQuery = '';
+    let reviewedWeeks = new Set();
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (Array.isArray(saved)) {
+        reviewedWeeks = new Set(saved.filter((n) => Number.isInteger(n) && n >= 1 && n <= 13));
+      }
+    } catch (_) {
+      reviewedWeeks = new Set();
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...reviewedWeeks].sort((a, b) => a - b)));
+      } catch (_) {}
+    }
+
+    function getModule(moduleId) {
+      return MODULES.find((m) => m.id === moduleId);
+    }
+
+    function padWeek(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function renderMathIn(root) {
+      if (typeof window.katex === 'undefined') return;
+      root.querySelectorAll('[data-tex]').forEach((el) => {
+        const tex = el.getAttribute('data-tex');
+        try {
+          window.katex.render(tex, el, {
+            throwOnError: false,
+            displayMode: false,
+          });
+        } catch (_) {}
+      });
+    }
+
+    function updateProgressUI() {
+      const count = reviewedWeeks.size;
+      const pct = Math.round((count / WEEKS.length) * 100);
+
+      document.getElementById('headerProgressBar').style.width = pct + '%';
+      document.getElementById('headerProgressLabel').textContent = `${count}/${WEEKS.length}`;
+      document.getElementById('mobileProgressBadge').textContent = `${count} / ${WEEKS.length}`;
+
+      const resetBtn = document.getElementById('resetProgressBtn');
+      const continueBtn = document.getElementById('continueBtn');
+      const continueBtnText = document.getElementById('continueBtnText');
+
+      if (count > 0) {
+        resetBtn.classList.remove('hidden');
+      } else {
+        resetBtn.classList.add('hidden');
+      }
+
+      const nextUnreviewed = WEEKS.find((w) => !reviewedWeeks.has(w.week));
+      if (count > 0 && nextUnreviewed) {
+        continueBtn.classList.remove('hidden');
+        continueBtnText.textContent = `Continue: Week ${nextUnreviewed.week} →`;
+        continueBtn.onclick = () => {
+          window.location.href = nextUnreviewed.file;
+        };
+      } else if (count === WEEKS.length) {
+        continueBtn.classList.remove('hidden');
+        continueBtnText.textContent = 'All 13 Weeks Reviewed ✓';
+        continueBtn.onclick = null;
+      } else {
+        continueBtn.classList.add('hidden');
+      }
+
+      renderGraphNodes();
+    }
+
+    function renderFilterPills() {
+      document.querySelectorAll('.filter-pill').forEach((btn) => {
+        const isActive = btn.getAttribute('data-module') === activeModule;
+        if (isActive) {
+          btn.className = 'filter-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth border bg-manimBlue/15 border-manimBlue/55 text-manimWhite shadow-sm shadow-manimBlue/15';
+        } else {
+          btn.className = 'filter-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth border bg-panel/80 border-slate-800 text-slate-400 hover:text-manimWhite hover:border-slate-700';
+        }
+      });
+    }
+
+    function matchesFilters(w) {
+      if (activeModule !== 'all' && w.module !== activeModule) return false;
+      if (!searchQuery) return true;
+      const q = searchQuery.toLowerCase();
+      const haystack = [
+        `week ${w.week}`,
+        `week ${padWeek(w.week)}`,
+        `w${w.week}`,
+        `w${padWeek(w.week)}`,
+        w.title,
+        w.description,
+        w.shortLabel,
+        w.chapters.join(' '),
+        w.keywords,
+        getModule(w.module).title,
+      ].join(' ').toLowerCase();
+      return q.split(/\s+/).every((token) => haystack.includes(token));
+    }
+
+    function renderCurriculum() {
+      const container = document.getElementById('curriculumContainer');
+      const emptyState = document.getElementById('emptyState');
+      const resultCount = document.getElementById('resultCount');
+
+      const filtered = WEEKS.filter(matchesFilters);
+      resultCount.textContent = `Showing ${filtered.length} of ${WEEKS.length} weeks`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      const sectionsHtml = MODULES.map((mod) => {
+        const modWeeks = filtered.filter((w) => w.module === mod.id);
+        if (modWeeks.length === 0) return '';
+
+        const cardsHtml = modWeeks.map((w) => {
+          const isDone = reviewedWeeks.has(w.week);
+          const chapterPills = w.chapters
+            .map((ch) => `<span class="px-2 py-0.5 rounded-md bg-obsidian/75 border border-slate-800/90 text-[11px] text-slate-300">${ch}</span>`)
+            .join('');
+
+          return `
+            <article
+              id="week-card-${w.week}"
+              class="week-card group rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4 relative"
+              style="--card-accent: ${mod.borderRgba}; --card-glow: ${mod.glowRgba};"
+            >
+              <!-- Stretched clickable link covering card -->
+              <a href="${w.file}" class="absolute inset-0 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-manimBlue" aria-label="Open Week ${w.week}: ${w.title}"></a>
+
+              <div class="space-y-3.5 relative pointer-events-none">
+                <!-- Card Top Row -->
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-lg border text-[11px] font-mono font-semibold ${mod.badgeBg}">
+                      WEEK ${padWeek(w.week)}
+                    </span>
+                    <span class="text-[11px] font-mono text-slate-500">${w.chapters.length} chapters</span>
+                  </div>
+
+                  <!-- Review Toggle Button (above stretched link) -->
+                  <button
+                    type="button"
+                    data-toggle-week="${w.week}"
+                    title="${isDone ? 'Marked as reviewed (click to unmark)' : 'Mark week as reviewed'}"
+                    aria-label="${isDone ? 'Unmark Week ' + w.week + ' as reviewed' : 'Mark Week ' + w.week + ' as reviewed'}"
+                    class="review-toggle pointer-events-auto relative z-10 w-7 h-7 rounded-lg border flex items-center justify-center manim-smooth ${
+                      isDone
+                        ? 'bg-manimGreen/20 border-manimGreen/60 text-manimGreen'
+                        : 'bg-obsidian/70 border-slate-700/80 text-slate-500 hover:text-manimWhite hover:border-slate-500'
+                    }"
+                  >
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Title & Summary -->
+                <div>
+                  <h3 class="font-serif text-xl sm:text-[1.35rem] font-semibold text-manimWhite leading-snug group-hover:text-manimBlue manim-smooth">
+                    ${w.title}
+                  </h3>
+                  <p class="text-xs sm:text-[13px] text-slate-400 leading-relaxed mt-1.5">
+                    ${w.description}
+                  </p>
+                </div>
+
+                <!-- Mathematical Signature -->
+                <div class="rounded-xl bg-obsidian/80 border border-slate-800/90 px-3 py-2 overflow-x-auto">
+                  <span class="text-xs font-mono text-slate-200 whitespace-nowrap" data-tex="${w.formulaTex.replace(/"/g, '&quot;')}">${w.formulaFallback}</span>
+                </div>
+
+                <!-- Chapter Tags -->
+                <div class="flex flex-wrap gap-1.5 pt-0.5">
+                  ${chapterPills}
+                </div>
+              </div>
+
+              <!-- Card Footer CTA -->
+              <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs relative pointer-events-none">
+                <span class="font-mono text-slate-500">${w.file}</span>
+                <span class="inline-flex items-center gap-1.5 font-medium ${mod.accentClass}">
+                  Open Explainer
+                  <svg class="w-3.5 h-3.5 transform group-hover:translate-x-1 manim-smooth" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        return `
+          <section class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-2 border-b border-slate-800/80">
+              <div>
+                <div class="text-[11px] font-mono uppercase tracking-widest ${mod.accentClass} font-semibold">${mod.roman}</div>
+                <h2 class="font-serif text-2xl font-semibold text-manimWhite mt-0.5">${mod.title}</h2>
+                <p class="text-xs sm:text-sm text-slate-400 mt-1">${mod.subtitle}</p>
+              </div>
+              <span class="text-xs font-mono text-slate-500 shrink-0">${modWeeks.length} ${modWeeks.length === 1 ? 'week' : 'weeks'}</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 ${modWeeks.length === 3 ? 'xl:grid-cols-3' : 'xl:grid-cols-2'} gap-5">
+              ${cardsHtml}
+            </div>
+          </section>
+        `;
+      }).join('');
+
+      container.innerHTML = sectionsHtml;
+      renderMathIn(container);
+
+      container.querySelectorAll('.review-toggle').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const wk = Number(btn.getAttribute('data-toggle-week'));
+          if (reviewedWeeks.has(wk)) {
+            reviewedWeeks.delete(wk);
+          } else {
+            reviewedWeeks.add(wk);
+          }
+          saveProgress();
+          updateProgressUI();
+          renderCurriculum();
+        });
+      });
+    }
+
+    function updateGraphPreview(w) {
+      const mod = getModule(w.module);
+      const tag = document.getElementById('previewWeekTag');
+      const title = document.getElementById('previewTitle');
+      const openLink = document.getElementById('previewOpenLink');
+      const badge = document.getElementById('graphStatusBadge');
+
+      tag.textContent = `WEEK ${padWeek(w.week)}`;
+      tag.style.color = mod.accent;
+      title.textContent = w.title;
+      openLink.href = w.file;
+      badge.textContent = `s = W${padWeek(w.week)} · ${w.shortLabel}`;
+    }
+
+    function renderGraphNodes() {
+      const layer = document.getElementById('graphNodesLayer');
+      if (!layer) return;
+
+      const svgNS = 'http://www.w3.org/2000/svg';
+      layer.innerHTML = '';
+
+      WEEKS.forEach((w) => {
+        const mod = getModule(w.module);
+        const isDone = reviewedWeeks.has(w.week);
+        const { x, y } = w.graphPos;
+
+        const g = document.createElementNS(svgNS, 'g');
+        g.setAttribute('class', 'graph-node');
+        g.setAttribute('transform', `translate(${x}, ${y})`);
+        g.setAttribute('tabindex', '0');
+        g.setAttribute('role', 'button');
+        g.setAttribute('aria-label', `Jump to Week ${w.week}: ${w.title}`);
+
+        // Subtle outer halo
+        const halo = document.createElementNS(svgNS, 'circle');
+        halo.setAttribute('class', 'node-halo');
+        halo.setAttribute('r', '19');
+        halo.setAttribute('fill', isDone ? '#83C167' : mod.accent);
+        halo.setAttribute('opacity', isDone ? '0.2' : '0.1');
+        g.appendChild(halo);
+
+        // Main circle node
+        const circle = document.createElementNS(svgNS, 'circle');
+        circle.setAttribute('r', '13.5');
+        circle.setAttribute('fill', '#101624');
+        circle.setAttribute('stroke', isDone ? '#83C167' : mod.accent);
+        circle.setAttribute('stroke-width', isDone ? '2.4' : '1.9');
+        circle.setAttribute('filter', 'url(#nodeGlow)');
+        g.appendChild(circle);
+
+        // Week number label inside circle
+        const numText = document.createElementNS(svgNS, 'text');
+        numText.setAttribute('y', '3.5');
+        numText.setAttribute('text-anchor', 'middle');
+        numText.setAttribute('fill', isDone ? '#83C167' : '#ECEFF4');
+        numText.setAttribute('font-size', '10');
+        numText.setAttribute('font-family', 'JetBrains Mono, monospace');
+        numText.setAttribute('font-weight', '600');
+        numText.textContent = padWeek(w.week);
+        g.appendChild(numText);
+
+        // Short topic label centered cleanly beneath node
+        const subText = document.createElementNS(svgNS, 'text');
+        subText.setAttribute('x', '0');
+        subText.setAttribute('y', '26');
+        subText.setAttribute('text-anchor', 'middle');
+        subText.setAttribute('fill', '#cbd5e1');
+        subText.setAttribute('font-size', '10');
+        subText.setAttribute('font-family', 'Inter, sans-serif');
+        subText.setAttribute('font-weight', '500');
+        subText.textContent = w.shortLabel;
+        g.appendChild(subText);
+
+        const jumpToCard = () => {
+          updateGraphPreview(w);
+          if (activeModule !== 'all' && activeModule !== w.module) {
+            activeModule = 'all';
+            renderFilterPills();
+          }
+          if (searchQuery) {
+            searchQuery = '';
+            document.getElementById('searchInput').value = '';
+          }
+          renderCurriculum();
+          const card = document.getElementById(`week-card-${w.week}`);
+          if (card) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.classList.add('is-highlighted');
+            setTimeout(() => card.classList.remove('is-highlighted'), 1600);
+          }
+        };
+
+        g.addEventListener('mouseenter', () => updateGraphPreview(w));
+        g.addEventListener('focus', () => updateGraphPreview(w));
+        g.addEventListener('click', jumpToCard);
+        g.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            jumpToCard();
+          }
+        });
+
+        layer.appendChild(g);
+      });
+    }
+
+    // Filter pill listeners
+    document.querySelectorAll('.filter-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeModule = btn.getAttribute('data-module');
+        renderFilterPills();
+        renderCurriculum();
+      });
+    });
+
+    // Search input listener
+    const searchInput = document.getElementById('searchInput');
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value.trim();
+      renderCurriculum();
+    });
+
+    // Keyboard shortcut "/" to focus search, "Escape" to clear
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement !== searchInput && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        searchInput.focus();
+      } else if (e.key === 'Escape' && document.activeElement === searchInput) {
+        searchInput.value = '';
+        searchQuery = '';
+        searchInput.blur();
+        renderCurriculum();
+      }
+    });
+
+    document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+      activeModule = 'all';
+      searchQuery = '';
+      searchInput.value = '';
+      renderFilterPills();
+      renderCurriculum();
+    });
+
+    document.getElementById('resetProgressBtn').addEventListener('click', () => {
+      reviewedWeeks.clear();
+      saveProgress();
+      updateProgressUI();
+      renderCurriculum();
+    });
+
+    // Initial render
+    renderFilterPills();
+    renderCurriculum();
+    updateProgressUI();
+
+    // Ensure KaTeX renders once deferred script finishes loading
+    window.addEventListener('load', () => {
+      renderMathIn(document.body);
+    });
+  </script>
+</body>
+</html>

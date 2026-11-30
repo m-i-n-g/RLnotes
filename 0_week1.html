@@ -1,0 +1,2674 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OMSCS RL · Week 1 — A Visual Introduction to Reinforcement Learning</title>
+
+  <!-- Tailwind CSS for responsive layout & clean utility styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter (UI), STIX Two Text (3Blue1Brown-style math serif), JetBrains Mono (data/readouts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for publication-grade mathematical typesetting (with graceful fallback) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0b0e14',
+            panel: '#111622',
+            panelLight: '#171e2e',
+            manimBlue: '#58C4DD',
+            manimGold: '#F4D03F',
+            manimGreen: '#83C167',
+            manimRed: '#FC6255',
+            manimPurple: '#9A72AC',
+            manimTeal: '#5CD0B3',
+            manimWhite: '#ECEFF4',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['"STIX Two Text"', 'Georgia', 'serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-obsidian: #0b0e14;
+      --manim-blue: #58C4DD;
+      --manim-gold: #F4D03F;
+      --manim-green: #83C167;
+      --manim-red: #FC6255;
+      --manim-purple: #9A72AC;
+      --manim-teal: #5CD0B3;
+      --manim-white: #ECEFF4;
+    }
+
+    html, body {
+      background-color: var(--bg-obsidian);
+      color: var(--manim-white);
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    /* Subtle Manim coordinate plane background */
+    .manim-grid-bg {
+      background-color: #0b0e14;
+      background-image:
+        linear-gradient(rgba(88, 196, 221, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(88, 196, 221, 0.045) 1px, transparent 1px),
+        linear-gradient(rgba(88, 196, 221, 0.09) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(88, 196, 221, 0.09) 1px, transparent 1px);
+      background-size: 28px 28px, 28px 28px, 140px 140px, 140px 140px;
+      background-position: center center;
+    }
+
+    /* Crisp Manim card styling with subtle inner luminosity */
+    .manim-card {
+      background: linear-gradient(160deg, rgba(20, 27, 42, 0.92) 0%, rgba(13, 17, 26, 0.96) 100%);
+      border: 1px solid rgba(88, 196, 221, 0.16);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(10px);
+    }
+
+    .stage-panel {
+      background: radial-gradient(circle at 50% 35%, rgba(24, 34, 54, 0.72) 0%, rgba(11, 14, 20, 0.96) 100%);
+      border: 1px solid rgba(88, 196, 221, 0.22);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), inset 0 0 60px rgba(88, 196, 221, 0.03);
+    }
+
+    /* Typography helpers */
+    .math-serif {
+      font-family: 'STIX Two Text', Georgia, serif;
+    }
+
+    /* Glowing SVG filters & Manim transitions */
+    .glow-blue { filter: drop-shadow(0 0 8px rgba(88, 196, 221, 0.65)); }
+    .glow-gold { filter: drop-shadow(0 0 9px rgba(244, 208, 63, 0.7)); }
+    .glow-green { filter: drop-shadow(0 0 8px rgba(131, 193, 103, 0.65)); }
+    .glow-red { filter: drop-shadow(0 0 8px rgba(252, 98, 85, 0.65)); }
+    .glow-purple { filter: drop-shadow(0 0 8px rgba(154, 114, 172, 0.7)); }
+
+    /* Smooth cubic-bezier transitions inspired by Manim's rate_functions.smooth */
+    .manim-smooth {
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Smooth SVG arrow rotation for policy fields */
+    .policy-arrow-group {
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Chapter fade-in */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .chapter-enter {
+      animation: fadeSlideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Subtle pulse for active highlights */
+    @keyframes softPulse {
+      0%, 100% { opacity: 0.85; }
+      50% { opacity: 1; }
+    }
+    .pulse-soft {
+      animation: softPulse 2.4s ease-in-out infinite;
+    }
+
+    /* Custom range slider for Chapter 4 Reward Shaping */
+    input[type="range"].manim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: linear-gradient(90deg, #FC6255 0%, #F4D03F 48%, #58C4DD 52%, #83C167 100%);
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ECEFF4;
+      border: 3px solid #58C4DD;
+      box-shadow: 0 0 12px rgba(88, 196, 221, 0.85);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"].manim-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ECEFF4;
+      border: 3px solid #58C4DD;
+      box-shadow: 0 0 12px rgba(88, 196, 221, 0.85);
+      cursor: pointer;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0b0e14; }
+    ::-webkit-scrollbar-thumb { background: #263147; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4c6e; }
+
+    /* KaTeX color harmonization */
+    .katex { font-size: 1.04em; }
+  </style>
+</head>
+<body class="manim-grid-bg min-h-screen flex flex-col text-manimWhite antialiased selection:bg-manimBlue/30 selection:text-white">
+
+  <!-- ====================================================================== -->
+  <!-- TOP NAVIGATION BAR                                                     -->
+  <!-- ====================================================================== -->
+  <header class="sticky top-0 z-40 border-b border-manimBlue/15 bg-obsidian/85 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row items-center justify-between gap-3">
+      <!-- Brand / Course Emblem -->
+      <div class="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-start">
+        <div class="flex items-center gap-3">
+          <!-- Minimal 3B1B-inspired Geometric Iris Emblem -->
+          <div class="w-9 h-9 rounded-xl bg-panel border border-manimBlue/40 flex items-center justify-center shadow-lg shadow-manimBlue/10 shrink-0">
+            <svg viewBox="0 0 40 40" class="w-7 h-7">
+              <circle cx="20" cy="20" r="15" fill="none" stroke="#58C4DD" stroke-width="2" />
+              <path d="M 20 5 A 15 15 0 0 1 35 20 L 20 20 Z" fill="#F4D03F" opacity="0.85" />
+              <circle cx="20" cy="20" r="6" fill="#0b0e14" stroke="#ECEFF4" stroke-width="1.5" />
+              <circle cx="20" cy="20" r="2.2" fill="#58C4DD" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-xs uppercase tracking-widest text-manimBlue font-semibold">Georgia Tech OMSCS · CS 7642</div>
+            <h1 class="text-sm sm:text-base font-semibold text-manimWhite leading-tight">Week 1: Foundations of Reinforcement Learning</h1>
+          </div>
+        </div>
+        <!-- Mobile quick chapter indicator -->
+        <span id="mobileChapterBadge" class="lg:hidden text-xs font-mono px-2.5 py-1 rounded-full bg-manimBlue/15 text-manimBlue border border-manimBlue/30">Ch 1 / 4</span>
+      </div>
+
+      <!-- 4 Interactive Chapter Tabs -->
+      <nav aria-label="Chapters" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full pb-0.5 lg:pb-0 w-full lg:w-auto justify-start lg:justify-end">
+        <button data-chapter="1" class="chapter-tab shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth border">
+          <span class="font-mono text-[11px] opacity-75 mr-1">01</span>What Makes RL Unique?
+        </button>
+        <button data-chapter="2" class="chapter-tab shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth border">
+          <span class="font-mono text-[11px] opacity-75 mr-1">02</span>Why Fixed Plans Fail
+        </button>
+        <button data-chapter="3" class="chapter-tab shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth border">
+          <span class="font-mono text-[11px] opacity-75 mr-1">03</span>MDPs &amp; Policies
+        </button>
+        <button data-chapter="4" class="chapter-tab shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth border">
+          <span class="font-mono text-[11px] opacity-75 mr-1">04</span>Reward Shaping Lab
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ====================================================================== -->
+  <!-- MAIN INTERACTIVE STAGE                                                 -->
+  <!-- ====================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================================================================== -->
+    <!-- CHAPTER 1: WHAT MAKES RL UNIQUE?                                     -->
+    <!-- ==================================================================== -->
+    <section id="chapter-1" class="chapter-section space-y-6 chapter-enter">
+      <!-- Chapter Header & Sub-tab Switcher -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <p class="text-xs font-mono uppercase tracking-widest text-manimGold mb-1">Chapter 01 · The Problem Space</p>
+          <h2 class="text-2xl sm:text-3xl font-serif font-semibold text-manimWhite">What Makes Reinforcement Learning Unique?</h2>
+          <p class="text-sm text-slate-400 mt-1 max-w-2xl">RL learns from feedback that is simultaneously <span class="text-manimBlue font-medium">sequential</span>, <span class="text-manimGold font-medium">evaluative</span>, and <span class="text-manimPurple font-medium">sampled</span>.</p>
+        </div>
+
+        <!-- 4 Sub-tabs -->
+        <div class="flex flex-wrap gap-1.5 bg-panel/90 p-1.5 rounded-2xl border border-manimBlue/15">
+          <button data-c1tab="map" class="c1-subtab px-3 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth">1. AI / ML / DRL Map</button>
+          <button data-c1tab="sequential" class="c1-subtab px-3 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth">2. Sequential</button>
+          <button data-c1tab="evaluative" class="c1-subtab px-3 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth">3. Evaluative</button>
+          <button data-c1tab="sampled" class="c1-subtab px-3 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth">4. Sampled</button>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 1.1: AI / ML / DRL MAP -->
+      <div id="c1-pane-map" class="c1-pane grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div class="lg:col-span-7 stage-panel rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center relative overflow-hidden">
+          <div class="w-full flex items-center justify-between mb-2">
+            <span class="text-xs font-mono text-slate-400">INTERACTIVE TAXONOMY · CLICK ANY REGION</span>
+            <span class="text-xs font-mono text-manimBlue" id="mapSelectedBadge">Selected: Deep RL</span>
+          </div>
+          <svg id="aiMapSvg" viewBox="0 0 640 430" class="w-full h-auto max-h-[420px] select-none">
+            <defs>
+              <radialGradient id="gradAI" cx="50%" cy="50%" r="55%">
+                <stop offset="0%" stop-color="#19253a" stop-opacity="0.7" />
+                <stop offset="100%" stop-color="#0e1524" stop-opacity="0.95" />
+              </radialGradient>
+              <linearGradient id="gradDLBand" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#9A72AC" stop-opacity="0.32" />
+                <stop offset="50%" stop-color="#58C4DD" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#F4D03F" stop-opacity="0.32" />
+              </linearGradient>
+              <filter id="manimGlow">
+                <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+                <feMerge>
+                  <feMergeNode in="coloredBlur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Outer Ring: Artificial Intelligence -->
+            <g class="map-node cursor-pointer" data-node="ai">
+              <rect x="20" y="16" width="600" height="398" rx="28" fill="url(#gradAI)" stroke="#58C4DD" stroke-opacity="0.35" stroke-width="2" class="map-shape manim-smooth" />
+              <text x="44" y="48" fill="#58C4DD" font-size="16" font-weight="600" letter-spacing="0.04em">ARTIFICIAL INTELLIGENCE</text>
+              <text x="44" y="66" fill="#8892A6" font-size="11.5">Simulating human behavior &amp; decision-making</text>
+            </g>
+
+            <!-- Planning AI & Knowledge-Based AI pills -->
+            <g class="map-node cursor-pointer" data-node="planning">
+              <rect x="44" y="92" width="142" height="62" rx="14" fill="#141c2c" stroke="#5CD0B3" stroke-opacity="0.55" stroke-width="1.6" class="map-shape manim-smooth" />
+              <text x="115" y="119" text-anchor="middle" fill="#5CD0B3" font-size="13" font-weight="600">Planning AI</text>
+              <text x="115" y="137" text-anchor="middle" fill="#94a3b8" font-size="10.5">GPS, Resource Alloc.</text>
+            </g>
+
+            <g class="map-node cursor-pointer" data-node="kbai">
+              <rect x="44" y="172" width="142" height="62" rx="14" fill="#141c2c" stroke="#5CD0B3" stroke-opacity="0.55" stroke-width="1.6" class="map-shape manim-smooth" />
+              <text x="115" y="199" text-anchor="middle" fill="#5CD0B3" font-size="13" font-weight="600">Knowledge-Based</text>
+              <text x="115" y="217" text-anchor="middle" fill="#94a3b8" font-size="10.5">Reasoning &amp; Rules</text>
+            </g>
+
+            <!-- Machine Learning Main Circle -->
+            <g class="map-node cursor-pointer" data-node="ml">
+              <circle cx="404" cy="224" r="172" fill="rgba(22, 34, 56, 0.85)" stroke="#58C4DD" stroke-width="2.2" stroke-opacity="0.7" class="map-shape manim-smooth" />
+              <text x="404" y="79" text-anchor="middle" fill="#ECEFF4" font-size="15" font-weight="600">Machine Learning</text>
+              <text x="404" y="95" text-anchor="middle" fill="#8892A6" font-size="10.5">Learning behavior from data</text>
+            </g>
+
+            <!-- Supervised Learning -->
+            <g class="map-node cursor-pointer" data-node="supervised">
+              <circle cx="332" cy="176" r="64" fill="rgba(131, 193, 103, 0.14)" stroke="#83C167" stroke-width="2" class="map-shape manim-smooth" />
+              <text x="332" y="168" text-anchor="middle" fill="#83C167" font-size="13" font-weight="600">Supervised</text>
+              <text x="332" y="185" text-anchor="middle" fill="#83C167" font-size="13" font-weight="600">Learning</text>
+              <text x="332" y="204" text-anchor="middle" fill="#cbd5e1" font-size="12" font-family="STIX Two Text, serif" font-style="italic">y = f(x)</text>
+            </g>
+
+            <!-- Unsupervised Learning -->
+            <g class="map-node cursor-pointer" data-node="unsupervised">
+              <circle cx="476" cy="176" r="64" fill="rgba(88, 196, 221, 0.14)" stroke="#58C4DD" stroke-width="2" class="map-shape manim-smooth" />
+              <text x="476" y="168" text-anchor="middle" fill="#58C4DD" font-size="13" font-weight="600">Unsupervised</text>
+              <text x="476" y="185" text-anchor="middle" fill="#58C4DD" font-size="13" font-weight="600">Learning</text>
+              <text x="476" y="204" text-anchor="middle" fill="#cbd5e1" font-size="12" font-family="STIX Two Text, serif" font-style="italic">f(x) · clusters</text>
+            </g>
+
+            <!-- Reinforcement Learning -->
+            <g class="map-node cursor-pointer" data-node="rl">
+              <circle cx="404" cy="312" r="70" fill="rgba(244, 208, 63, 0.16)" stroke="#F4D03F" stroke-width="2.4" class="map-shape manim-smooth" />
+              <text x="404" y="314" text-anchor="middle" fill="#F4D03F" font-size="13.5" font-weight="700">Reinforcement</text>
+              <text x="404" y="331" text-anchor="middle" fill="#F4D03F" font-size="13.5" font-weight="700">Learning</text>
+              <text x="404" y="352" text-anchor="middle" fill="#fef08a" font-size="12" font-family="STIX Two Text, serif" font-style="italic">&lt;s, a, r&gt; → π*</text>
+            </g>
+
+            <!-- Glowing Deep Learning Band intersecting all three ML paradigms -->
+            <g class="map-node cursor-pointer" data-node="drl">
+              <ellipse cx="404" cy="238" rx="136" ry="37" fill="url(#gradDLBand)" stroke="#9A72AC" stroke-width="2.2" stroke-dasharray="6 4" filter="url(#manimGlow)" class="map-shape manim-smooth" />
+              <text x="404" y="234" text-anchor="middle" fill="#ECEFF4" font-size="12.5" font-weight="700" letter-spacing="0.06em">DEEP LEARNING</text>
+              <text x="404" y="250" text-anchor="middle" fill="#e9d5ff" font-size="10.5">Multi-layered nonlinear function approximators</text>
+            </g>
+
+            <!-- Highlight pointer to Deep RL intersection -->
+            <g class="map-node cursor-pointer" data-node="drl">
+              <line x1="188" y1="312" x2="342" y2="270" stroke="#9A72AC" stroke-width="1.6" stroke-dasharray="4 3" />
+              <circle cx="342" cy="270" r="4.5" fill="#F4D03F" filter="url(#manimGlow)" />
+              <rect x="44" y="286" width="146" height="58" rx="14" fill="rgba(154, 114, 172, 0.2)" stroke="#9A72AC" stroke-width="1.8" class="map-shape manim-smooth" />
+              <text x="117" y="311" text-anchor="middle" fill="#e9d5ff" font-size="13" font-weight="700">Deep RL (DRL)</text>
+              <text x="117" y="328" text-anchor="middle" fill="#cbd5e1" font-size="10.5">RL + Deep Neural Nets</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Narration & Mathematical Framing Panel -->
+        <div class="lg:col-span-5 manim-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div id="mapNarrationContent" class="space-y-4">
+            <!-- Populated dynamically by JS -->
+          </div>
+
+          <!-- DRL Spectrum Mini-Reference (from Grokking Deep RL slide) -->
+          <div class="pt-4 border-t border-slate-700/60 space-y-2.5">
+            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+              <span>LESS SAMPLE EFFICIENT</span>
+              <span class="text-manimTeal">DRL SPECTRUM</span>
+              <span>MORE SAMPLE EFFICIENT</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1 text-center text-[10px] sm:text-[11px] font-medium">
+              <div class="py-1.5 px-1 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-300">Deriv.-Free</div>
+              <div class="py-1.5 px-1 rounded-lg bg-manimPurple/15 border border-manimPurple/40 text-purple-200">Policy</div>
+              <div class="py-1.5 px-1 rounded-lg bg-manimBlue/15 border border-manimBlue/40 text-cyan-200">Actor-Critic</div>
+              <div class="py-1.5 px-1 rounded-lg bg-manimGold/15 border border-manimGold/40 text-amber-200">Value</div>
+              <div class="py-1.5 px-1 rounded-lg bg-manimGreen/15 border border-manimGreen/40 text-emerald-200">Model</div>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed">Moving right improves sample efficiency and direct learning, at the expense of higher computational cost.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 1.2: SEQUENTIAL FEEDBACK (6x7 HOLLOW PERIMETER GRID + LIVE CUMULATIVE PLOT) -->
+      <div id="c1-pane-sequential" class="c1-pane hidden grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div class="lg:col-span-7 stage-panel rounded-2xl p-4 sm:p-6 flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-mono text-manimBlue uppercase tracking-wider">Delayed Consequences · 11-Step Race</span>
+              <h3 class="text-base font-semibold text-manimWhite">Why Short-Sighted Greedy Choices Backfire</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnPlaySeqRace" class="px-4 py-2 rounded-xl bg-manimBlue/20 hover:bg-manimBlue/30 text-manimBlue border border-manimBlue/50 text-xs sm:text-sm font-semibold manim-smooth flex items-center gap-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                <span>Play Comparison</span>
+              </button>
+              <button id="btnResetSeqRace" class="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-600/50 text-xs sm:text-sm font-medium manim-smooth">Reset</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <!-- 6x7 Hollow Perimeter Grid SVG -->
+            <div class="md:col-span-6 flex justify-center">
+              <svg id="seqGridSvg" viewBox="0 0 320 370" class="w-full max-w-[300px] h-auto select-none"></svg>
+            </div>
+
+            <!-- Real-time Cumulative Reward Chart SVG -->
+            <div class="md:col-span-6 flex flex-col gap-2">
+              <div class="text-xs font-mono text-slate-400 flex items-center justify-between">
+                <span>CUMULATIVE REWARD OVER TIME</span>
+                <span id="seqStepLabel" class="text-manimGold">Step 0 / 11</span>
+              </div>
+              <svg id="seqChartSvg" viewBox="0 0 320 260" class="w-full h-auto bg-obsidian/70 rounded-xl border border-slate-700/60"></svg>
+              <!-- Live Scoreboard -->
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="rounded-xl p-2.5 bg-manimRed/10 border border-manimRed/35">
+                  <div class="text-manimRed font-semibold">Greedy Top Path</div>
+                  <div class="font-mono text-lg font-bold text-manimWhite mt-0.5" id="seqGreedyScore">0</div>
+                </div>
+                <div class="rounded-xl p-2.5 bg-manimGreen/10 border border-manimGreen/35">
+                  <div class="text-manimGreen font-semibold">Long-Term Path</div>
+                  <div class="font-mono text-lg font-bold text-manimWhite mt-0.5" id="seqLongScore">0</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Narration Card -->
+        <div class="lg:col-span-5 manim-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-manimBlue/15 border border-manimBlue/30 text-xs font-mono text-manimBlue">
+              FEEDBACK PROPERTY #1 · SEQUENTIAL
+            </div>
+            <h3 class="text-xl font-serif font-semibold">Actions Shape Future Consequences</h3>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Every action you take doesn't just yield an immediate reward—it determines which states and penalties you will face down the road.
+            </p>
+            <div class="p-4 rounded-xl bg-obsidian/80 border border-slate-700/70 space-y-2 text-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-manimRed font-medium">Top-Right "Trap" Path:</span>
+                <span class="font-mono text-manimRed">9×(-1) + (-100) = -109</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-manimGreen font-medium">Bottom-Left "Steady" Path:</span>
+                <span class="font-mono text-manimGreen">10×(-10) = -100</span>
+              </div>
+            </div>
+            <p id="seqDynamicInsight" class="text-sm text-slate-300 leading-relaxed bg-manimGold/10 border border-manimGold/30 rounded-xl p-3.5">
+              Press <strong class="text-manimBlue">Play Comparison</strong> to watch both agents race. For 9 straight steps, the top path looks effortlessly superior—until Step 10 flips the entire outcome.
+            </p>
+          </div>
+          <div class="text-xs text-slate-400 border-t border-slate-700/60 pt-3">
+            <strong>Takeaway:</strong> An RL agent must optimize <em>long-term cumulative return</em>, not just immediate step-by-step gratification.
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 1.3: EVALUATIVE FEEDBACK (FOG OF WAR) -->
+      <div id="c1-pane-evaluative" class="c1-pane hidden grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div class="lg:col-span-7 stage-panel rounded-2xl p-4 sm:p-6 flex flex-col items-center gap-4">
+          <div class="w-full flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-xs font-mono text-manimGold uppercase tracking-wider">No Teacher · Exploration vs. Exploitation</span>
+              <h3 class="text-base font-semibold text-manimWhite">Evaluative Feedback: The "Fog of War"</h3>
+            </div>
+            <!-- Interactive Fog Toggle -->
+            <div class="flex items-center bg-obsidian p-1 rounded-xl border border-slate-700">
+              <button id="btnFogAgent" class="px-3 py-1.5 rounded-lg text-xs font-semibold manim-smooth bg-manimGold/20 text-manimGold border border-manimGold/50">Agent's View (Fog)</button>
+              <button id="btnFogFull" class="px-3 py-1.5 rounded-lg text-xs font-semibold manim-smooth text-slate-400 border border-transparent">Full Map</button>
+            </div>
+          </div>
+
+          <div class="w-full flex flex-col sm:flex-row items-center justify-center gap-6 py-2">
+            <svg id="fogGridSvg" viewBox="0 0 320 370" class="w-full max-w-[300px] h-auto select-none"></svg>
+            <div class="max-w-xs space-y-3 text-center sm:text-left">
+              <div class="inline-block px-3 py-1 rounded-lg bg-manimRed/15 border border-manimRed/40 font-mono text-sm text-manimRed" id="fogObservationBox">
+                Observed Reward: -10
+              </div>
+              <p id="fogQuestionText" class="text-base font-serif text-manimWhite leading-snug">
+                "Wait... is <span class="text-manimGold font-mono">-10</span> terrible, or is it actually the <em>best</em> path on this board?"
+              </p>
+              <p class="text-xs text-slate-400 leading-relaxed" id="fogSubText">
+                Click any glowing darkened perimeter tile in Fog of War mode to probe it—just like an RL agent forced to explore.
+              </p>
+              <button id="btnFogResetExplore" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-600/60 manim-smooth">
+                Reset Fog Shroud
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 manim-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-manimGold/15 border border-manimGold/30 text-xs font-mono text-manimGold">
+              FEEDBACK PROPERTY #2 · EVALUATIVE
+            </div>
+            <h3 class="text-xl font-serif font-semibold">Rewards Evaluate—They Don't Supervise</h3>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              In Supervised Learning, a teacher hands you the ground-truth answer. In Reinforcement Learning, the environment only hands you a scalar score for the action <em>you actually tried</em>.
+            </p>
+            <div class="grid grid-cols-1 gap-3 text-sm">
+              <div class="p-3.5 rounded-xl bg-manimBlue/10 border border-manimBlue/30">
+                <div class="font-semibold text-manimBlue mb-1">Exploration (Gathering Information)</div>
+                <p class="text-xs text-slate-300 leading-relaxed">Trying unfamiliar paths to discover whether higher rewards (or hidden traps) exist elsewhere in the fog.</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-manimGold/10 border border-manimGold/30">
+                <div class="font-semibold text-manimGold mb-1">Exploitation (Utilizing Knowledge)</div>
+                <p class="text-xs text-slate-300 leading-relaxed">Sticking with the best-known path discovered so far to maximize immediate reward.</p>
+              </div>
+            </div>
+          </div>
+          <div class="text-xs text-slate-400 border-t border-slate-700/60 pt-3">
+            <strong>Core Dilemma:</strong> Without knowing the maximum possible reward, an agent must constantly balance exploration and exploitation.
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 1.4: SAMPLED FEEDBACK (CURSE OF DIMENSIONALITY) -->
+      <div id="c1-pane-sampled" class="c1-pane hidden grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div class="lg:col-span-7 stage-panel rounded-2xl p-4 sm:p-6 flex flex-col gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-mono text-manimPurple uppercase tracking-wider">Curse of Dimensionality · Atari RGB State Space</span>
+              <h3 class="text-base font-semibold text-manimWhite">Why Agents Can Never Visit Every State</h3>
+            </div>
+            <button id="btnRandomizePixel" class="px-3 py-1.5 rounded-xl bg-manimPurple/20 hover:bg-manimPurple/30 text-purple-200 border border-manimPurple/50 text-xs font-semibold manim-smooth">
+              Inspect Random Pixel
+            </button>
+          </div>
+
+          <!-- Isometric 3-Channel RGB Image Diagram -->
+          <svg id="sampledRgbSvg" viewBox="0 0 600 230" class="w-full h-auto select-none">
+            <!-- Blue Channel (Back) -->
+            <g transform="translate(128, 38)">
+              <rect x="0" y="0" width="230" height="150" rx="8" fill="rgba(88, 196, 221, 0.14)" stroke="#58C4DD" stroke-width="1.8" />
+              <text x="218" y="138" text-anchor="end" fill="#58C4DD" font-size="11" font-family="JetBrains Mono">B (0–255)</text>
+            </g>
+            <!-- Green Channel (Middle) -->
+            <g transform="translate(106, 26)">
+              <rect x="0" y="0" width="230" height="150" rx="8" fill="rgba(131, 193, 103, 0.14)" stroke="#83C167" stroke-width="1.8" />
+              <text x="218" y="138" text-anchor="end" fill="#83C167" font-size="11" font-family="JetBrains Mono">G (0–255)</text>
+            </g>
+            <!-- Red Channel / Front Game Frame -->
+            <g transform="translate(84, 14)">
+              <rect x="0" y="0" width="230" height="150" rx="8" fill="rgba(22, 26, 38, 0.92)" stroke="#FC6255" stroke-width="2" />
+              <text x="218" y="138" text-anchor="end" fill="#FC6255" font-size="11" font-family="JetBrains Mono">R (0–255)</text>
+              <!-- Retro Atari Space Invaders-like vector icons matching the lecture slide -->
+              <g fill="none" stroke="#ECEFF4" stroke-width="1.6" opacity="0.88">
+                <!-- Row 1 aliens -->
+                <circle cx="42" cy="34" r="7"/><path d="M35 27 L38 30 M49 27 L46 30"/>
+                <circle cx="80" cy="34" r="7"/><path d="M73 27 L76 30 M87 27 L84 30"/>
+                <circle cx="118" cy="34" r="7"/><path d="M111 27 L114 30 M125 27 L122 30"/>
+                <circle cx="156" cy="34" r="7"/><path d="M149 27 L152 30 M163 27 L160 30"/>
+                <circle cx="194" cy="34" r="7"/><path d="M187 27 L190 30 M201 27 L198 30"/>
+                <!-- Row 2 aliens -->
+                <circle cx="42" cy="64" r="7"/><path d="M35 57 L38 60 M49 57 L46 60"/>
+                <circle cx="80" cy="64" r="7"/><path d="M73 57 L76 60 M87 57 L84 60"/>
+                <circle cx="118" cy="64" r="7"/><path d="M111 57 L114 60 M125 57 L122 60"/>
+                <circle cx="156" cy="64" r="7"/><path d="M149 57 L152 60 M163 57 L160 60"/>
+                <circle cx="194" cy="64" r="7"/><path d="M187 57 L190 60 M201 57 L198 60"/>
+                <!-- Shields & Laser -->
+                <circle cx="52" cy="100" r="6" stroke="#83C167"/>
+                <circle cx="96" cy="100" r="6" stroke="#83C167"/>
+                <circle cx="140" cy="100" r="6" stroke="#83C167"/>
+                <rect x="176" y="94" width="12" height="12" stroke="#F4D03F"/>
+                <polygon points="140,122 132,136 148,136" fill="#58C4DD" stroke="#58C4DD"/>
+                <line x1="140" y1="74" x2="140" y2="118" stroke="#F4D03F" stroke-dasharray="4 3"/>
+              </g>
+              <!-- Highlighted Zoomed Pixel -->
+              <rect id="samplePixelBox" x="134" y="124" width="12" height="12" fill="rgba(244,208,63,0.35)" stroke="#F4D03F" stroke-width="2" />
+            </g>
+
+            <!-- Dimension Annotations -->
+            <g fill="#94a3b8" font-size="11.5" font-family="JetBrains Mono">
+              <line x1="62" y1="14" x2="62" y2="164" stroke="#58C4DD" stroke-width="1.2" />
+              <text x="52" y="92" text-anchor="end" fill="#58C4DD">210 px</text>
+              <line x1="84" y1="184" x2="314" y2="184" stroke="#58C4DD" stroke-width="1.2" />
+              <text x="199" y="202" text-anchor="middle" fill="#58C4DD">160 px (33,600 pixels)</text>
+            </g>
+
+            <!-- Zoomed Pixel Readout Box -->
+            <g transform="translate(388, 30)">
+              <rect x="0" y="0" width="194" height="156" rx="14" fill="#121826" stroke="#9A72AC" stroke-width="1.6" />
+              <text x="16" y="26" fill="#e9d5ff" font-size="11.5" font-weight="700" font-family="JetBrains Mono">SINGLE PIXEL STATE</text>
+              <rect id="pixelColorPreview" x="16" y="38" width="162" height="26" rx="6" fill="rgb(88, 196, 221)" stroke="#ECEFF4" stroke-opacity="0.3" />
+              <text id="pixelRgbText" x="16" y="86" fill="#ECEFF4" font-size="12" font-family="JetBrains Mono">R: 88  G: 196  B: 221</text>
+              <text x="16" y="110" fill="#94a3b8" font-size="11">Combinations per pixel:</text>
+              <text x="16" y="130" fill="#F4D03F" font-size="13" font-family="JetBrains Mono" font-weight="600">255³ = 16,581,375</text>
+            </g>
+          </svg>
+
+          <!-- Interactive Scale Comparison Bar (83 digits vs 242,580 digits) -->
+          <div class="rounded-xl bg-obsidian/85 border border-slate-700/70 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-mono text-slate-300 uppercase">Number of Digits (Log₁₀ Scale!)</span>
+              <button id="btnZoomScale" class="px-2.5 py-1 rounded-lg bg-manimGold/15 hover:bg-manimGold/25 text-manimGold border border-manimGold/40 text-xs font-mono manim-smooth">
+                Zoom In 500× on Universe Bar
+              </button>
+            </div>
+
+            <!-- Bar 1: Atoms in Observable Universe -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="text-manimTeal font-medium">Atoms in Observable Universe (<span class="katex-inline" data-tex="10^{78}\text{ to }10^{82}">10⁷⁸–10⁸²</span>)</span>
+                <span class="font-mono text-manimTeal">≤ 83 digits</span>
+              </div>
+              <div class="w-full h-3.5 rounded-full bg-slate-800 overflow-hidden relative">
+                <div id="barUniverse" class="h-full bg-manimTeal rounded-full manim-smooth glow-blue" style="width: 0.4%;"></div>
+              </div>
+            </div>
+
+            <!-- Bar 2: Atari RGB States -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="text-manimPurple font-medium">Possible 210×160 RGB Frames</span>
+                <span class="font-mono text-manimGold font-semibold">242,580 digits!</span>
+              </div>
+              <div class="w-full h-3.5 rounded-full bg-slate-800 overflow-hidden">
+                <div id="barAtari" class="h-full bg-gradient-to-r from-manimPurple via-manimBlue to-manimGold rounded-full manim-smooth" style="width: 100%;"></div>
+              </div>
+            </div>
+            <p id="scaleZoomCaption" class="text-[11px] text-slate-400">
+              Even on a logarithmic digit-count scale, the number of atoms in the entire observable universe is <strong class="text-manimGold">0.034%</strong> the length of the Atari state count!
+            </p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 manim-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-manimPurple/15 border border-manimPurple/30 text-xs font-mono text-purple-300">
+              FEEDBACK PROPERTY #3 · SAMPLED
+            </div>
+            <h3 class="text-xl font-serif font-semibold">Generalize, Don't Memorize</h3>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              In tiny toy grids, we can store a lookup table for every state. In the real world—like camera frames or Atari pixels—the state space explodes combinatorially:
+            </p>
+            <div class="p-4 rounded-xl bg-obsidian/90 border border-manimPurple/30 text-center overflow-x-auto">
+              <div class="katex-block text-manimGold" data-tex="(255^3)^{210 \times 160} = (16{,}581{,}375)^{33{,}600} \approx 10^{242{,}580}">
+                (255³)^(210×160) = (16,581,375)^33,600
+              </div>
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Because an agent will only ever experience a microscopic <strong>sample</strong> of possible states, it must extract structural patterns and generalize to states it has never seen before.
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-manimBlue/10 border border-manimBlue/30 text-xs text-slate-200 leading-relaxed">
+            <strong class="text-manimBlue">Bridge to Deep RL:</strong> This is exactly why we pair RL with Deep Neural Networks—multi-layered nonlinear function approximators that generalize across massive high-dimensional inputs.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- CHAPTER 2: WHY FIXED PLANS FAIL (STOCHASTIC GRIDWORLD QUIZ)          -->
+    <!-- ==================================================================== -->
+    <section id="chapter-2" class="chapter-section hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <p class="text-xs font-mono uppercase tracking-widest text-manimGold mb-1">Chapter 02 · Uncertainty &amp; The Lecture Quiz</p>
+          <h2 class="text-2xl sm:text-3xl font-serif font-semibold text-manimWhite">Why Fixed Plans Fail in a Stochastic World</h2>
+          <p class="text-sm text-slate-400 mt-1 max-w-3xl">
+            In this classic 4×3 gridworld, actions succeed with probability <span class="font-mono text-manimGreen">0.8</span> and slip 90° left or right with probability <span class="font-mono text-manimGold">0.1</span> each. What is the reliability of the fixed sequence <span class="font-mono text-manimBlue">UP, UP, RIGHT, RIGHT, RIGHT</span>?
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- Left Stage: 4x3 Gridworld + Particle Canvas Overlay -->
+        <div class="lg:col-span-7 stage-panel rounded-2xl p-4 sm:p-6 flex flex-col gap-4">
+          <!-- Mode Buttons -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-2">
+              <button id="btnAnimPath1" class="px-3 py-2 rounded-xl bg-manimBlue/20 hover:bg-manimBlue/30 text-manimBlue border border-manimBlue/50 text-xs font-semibold manim-smooth">
+                Animate Path 1 (0.8⁵)
+              </button>
+              <button id="btnAnimPath2" class="px-3 py-2 rounded-xl bg-manimGold/20 hover:bg-manimGold/30 text-manimGold border border-manimGold/50 text-xs font-semibold manim-smooth">
+                Animate Path 2 (0.1⁴·0.8)
+              </button>
+              <button id="btnShowBothPaths" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 text-xs font-semibold manim-smooth">
+                Compare Both
+              </button>
+            </div>
+            <span class="text-xs font-mono text-slate-400">Seq: U → U → R → R → R</span>
+          </div>
+
+          <!-- Layered SVG + Canvas Container for 4x3 Gridworld -->
+          <div class="relative w-full max-w-[540px] mx-auto aspect-[4/3]">
+            <svg id="ch2GridSvg" viewBox="0 0 480 360" class="w-full h-full select-none"></svg>
+            <canvas id="ch2ParticleCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+          </div>
+
+          <!-- Live Monte Carlo Controls -->
+          <div class="pt-3 border-t border-slate-700/60 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-2">
+              <button id="btnSimSingle" class="px-3.5 py-2 rounded-xl bg-manimGreen/20 hover:bg-manimGreen/30 text-manimGreen border border-manimGreen/50 text-xs sm:text-sm font-semibold manim-smooth flex items-center gap-1.5">
+                <span>🎲 Simulate 1 Run</span>
+              </button>
+              <button id="btnSim500" class="px-3.5 py-2 rounded-xl bg-manimPurple/25 hover:bg-manimPurple/35 text-purple-200 border border-manimPurple/55 text-xs sm:text-sm font-semibold manim-smooth flex items-center gap-1.5">
+                <span>✨ Launch 500 Agents</span>
+              </button>
+              <button id="btnResetSim" class="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-600/50 text-xs font-medium manim-smooth">
+                Clear
+              </button>
+            </div>
+            <div class="text-xs font-mono text-slate-300">
+              Empirical Success: <span id="mcEmpiricalPct" class="text-manimGold font-bold text-sm">—</span>
+            </div>
+          </div>
+
+          <!-- Live Monte Carlo Counters -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div class="p-2.5 rounded-xl bg-obsidian/80 border border-manimBlue/30">
+              <div class="text-[11px] text-manimBlue">Goal (Top Path)</div>
+              <div id="mcTopCount" class="font-mono text-base font-bold text-manimWhite">0</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-obsidian/80 border border-manimGold/30">
+              <div class="text-[11px] text-manimGold">Goal (Bottom Slip)</div>
+              <div id="mcBotCount" class="font-mono text-base font-bold text-manimWhite">0</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-obsidian/80 border border-manimRed/30">
+              <div class="text-[11px] text-manimRed">Fell in -1 Pit</div>
+              <div id="mcPitCount" class="font-mono text-base font-bold text-manimWhite">0</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-obsidian/80 border border-slate-700">
+              <div class="text-[11px] text-slate-400">Stranded / Missed</div>
+              <div id="mcMissCount" class="font-mono text-base font-bold text-manimWhite">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel: Exact Mathematical Derivation & Live Run Log -->
+        <div class="lg:col-span-5 manim-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-manimGold/15 border border-manimGold/30 text-xs font-mono text-manimGold">
+              EXACT PROBABILITY BREAKDOWN
+            </div>
+
+            <!-- Path 1 Box -->
+            <div id="eqBoxPath1" class="p-3.5 rounded-xl bg-obsidian/80 border border-manimBlue/35 manim-smooth space-y-1.5">
+              <div class="flex items-center justify-between text-xs font-semibold text-manimBlue">
+                <span>Path 1 · Intended Route (Top Edge)</span>
+                <span class="font-mono">32.768%</span>
+              </div>
+              <div class="text-xs text-slate-400">All 5 moves execute without slipping: <span class="font-mono text-slate-200">U → U → R → R → R</span></div>
+              <div class="katex-block text-manimBlue pt-1" data-tex="P(\text{Path 1}) = 0.8^5 = 0.32768">0.8⁵ = 0.32768</div>
+            </div>
+
+            <!-- Path 2 Box -->
+            <div id="eqBoxPath2" class="p-3.5 rounded-xl bg-obsidian/80 border border-manimGold/35 manim-smooth space-y-1.5">
+              <div class="flex items-center justify-between text-xs font-semibold text-manimGold">
+                <span>Path 2 · "Failing Successfully" (Bottom)</span>
+                <span class="font-mono">0.008%</span>
+              </div>
+              <div class="text-xs text-slate-400 leading-relaxed">
+                4 consecutive lucky slips around the wall, then 1 intended move:
+                <span class="font-mono text-slate-200">U(slip R) → U(slip R) → R(slip U) → R(slip U) → R(ok)</span>
+              </div>
+              <div class="katex-block text-manimGold pt-1" data-tex="P(\text{Path 2}) = 0.1^4 \times 0.8 = 0.00008">0.1⁴ × 0.8 = 0.00008</div>
+            </div>
+
+            <!-- Combined Reliability Equation -->
+            <div class="p-4 rounded-xl bg-gradient-to-r from-manimBlue/15 via-obsidian to-manimGold/15 border border-manimWhite/25 text-center space-y-1">
+              <div class="text-[11px] font-mono uppercase tracking-wider text-slate-300">Total Plan Reliability</div>
+              <div class="katex-block text-manimWhite" data-tex="0.32768 + 0.00008 = \mathbf{0.32776} \; (\approx 32.78\%)">
+                0.32768 + 0.00008 = 0.32776 (32.78%)
+              </div>
+            </div>
+
+            <!-- Live Step Log for Single Simulation -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs font-mono text-slate-400">
+                <span>LIVE SIMULATION LOG</span>
+                <span id="mcTotalRunsLabel">0 total runs</span>
+              </div>
+              <div id="ch2RunLog" class="h-32 overflow-y-auto rounded-xl bg-obsidian/90 border border-slate-700/70 p-3 font-mono text-[11.5px] space-y-1 text-slate-300">
+                <div class="text-slate-500">Click "Simulate 1 Run" or "Launch 500 Agents" to see stochastic physics in action...</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-xs text-slate-300 bg-manimRed/10 border border-manimRed/30 rounded-xl p-3 leading-relaxed">
+            <strong class="text-manimRed">The Punchline:</strong> Even a short 5-step open-loop plan fails <strong>67.2%</strong> of the time! Instead of memorizing one brittle sequence, we need a <em>Policy</em> that reacts to wherever we land.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- CHAPTER 3: MARKOV DECISION PROCESSES (MDPs) & POLICIES               -->
+    <!-- ==================================================================== -->
+    <section id="chapter-3" class="chapter-section hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <p class="text-xs font-mono uppercase tracking-widest text-manimGold mb-1">Chapter 03 · The Mathematical Framework</p>
+          <h2 class="text-2xl sm:text-3xl font-serif font-semibold text-manimWhite">Markov Decision Processes (MDPs) &amp; Policies</h2>
+          <p class="text-sm text-slate-400 mt-1 max-w-3xl">
+            An MDP formalizes sequential decision-making under uncertainty into five clean mathematical objects. Inspect each component—and click any tile on the grid to inspect its exact transition physics.
+          </p>
+        </div>
+      </div>
+
+      <!-- 5-Part MDP Anatomy Selector Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+        <button data-mdp="S" class="mdp-card-btn p-3 rounded-2xl text-left border manim-smooth">
+          <div class="font-serif italic text-lg font-bold text-manimBlue">S</div>
+          <div class="text-xs font-semibold text-manimWhite">States</div>
+          <div class="text-[11px] text-slate-400">Markov &amp; Stationary</div>
+        </button>
+        <button data-mdp="A" class="mdp-card-btn p-3 rounded-2xl text-left border manim-smooth">
+          <div class="font-serif italic text-lg font-bold text-manimTeal">A(s)</div>
+          <div class="text-xs font-semibold text-manimWhite">Actions</div>
+          <div class="text-[11px] text-slate-400">U, D, L, R</div>
+        </button>
+        <button data-mdp="T" class="mdp-card-btn p-3 rounded-2xl text-left border manim-smooth">
+          <div class="font-serif italic text-lg font-bold text-manimGold">T(s,a,s')</div>
+          <div class="text-xs font-semibold text-manimWhite">Transition Model</div>
+          <div class="text-[11px] text-slate-400">Interactive Physics</div>
+        </button>
+        <button data-mdp="R" class="mdp-card-btn p-3 rounded-2xl text-left border manim-smooth">
+          <div class="font-serif italic text-lg font-bold text-manimRed">R(s)</div>
+          <div class="text-xs font-semibold text-manimWhite">Rewards</div>
+          <div class="text-[11px] text-slate-400">Credit Assignment</div>
+        </button>
+        <button data-mdp="Pi" class="mdp-card-btn p-3 rounded-2xl text-left border manim-smooth col-span-2 sm:col-span-1">
+          <div class="font-serif italic text-lg font-bold text-manimGreen">π(s) → a</div>
+          <div class="text-xs font-semibold text-manimWhite">Policy</div>
+          <div class="text-[11px] text-slate-400">The Solution π*</div>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- Interactive 4x3 MDP Stage -->
+        <div class="lg:col-span-7 stage-panel rounded-2xl p-4 sm:p-6 flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-mono text-manimBlue" id="ch3StageHint">
+              CLICK ANY TILE + CHOOSE AN ACTION TO INSPECT T(s, a, s')
+            </div>
+            <!-- Policy vs Sequence toggle (shown prominently in Pi mode or always accessible) -->
+            <div id="ch3ActionControls" class="flex items-center gap-1.5">
+              <span class="text-[11px] font-mono text-slate-400 mr-1">Action:</span>
+              <button data-dir="UP" class="ch3-dir-btn px-2.5 py-1.5 rounded-lg text-xs font-mono border manim-smooth">↑ UP</button>
+              <button data-dir="RIGHT" class="ch3-dir-btn px-2.5 py-1.5 rounded-lg text-xs font-mono border manim-smooth">→ R</button>
+              <button data-dir="DOWN" class="ch3-dir-btn px-2.5 py-1.5 rounded-lg text-xs font-mono border manim-smooth">↓ D</button>
+              <button data-dir="LEFT" class="ch3-dir-btn px-2.5 py-1.5 rounded-lg text-xs font-mono border manim-smooth">← L</button>
+            </div>
+            <div id="ch3PolicyToggleWrap" class="hidden items-center bg-obsidian p-1 rounded-xl border border-slate-700">
+              <button id="btnCh3PolicyField" class="px-3 py-1 rounded-lg text-xs font-semibold bg-manimGreen/20 text-manimGreen border border-manimGreen/50">Policy Field π*(s)</button>
+              <button id="btnCh3FixedPlan" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 border border-transparent">Fixed Sequence</button>
+            </div>
+          </div>
+
+          <div class="w-full max-w-[540px] mx-auto">
+            <svg id="ch3GridSvg" viewBox="0 0 480 360" class="w-full h-auto select-none"></svg>
+          </div>
+
+          <!-- Live Transition Distribution Readout -->
+          <div id="ch3TransitionReadout" class="rounded-xl bg-obsidian/85 border border-slate-700/70 p-3.5 text-xs font-mono flex flex-wrap items-center justify-between gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Right Panel: Dynamic MDP Deep-Dive Narration -->
+        <div class="lg:col-span-5 manim-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div id="ch3NarrationContent" class="space-y-4">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Supervised Learning vs RL Comparison Box -->
+          <div class="pt-4 border-t border-slate-700/60 space-y-2.5">
+            <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Supervised Learning vs. Reinforcement Learning</div>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div class="p-3 rounded-xl bg-obsidian/80 border border-slate-700/80 space-y-1">
+                <div class="font-semibold text-slate-200">Supervised Learning</div>
+                <div class="font-mono text-manimBlue">&lt;s, a_correct&gt;</div>
+                <p class="text-[11px] text-slate-400 leading-snug">Given exact right actions, learn mapping <span class="italic font-serif">f(s) → a</span>.</p>
+              </div>
+              <div class="p-3 rounded-xl bg-manimGold/10 border border-manimGold/35 space-y-1">
+                <div class="font-semibold text-manimGold">Reinforcement Learning</div>
+                <div class="font-mono text-manimGreen">&lt;s, a, r&gt;</div>
+                <p class="text-[11px] text-slate-300 leading-snug">Only observe rewards; infer optimal policy <span class="italic font-serif">π*(s) → a</span>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- CHAPTER 4: THE REWARD SHAPING LAB ("MINOR CHARGES MATTER")           -->
+    <!-- ==================================================================== -->
+    <section id="chapter-4" class="chapter-section hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <p class="text-xs font-mono uppercase tracking-widest text-manimGold mb-1">Chapter 04 · Live Bellman Value Iteration</p>
+          <h2 class="text-2xl sm:text-3xl font-serif font-semibold text-manimWhite">The Reward Shaping Lab: "Minor Charges Matter"</h2>
+          <p class="text-sm text-slate-400 mt-1 max-w-3xl">
+            Slide the living reward <span class="font-mono text-manimBlue">R(s)</span> for every non-terminal step and watch a real Value Iteration solver recompute the optimal policy <span class="font-serif italic text-manimGold">π*(s)</span> instantaneously.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- Left Stage: Interactive Policy Vector Field & Heatmap -->
+        <div class="lg:col-span-7 stage-panel rounded-2xl p-4 sm:p-6 flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <label class="flex items-center gap-2 cursor-pointer select-none text-xs sm:text-sm text-slate-300">
+                <input id="toggleHeatmap" type="checkbox" checked class="w-4 h-4 rounded accent-cyan-400" />
+                <span>Show <span class="font-serif italic text-manimBlue">V*(s)</span> Heatmap</span>
+              </label>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnTestPolicy" class="px-3.5 py-2 rounded-xl bg-manimGreen/20 hover:bg-manimGreen/30 text-manimGreen border border-manimGreen/50 text-xs sm:text-sm font-semibold manim-smooth flex items-center gap-1.5">
+                <span>🤖 Test Policy Agent</span>
+              </button>
+              <button id="btnStopPolicy" class="hidden px-3 py-2 rounded-xl bg-manimRed/20 hover:bg-manimRed/30 text-manimRed border border-manimRed/50 text-xs font-semibold manim-smooth">
+                Stop
+              </button>
+            </div>
+          </div>
+
+          <!-- 4x3 Value Iteration Vector Field SVG -->
+          <div class="w-full max-w-[540px] mx-auto relative">
+            <svg id="ch4GridSvg" viewBox="0 0 480 360" class="w-full h-auto select-none"></svg>
+          </div>
+
+          <!-- Slider + Lecture Presets -->
+          <div class="rounded-2xl bg-obsidian/85 border border-slate-700/70 p-4 space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono text-slate-300 uppercase">Step Living Reward <span class="text-manimBlue">R(s)</span></span>
+              <span id="rewardValueReadout" class="font-mono text-lg font-bold text-manimGold px-2.5 py-0.5 rounded-lg bg-manimGold/10 border border-manimGold/35">-0.04</span>
+            </div>
+
+            <div class="space-y-1.5">
+              <input id="rewardSlider" type="range" min="-2.50" max="2.50" step="0.01" value="-0.04" class="manim-slider w-full" />
+              <div class="flex justify-between text-[10px] font-mono text-slate-400">
+                <span>-2.50 (Painful)</span>
+                <span>-1.00</span>
+                <span>0.00</span>
+                <span>+1.00</span>
+                <span>+2.50 (Blissful)</span>
+              </div>
+            </div>
+
+            <!-- Lecture Preset Buttons -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+              <button data-preset="-0.04" class="preset-btn px-2.5 py-2 rounded-xl text-xs font-medium border manim-smooth text-left">
+                <div class="font-mono font-bold text-manimBlue">-0.04</div>
+                <div class="text-[10.5px] text-slate-400">Safe / Balanced</div>
+              </button>
+              <button data-preset="-0.40" class="preset-btn px-2.5 py-2 rounded-xl text-xs font-medium border manim-smooth text-left">
+                <div class="font-mono font-bold text-manimGold">-0.40</div>
+                <div class="text-[10.5px] text-slate-400">Risk-Tolerant</div>
+              </button>
+              <button data-preset="-2.00" class="preset-btn px-2.5 py-2 rounded-xl text-xs font-medium border manim-smooth text-left">
+                <div class="font-mono font-bold text-manimRed">-2.00</div>
+                <div class="text-[10.5px] text-slate-400">End Game ASAP</div>
+              </button>
+              <button data-preset="2.00" class="preset-btn px-2.5 py-2 rounded-xl text-xs font-medium border manim-smooth text-left">
+                <div class="font-mono font-bold text-manimGreen">+2.00</div>
+                <div class="text-[10.5px] text-slate-400">Never End</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel: Personality Analysis, Bellman Equation & Policy Agent Log -->
+        <div class="lg:col-span-5 manim-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <span id="ch4RegimeBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-manimBlue/15 border border-manimBlue/40 text-xs font-mono text-manimBlue">
+                REGIME · CAUTIOUS OPTIMIST
+              </span>
+              <span class="text-[11px] font-mono text-slate-400">γ = 0.996</span>
+            </div>
+
+            <h3 id="ch4RegimeTitle" class="text-xl font-serif font-semibold text-manimWhite">Small Penalty: Take the Safe Detour</h3>
+            <p id="ch4RegimeDesc" class="text-sm text-slate-300 leading-relaxed">
+              <!-- Populated dynamically -->
+            </p>
+
+            <!-- Live Bellman Optimality Equation -->
+            <div class="p-3.5 rounded-xl bg-obsidian/90 border border-slate-700/80 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                <span>BELLMAN OPTIMALITY EQUATION</span>
+                <span id="viIterCount" class="text-manimTeal">Converged</span>
+              </div>
+              <div class="katex-block text-manimWhite overflow-x-auto py-1" data-tex="V^*(s) = R(s) + \gamma \max_{a} \sum_{s'} T(s,a,s')\, V^*(s')">
+                V*(s) = R(s) + γ max_a Σ T(s,a,s') V*(s')
+              </div>
+            </div>
+
+            <!-- Key Threshold Guide -->
+            <div class="space-y-2 text-xs">
+              <div class="text-[11px] font-mono text-slate-400 uppercase">Phase Transitions in Optimal Behavior</div>
+              <div class="space-y-1.5">
+                <div class="flex items-start gap-2 text-slate-300">
+                  <span class="w-2 h-2 rounded-full bg-manimRed mt-1.5 shrink-0"></span>
+                  <span><strong class="text-manimRed">R(s) &lt; -1.62:</strong> Staying alive hurts worse than the pit—agent intentionally dives into <span class="font-mono">-1</span> to end the episode ASAP.</span>
+                </div>
+                <div class="flex items-start gap-2 text-slate-300">
+                  <span class="w-2 h-2 rounded-full bg-manimGold mt-1.5 shrink-0"></span>
+                  <span><strong class="text-manimGold">-1.62 &lt; R(s) &lt; -0.08:</strong> Agent takes bold shortcuts right past the <span class="font-mono">-1</span> pit to save step penalties.</span>
+                </div>
+                <div class="flex items-start gap-2 text-slate-300">
+                  <span class="w-2 h-2 rounded-full bg-manimBlue mt-1.5 shrink-0"></span>
+                  <span><strong class="text-manimBlue">-0.08 &lt; R(s) &lt; 0:</strong> Gentle urgency—steers safely around the obstacle and away from the pit toward <span class="font-mono">+1</span>.</span>
+                </div>
+                <div class="flex items-start gap-2 text-slate-300">
+                  <span class="w-2 h-2 rounded-full bg-manimGreen mt-1.5 shrink-0"></span>
+                  <span><strong class="text-manimGreen">R(s) &gt; 0:</strong> Every step is free money! Agent avoids <em>both</em> <span class="font-mono">+1</span> and <span class="font-mono">-1</span> forever, bouncing safely off walls.</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Policy Test Status -->
+            <div id="ch4AgentStatus" class="p-3 rounded-xl bg-obsidian/85 border border-slate-700/70 font-mono text-xs text-slate-300 min-h-[54px] flex items-center">
+              Click "Test Policy Agent" to drop an agent at Start (1,1) and watch it execute π*(s) under 80/10/10 noise.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- BOTTOM PREV / NEXT CHAPTER CONTROLS                                  -->
+    <!-- ==================================================================== -->
+    <footer class="mt-10 pt-5 border-t border-manimBlue/15 flex items-center justify-between gap-4">
+      <button id="btnPrevChapter" class="px-4 py-2.5 rounded-xl bg-panel hover:bg-panelLight border border-manimBlue/25 text-xs sm:text-sm font-medium text-slate-200 manim-smooth flex items-center gap-2 disabled:opacity-35 disabled:pointer-events-none">
+        <span>←</span>
+        <span id="prevChapterLabel">Previous</span>
+      </button>
+
+      <div class="hidden sm:flex items-center gap-2">
+        <span class="chapter-dot w-2.5 h-2.5 rounded-full manim-smooth" data-dot="1"></span>
+        <span class="chapter-dot w-2.5 h-2.5 rounded-full manim-smooth" data-dot="2"></span>
+        <span class="chapter-dot w-2.5 h-2.5 rounded-full manim-smooth" data-dot="3"></span>
+        <span class="chapter-dot w-2.5 h-2.5 rounded-full manim-smooth" data-dot="4"></span>
+      </div>
+
+      <button id="btnNextChapter" class="px-4 py-2.5 rounded-xl bg-manimBlue/20 hover:bg-manimBlue/30 border border-manimBlue/50 text-xs sm:text-sm font-semibold text-manimBlue manim-smooth flex items-center gap-2 disabled:opacity-35 disabled:pointer-events-none">
+        <span id="nextChapterLabel">Next: Why Fixed Plans Fail</span>
+        <span>→</span>
+      </button>
+    </footer>
+  </main>
+
+  <!-- ====================================================================== -->
+  <!-- APPLICATION LOGIC (SELF-CONTAINED, MODULAR, ZERO EXTERNAL ASSETS)      -->
+  <!-- ====================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ====================================================================
+       * 0. KATEX RENDERING HELPER (WITH GRACEFUL FALLBACK)
+       * ==================================================================== */
+      function renderMath(root = document) {
+        if (typeof window.katex === 'undefined') return;
+        root.querySelectorAll('.katex-block').forEach((el) => {
+          const tex = el.getAttribute('data-tex');
+          if (!tex) return;
+          try {
+            window.katex.render(tex, el, { displayMode: true, throwOnError: false });
+          } catch (e) { /* keep text fallback */ }
+        });
+        root.querySelectorAll('.katex-inline').forEach((el) => {
+          const tex = el.getAttribute('data-tex');
+          if (!tex) return;
+          try {
+            window.katex.render(tex, el, { displayMode: false, throwOnError: false });
+          } catch (e) { /* keep text fallback */ }
+        });
+      }
+
+      /* ====================================================================
+       * 1. SHARED 4x3 STOCHASTIC GRIDWORLD PHYSICS ENGINE
+       *    Coordinates: x in 1..4 (left to right), y in 1..3 (bottom to top)
+       * ==================================================================== */
+      const GRID_W = 4;
+      const GRID_H = 3;
+      const WALL_CELL = { x: 2, y: 2 };
+      const GOAL_CELL = { x: 4, y: 3 };
+      const PIT_CELL  = { x: 4, y: 2 };
+      const START_CELL = { x: 1, y: 1 };
+
+      const DIRS = {
+        UP:    { dx: 0,  dy: 1,  left: 'LEFT',  right: 'RIGHT', angle: -90, symbol: '↑' },
+        RIGHT: { dx: 1,  dy: 0,  left: 'UP',    right: 'DOWN',  angle: 0,   symbol: '→' },
+        DOWN:  { dx: 0,  dy: -1, left: 'RIGHT', right: 'LEFT',  angle: 90,  symbol: '↓' },
+        LEFT:  { dx: -1, dy: 0,  left: 'DOWN',  right: 'UP',    angle: 180, symbol: '←' },
+      };
+
+      function cellKey(x, y) { return `${x},${y}`; }
+      function isWall(x, y) { return x === WALL_CELL.x && y === WALL_CELL.y; }
+      function isGoal(x, y) { return x === GOAL_CELL.x && y === GOAL_CELL.y; }
+      function isPit(x, y)  { return x === PIT_CELL.x && y === PIT_CELL.y; }
+      function isTerminal(x, y) { return isGoal(x, y) || isPit(x, y); }
+
+      /** Moves one step in `dirName`, bouncing back if hitting border or obstacle. */
+      function stepMove(x, y, dirName) {
+        const d = DIRS[dirName];
+        const nx = x + d.dx;
+        const ny = y + d.dy;
+        if (nx < 1 || nx > GRID_W || ny < 1 || ny > GRID_H || isWall(nx, ny)) {
+          return { x, y, bounced: true };
+        }
+        return { x: nx, y: ny, bounced: false };
+      }
+
+      /**
+       * Returns aggregated transition distribution T(s, a, s') as an array of
+       * { x, y, prob, outcomes: [{label, p, bounced}] }
+       */
+      function getTransitions(x, y, action) {
+        if (isTerminal(x, y) || isWall(x, y)) return [];
+        const d = DIRS[action];
+        const raw = [
+          { dir: action,  p: 0.8, label: 'Intended (0.8)' },
+          { dir: d.left,  p: 0.1, label: 'Slip Left (0.1)' },
+          { dir: d.right, p: 0.1, label: 'Slip Right (0.1)' },
+        ];
+        const map = new Map();
+        for (const item of raw) {
+          const dest = stepMove(x, y, item.dir);
+          const k = cellKey(dest.x, dest.y);
+          if (!map.has(k)) {
+            map.set(k, { x: dest.x, y: dest.y, prob: 0, outcomes: [] });
+          }
+          const entry = map.get(k);
+          entry.prob = Math.round((entry.prob + item.p) * 1000) / 1000;
+          entry.outcomes.push({ ...item, bounced: dest.bounced });
+        }
+        return Array.from(map.values());
+      }
+
+      /** Samples a stochastic transition under 0.8 / 0.1 / 0.1 physics. */
+      function sampleMove(x, y, action) {
+        const r = Math.random();
+        const d = DIRS[action];
+        let actualDir, kind;
+        if (r < 0.8) {
+          actualDir = action;
+          kind = 'ok';
+        } else if (r < 0.9) {
+          actualDir = d.left;
+          kind = 'slipL';
+        } else {
+          actualDir = d.right;
+          kind = 'slipR';
+        }
+        const dest = stepMove(x, y, actualDir);
+        return { ...dest, actualDir, kind };
+      }
+
+      /** Converts (x=1..4, y=1..3) into SVG center coordinates on a 480x360 viewBox. */
+      function gridToSvg(x, y) {
+        const padX = 40, padY = 24, cellW = 100, cellH = 100;
+        const cx = padX + (x - 1) * cellW + cellW / 2;
+        const cy = padY + (GRID_H - y) * cellH + cellH / 2;
+        return { cx, cy, x0: padX + (x - 1) * cellW, y0: padY + (GRID_H - y) * cellH, w: cellW, h: cellH };
+      }
+
+      /* ====================================================================
+       * 2. CHAPTER NAVIGATION CONTROLLER
+       * ==================================================================== */
+      const CHAPTER_TITLES = {
+        1: 'What Makes RL Unique?',
+        2: 'Why Fixed Plans Fail',
+        3: 'MDPs & Policies',
+        4: 'Reward Shaping Lab',
+      };
+      let currentChapter = 1;
+
+      function setChapter(ch) {
+        currentChapter = Math.max(1, Math.min(4, Number(ch)));
+
+        // Stop any running animations when switching chapters
+        stopSeqRace();
+        stopCh2Animations();
+        stopCh4Agent();
+
+        // Toggle section visibility
+        document.querySelectorAll('.chapter-section').forEach((sec) => {
+          sec.classList.add('hidden');
+          sec.classList.remove('chapter-enter');
+        });
+        const activeSec = document.getElementById(`chapter-${currentChapter}`);
+        activeSec.classList.remove('hidden');
+        void activeSec.offsetWidth;
+        activeSec.classList.add('chapter-enter');
+
+        // Update nav tab styles
+        document.querySelectorAll('.chapter-tab').forEach((btn) => {
+          const isMatch = Number(btn.dataset.chapter) === currentChapter;
+          btn.className = `chapter-tab shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth border ${
+            isMatch
+              ? 'bg-manimBlue/20 text-manimBlue border-manimBlue/60 shadow-lg shadow-manimBlue/10'
+              : 'bg-panel/60 text-slate-400 border-slate-700/60 hover:text-slate-200 hover:border-slate-500/60'
+          }`;
+        });
+
+        // Mobile badge
+        document.getElementById('mobileChapterBadge').textContent = `Ch ${currentChapter} / 4`;
+
+        // Dots & footer buttons
+        document.querySelectorAll('.chapter-dot').forEach((dot) => {
+          const isMatch = Number(dot.dataset.dot) === currentChapter;
+          dot.className = `chapter-dot rounded-full manim-smooth ${
+            isMatch ? 'w-6 h-2.5 bg-manimBlue' : 'w-2.5 h-2.5 bg-slate-700'
+          }`;
+        });
+
+        const btnPrev = document.getElementById('btnPrevChapter');
+        const btnNext = document.getElementById('btnNextChapter');
+        btnPrev.disabled = currentChapter === 1;
+        btnNext.disabled = currentChapter === 4;
+        document.getElementById('prevChapterLabel').textContent =
+          currentChapter > 1 ? `Prev: ${CHAPTER_TITLES[currentChapter - 1]}` : 'Start';
+        document.getElementById('nextChapterLabel').textContent =
+          currentChapter < 4 ? `Next: ${CHAPTER_TITLES[currentChapter + 1]}` : 'Week 1 Complete';
+
+        // Trigger chapter-specific layout refreshes (e.g. canvas sizing)
+        if (currentChapter === 2) {
+          resizeCh2Canvas();
+        }
+        if (currentChapter === 4) {
+          updateValueIterationUI(parseFloat(document.getElementById('rewardSlider').value));
+        }
+
+        renderMath(activeSec);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      document.querySelectorAll('.chapter-tab').forEach((btn) => {
+        btn.addEventListener('click', () => setChapter(btn.dataset.chapter));
+      });
+      document.getElementById('btnPrevChapter').addEventListener('click', () => setChapter(currentChapter - 1));
+      document.getElementById('btnNextChapter').addEventListener('click', () => setChapter(currentChapter + 1));
+
+      /* ====================================================================
+       * 3. CHAPTER 1: SUB-TABS & INTERACTIVE MODULES
+       * ==================================================================== */
+      function setC1Subtab(tabKey) {
+        stopSeqRace();
+        document.querySelectorAll('.c1-pane').forEach((p) => {
+          p.classList.add('hidden');
+          p.classList.remove('grid');
+        });
+        const target = document.getElementById(`c1-pane-${tabKey}`);
+        target.classList.remove('hidden');
+        target.classList.add('grid');
+
+        document.querySelectorAll('.c1-subtab').forEach((btn) => {
+          const active = btn.dataset.c1tab === tabKey;
+          btn.className = `c1-subtab px-3 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth ${
+            active
+              ? 'bg-manimBlue/20 text-manimBlue border border-manimBlue/50'
+              : 'text-slate-400 hover:text-slate-200 border border-transparent'
+          }`;
+        });
+        renderMath(target);
+      }
+
+      document.querySelectorAll('.c1-subtab').forEach((btn) => {
+        btn.addEventListener('click', () => setC1Subtab(btn.dataset.c1tab));
+      });
+
+      /* --- 3.1 AI / ML / DRL Map --- */
+      const MAP_INFO = {
+        ai: {
+          badge: 'Artificial Intelligence',
+          color: '#58C4DD',
+          title: 'Artificial Intelligence (AI)',
+          formula: '\\text{Goal: Simulate intelligent behavior}',
+          data: 'Rules, Models, or Data',
+          body: 'The broadest umbrella: building machines capable of planning, reasoning, and acting intelligently under uncertainty. Interestingly, once a technique becomes routine (like early GPS routing), society often stops calling it "AI".',
+        },
+        planning: {
+          badge: 'Planning AI',
+          color: '#5CD0B3',
+          title: 'Planning AI',
+          formula: '\\text{Known World Model} \\implies \\text{Action Sequence}',
+          data: 'Explicit environment rules',
+          body: 'Focuses on realizing strategies or action sequences when the rules of the world are already given—such as GPS navigation, scheduling, and resource allocation.',
+        },
+        kbai: {
+          badge: 'Knowledge-Based AI',
+          color: '#5CD0B3',
+          title: 'Knowledge-Based AI (KBAI)',
+          formula: '\\text{Knowledge Base} + \\text{Inference} \\implies \\text{Decision}',
+          data: 'Structured databases & heuristics',
+          body: 'Reasons over an explicit knowledge base to solve complex problems, powering classic medical decision-support systems, tutoring platforms, and structured Q&A tools.',
+        },
+        ml: {
+          badge: 'Machine Learning',
+          color: '#58C4DD',
+          title: 'Machine Learning (ML)',
+          formula: '\\text{Data} \\xrightarrow{\\;\\text{learning}\\;} \\text{Generalized Behavior}',
+          data: 'Training datasets or interaction',
+          body: 'Rather than hand-coding every rule, Machine Learning enables machines to simulate intelligent behavior by learning patterns directly from data.',
+        },
+        supervised: {
+          badge: 'Supervised Learning',
+          color: '#83C167',
+          title: 'Supervised Learning',
+          formula: '\\langle x, y \\rangle \\implies \\text{learn } y = f(x)',
+          data: 'Labeled pairs <x, y>',
+          body: 'Pure function approximation with a teacher. Given labeled examples (e.g., images tagged "cat" or "tiger"), the model learns to generalize predictions to unseen inputs.',
+        },
+        unsupervised: {
+          badge: 'Unsupervised Learning',
+          color: '#58C4DD',
+          title: 'Unsupervised Learning',
+          formula: '\\langle x \\rangle \\implies \\text{discover structure } f(x)',
+          data: 'Unlabeled data <x>',
+          body: 'Given lots of raw data with zero labels, the model uncovers latent structure on its own—such as clustering cat photos separately from tiger photos.',
+        },
+        rl: {
+          badge: 'Reinforcement Learning',
+          color: '#F4D03F',
+          title: 'Reinforcement Learning (RL)',
+          formula: '\\langle s, a, r \\rangle \\implies \\text{learn policy } \\pi^*(s)',
+          data: 'Sequential, Evaluative & Sampled',
+          body: 'An agent interacts with an environment over time, receiving evaluative scalar rewards instead of correct labels. It must discover long-term strategies through trial, error, and generalization.',
+        },
+        drl: {
+          badge: 'Deep RL (DRL)',
+          color: '#9A72AC',
+          title: 'Deep Reinforcement Learning',
+          formula: '\\text{DRL} = \\text{RL} + \\text{Multi-Layer Nonlinear Approximators}',
+          data: 'High-dimensional <s, a, r> (e.g., pixels)',
+          body: 'Combines Reinforcement Learning with Deep Neural Networks. Deep nets act as multi-layered nonlinear function approximators, enabling RL agents to learn directly from massive state spaces like raw video frames.',
+        },
+      };
+
+      function selectMapNode(key) {
+        const info = MAP_INFO[key] || MAP_INFO.drl;
+        document.getElementById('mapSelectedBadge').textContent = `Selected: ${info.badge}`;
+
+        // Dim/highlight SVG nodes
+        document.querySelectorAll('#aiMapSvg .map-node').forEach((g) => {
+          const isTarget = g.dataset.node === key;
+          g.style.opacity = isTarget ? '1' : '0.68';
+          const shape = g.querySelector('.map-shape');
+          if (shape) {
+            shape.style.filter = isTarget ? 'url(#manimGlow)' : 'none';
+          }
+        });
+
+        const container = document.getElementById('mapNarrationContent');
+        container.innerHTML = `
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono" style="background:${info.color}22; border:1px solid ${info.color}66; color:${info.color}">
+            DATA FRAMING · ${info.data}
+          </div>
+          <h3 class="text-xl font-serif font-semibold text-manimWhite">${info.title}</h3>
+          <div class="p-3.5 rounded-xl bg-obsidian/90 border border-slate-700/80 text-center overflow-x-auto">
+            <div class="katex-block" style="color:${info.color}" data-tex="${info.formula}">${info.formula}</div>
+          </div>
+          <p class="text-sm text-slate-300 leading-relaxed">${info.body}</p>
+        `;
+        renderMath(container);
+      }
+
+      document.querySelectorAll('#aiMapSvg .map-node').forEach((g) => {
+        g.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectMapNode(g.dataset.node);
+        });
+      });
+
+      /* --- 3.2 Sequential Feedback (6x7 Hollow Perimeter Grid + Live Race) --- */
+      // Perimeter layout matching Week 1 Page 4: 6 cols (0..5), 7 rows (0..6)
+      const PERIM_COLS = 6;
+      const PERIM_ROWS = 7;
+
+      function getPerimReward(c, r) {
+        if (c === 0 && r === 0) return { text: 'Start', val: 0, type: 'start' };
+        if (c === 5 && r === 6) return { text: 'Goal 0', val: 0, type: 'goal' };
+        if (c === 5 && r === 5) return { text: '-100', val: -100, type: 'trap' };
+        if (r === 0 || c === 5) return { text: '-1', val: -1, type: 'top' };
+        if (c === 0 || r === 6) return { text: '-10', val: -10, type: 'bottom' };
+        return null; // Hollow interior
+      }
+
+      // Exact 11-step coordinates for both agents
+      const TOP_PATH = [
+        [0,0],[1,0],[2,0],[3,0],[4,0],[5,0],
+        [5,1],[5,2],[5,3],[5,4],[5,5],[5,6],
+      ];
+      const BOT_PATH = [
+        [0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],
+        [1,6],[2,6],[3,6],[4,6],[5,6],
+      ];
+      const TOP_CUM = [0, -1, -2, -3, -4, -5, -6, -7, -8, -9, -109, -109];
+      const BOT_CUM = [0, -10, -20, -30, -40, -50, -60, -70, -80, -90, -100, -100];
+
+      let seqStep = 0;
+      let seqTimer = null;
+
+      function perimCellXY(c, r) {
+        const size = 46, ox = 22, oy = 22;
+        return { x: ox + c * size, y: oy + r * size, cx: ox + c * size + size / 2, cy: oy + r * size + size / 2, size };
+      }
+
+      function buildSeqGrid() {
+        const svg = document.getElementById('seqGridSvg');
+        let html = '';
+
+        // Inner crimson forbidden area (cols 1..4, rows 1..5)
+        const inner = perimCellXY(1, 1);
+        html += `<rect x="${inner.x}" y="${inner.y}" width="${4 * 46}" height="${5 * 46}" rx="6" fill="rgba(252, 98, 85, 0.16)" stroke="#FC6255" stroke-opacity="0.35" stroke-width="1.5" />`;
+        html += `<text x="${inner.x + 92}" y="${inner.y + 110}" text-anchor="middle" fill="#FC6255" opacity="0.55" font-size="11" font-family="JetBrains Mono">BLOCKED INTERIOR</text>`;
+
+        // Draw perimeter tiles
+        for (let r = 0; r < PERIM_ROWS; r++) {
+          for (let c = 0; c < PERIM_COLS; c++) {
+            const info = getPerimReward(c, r);
+            if (!info) continue;
+            const p = perimCellXY(c, r);
+            let fill = '#131a29', stroke = 'rgba(88,196,221,0.3)', textFill = '#cbd5e1';
+            if (info.type === 'start') { fill = 'rgba(88,196,221,0.18)'; stroke = '#58C4DD'; textFill = '#58C4DD'; }
+            if (info.type === 'goal')  { fill = 'rgba(131,193,103,0.22)'; stroke = '#83C167'; textFill = '#83C167'; }
+            if (info.type === 'trap')  { fill = 'rgba(252,98,85,0.28)'; stroke = '#FC6255'; textFill = '#FC6255'; }
+            if (info.type === 'top')   { textFill = '#93c5fd'; }
+            if (info.type === 'bottom'){ textFill = '#fde68a'; }
+
+            html += `
+              <g>
+                <rect x="${p.x + 1.5}" y="${p.y + 1.5}" width="${p.size - 3}" height="${p.size - 3}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="1.4" />
+                <text x="${p.cx}" y="${p.cy + 4}" text-anchor="middle" fill="${textFill}" font-size="${info.type === 'goal' || info.type === 'start' ? '10.5' : '12'}" font-family="JetBrains Mono" font-weight="600">${info.text}</text>
+              </g>
+            `;
+          }
+        }
+
+        // Agent tokens (Greedy Top = Coral Red, Long-Term Bottom = Green)
+        const s0 = perimCellXY(0, 0);
+        html += `
+          <g id="seqAgentGreedy" style="transition: transform 0.35s cubic-bezier(0.22,1,0.36,1);" transform="translate(${s0.cx - 8}, ${s0.cy - 8})">
+            <circle r="9" fill="#FC6255" stroke="#ECEFF4" stroke-width="2" class="glow-red" />
+            <text y="3.5" text-anchor="middle" fill="#0b0e14" font-size="9" font-weight="800">G</text>
+          </g>
+          <g id="seqAgentLong" style="transition: transform 0.35s cubic-bezier(0.22,1,0.36,1);" transform="translate(${s0.cx + 8}, ${s0.cy + 8})">
+            <circle r="9" fill="#83C167" stroke="#ECEFF4" stroke-width="2" class="glow-green" />
+            <text y="3.5" text-anchor="middle" fill="#0b0e14" font-size="9" font-weight="800">L</text>
+          </g>
+        `;
+        svg.innerHTML = html;
+      }
+
+      function renderSeqChart(step) {
+        const svg = document.getElementById('seqChartSvg');
+        const ox = 44, oy = 24, w = 256, h = 200;
+        const xFor = (s) => ox + (s / 11) * w;
+        const yFor = (val) => oy + ((-val) / 120) * h; // 0 at top, -120 at bottom
+
+        let html = '';
+        // Gridlines
+        [0, -25, -50, -75, -100].forEach((v) => {
+          const y = yFor(v);
+          html += `<line x1="${ox}" y1="${y}" x2="${ox + w}" y2="${y}" stroke="rgba(148,163,184,0.16)" stroke-dasharray="3 3" />`;
+          html += `<text x="${ox - 6}" y="${y + 3.5}" text-anchor="end" fill="#64748b" font-size="9.5" font-family="JetBrains Mono">${v}</text>`;
+        });
+
+        // Axes
+        html += `<line x1="${ox}" y1="${oy}" x2="${ox}" y2="${oy + h}" stroke="#475569" stroke-width="1.3" />`;
+        html += `<line x1="${ox}" y1="${oy}" x2="${ox + w}" y2="${oy}" stroke="#475569" stroke-width="1.3" />`;
+        html += `<text x="${ox + w / 2}" y="${oy + h + 24}" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">Time Step t</text>`;
+
+        // Build polylines up to `step`
+        let ptsGreedy = '', ptsLong = '';
+        for (let i = 0; i <= step; i++) {
+          ptsGreedy += `${xFor(i)},${yFor(TOP_CUM[i])} `;
+          ptsLong   += `${xFor(i)},${yFor(BOT_CUM[i])} `;
+        }
+
+        html += `<polyline points="${ptsLong.trim()}" fill="none" stroke="#83C167" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="glow-green" />`;
+        html += `<polyline points="${ptsGreedy.trim()}" fill="none" stroke="#FC6255" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="glow-red" />`;
+
+        // Current dots
+        html += `<circle cx="${xFor(step)}" cy="${yFor(BOT_CUM[step])}" r="4.5" fill="#83C167" stroke="#ECEFF4" stroke-width="1.5" />`;
+        html += `<circle cx="${xFor(step)}" cy="${yFor(TOP_CUM[step])}" r="4.5" fill="#FC6255" stroke="#ECEFF4" stroke-width="1.5" />`;
+
+        // Crossover annotation when step >= 10
+        if (step >= 10) {
+          const cx = xFor(9.9), cy = yFor(-99);
+          html += `
+            <circle cx="${cx}" cy="${cy}" r="11" fill="none" stroke="#F4D03F" stroke-width="2" stroke-dasharray="3 2" class="glow-gold" />
+            <text x="${cx - 16}" y="${cy - 14}" text-anchor="end" fill="#F4D03F" font-size="10.5" font-weight="700" font-family="JetBrains Mono">CROSSOVER! (-100 trap)</text>
+          `;
+        }
+
+        svg.innerHTML = html;
+      }
+
+      function updateSeqStep(step) {
+        seqStep = step;
+        const [gc, gr] = TOP_PATH[step];
+        const [lc, lr] = BOT_PATH[step];
+        const gp = perimCellXY(gc, gr);
+        const lp = perimCellXY(lc, lr);
+
+        const offsetG = (step === 0 || step === 11) ? -8 : 0;
+        const offsetL = (step === 0 || step === 11) ? 8 : 0;
+        document.getElementById('seqAgentGreedy').setAttribute('transform', `translate(${gp.cx + offsetG}, ${gp.cy + offsetG})`);
+        document.getElementById('seqAgentLong').setAttribute('transform', `translate(${lp.cx + offsetL}, ${lp.cy + offsetL})`);
+
+        document.getElementById('seqStepLabel').textContent = `Step ${step} / 11`;
+        document.getElementById('seqGreedyScore').textContent = TOP_CUM[step];
+        document.getElementById('seqLongScore').textContent = BOT_CUM[step];
+
+        const insight = document.getElementById('seqDynamicInsight');
+        if (step === 0) {
+          insight.innerHTML = 'Press <strong class="text-manimBlue">Play Comparison</strong> to watch both agents race. For 9 straight steps, the top path looks effortlessly superior—until Step 10 flips the entire outcome.';
+        } else if (step <= 9) {
+          insight.innerHTML = `At Step <strong>${step}</strong>, the Greedy agent is crushing it (<span class="font-mono text-manimRed">${TOP_CUM[step]}</span> vs <span class="font-mono text-manimGreen">${BOT_CUM[step]}</span>). Short-term feedback makes the top route look unbeatable...`;
+        } else if (step === 10) {
+          insight.innerHTML = `<strong class="text-manimGold">TRAP SPRUNG!</strong> Right before the goal, the Greedy agent hits <span class="font-mono text-manimRed">-100</span> and plunges to <span class="font-mono text-manimRed">-109</span>, dropping behind the Long-Term agent (<span class="font-mono text-manimGreen">-100</span>)!`;
+        } else {
+          insight.innerHTML = `<strong class="text-manimGreen">Long-Term Agent Wins (-100 vs -109)!</strong> Both reach the Goal in 11 steps, proving why RL must weigh delayed consequences rather than greedy immediate rewards.`;
+        }
+
+        renderSeqChart(step);
+      }
+
+      function stopSeqRace() {
+        if (seqTimer) {
+          clearInterval(seqTimer);
+          seqTimer = null;
+        }
+      }
+
+      document.getElementById('btnPlaySeqRace').addEventListener('click', () => {
+        stopSeqRace();
+        if (seqStep >= 11) updateSeqStep(0);
+        seqTimer = setInterval(() => {
+          if (seqStep < 11) {
+            updateSeqStep(seqStep + 1);
+          } else {
+            stopSeqRace();
+          }
+        }, 480);
+      });
+
+      document.getElementById('btnResetSeqRace').addEventListener('click', () => {
+        stopSeqRace();
+        updateSeqStep(0);
+      });
+
+      /* --- 3.3 Evaluative Feedback (Fog of War) --- */
+      let fogMode = 'agent'; // 'agent' or 'full'
+      const fogRevealed = new Set(['3,6']); // Agent starts at bottom row (3,6) showing -10
+
+      function renderFogGrid() {
+        const svg = document.getElementById('fogGridSvg');
+        let html = '';
+
+        // Inner block
+        const inner = perimCellXY(1, 1);
+        html += `<rect x="${inner.x}" y="${inner.y}" width="${4 * 46}" height="${5 * 46}" rx="6" fill="rgba(252, 98, 85, ${fogMode === 'full' ? 0.16 : 0.22})" stroke="#FC6255" stroke-opacity="${fogMode === 'full' ? 0.35 : 0.18}" stroke-width="1.5" />`;
+
+        for (let r = 0; r < PERIM_ROWS; r++) {
+          for (let c = 0; c < PERIM_COLS; c++) {
+            const info = getPerimReward(c, r);
+            if (!info) continue;
+            const p = perimCellXY(c, r);
+            const k = `${c},${r}`;
+            const isAgentTile = (c === 3 && r === 6);
+            const visible = fogMode === 'full' || fogRevealed.has(k);
+
+            if (visible) {
+              let fill = '#131a29', stroke = 'rgba(88,196,221,0.35)', textFill = '#cbd5e1';
+              if (info.type === 'start') { fill = 'rgba(88,196,221,0.18)'; stroke = '#58C4DD'; textFill = '#58C4DD'; }
+              if (info.type === 'goal')  { fill = 'rgba(131,193,103,0.22)'; stroke = '#83C167'; textFill = '#83C167'; }
+              if (info.type === 'trap')  { fill = 'rgba(252,98,85,0.28)'; stroke = '#FC6255'; textFill = '#FC6255'; }
+              if (isAgentTile)           { fill = 'rgba(244,208,63,0.18)'; stroke = '#F4D03F'; textFill = '#F4D03F'; }
+
+              html += `
+                <g>
+                  <rect x="${p.x + 1.5}" y="${p.y + 1.5}" width="${p.size - 3}" height="${p.size - 3}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${isAgentTile ? 2.2 : 1.4}" />
+                  <text x="${p.cx}" y="${p.cy + (isAgentTile ? -6 : 4)}" text-anchor="middle" fill="${textFill}" font-size="${info.type === 'goal' || info.type === 'start' ? '10' : '12'}" font-family="JetBrains Mono" font-weight="700">${info.text}</text>
+                  ${isAgentTile ? `<circle cx="${p.cx}" cy="${p.cy + 10}" r="7.5" fill="#F4D03F" stroke="#0b0e14" stroke-width="1.5" class="glow-gold" /><text x="${p.cx}" y="${p.cy + 13}" text-anchor="middle" fill="#0b0e14" font-size="8.5" font-weight="800">A</text>` : ''}
+                </g>
+              `;
+            } else {
+              // Shrouded Fog Tile (clickable to simulate exploration!)
+              html += `
+                <g class="fog-tile cursor-pointer" data-c="${c}" data-r="${r}">
+                  <rect x="${p.x + 1.5}" y="${p.y + 1.5}" width="${p.size - 3}" height="${p.size - 3}" rx="6" fill="rgba(18, 22, 34, 0.96)" stroke="rgba(252, 98, 85, 0.25)" stroke-width="1.2" />
+                  <text x="${p.cx}" y="${p.cy + 4}" text-anchor="middle" fill="#475569" font-size="13" font-family="JetBrains Mono">?</text>
+                </g>
+              `;
+            }
+          }
+        }
+
+        // Fog of War overlay banner when in agent mode and only 1 tile revealed
+        if (fogMode === 'agent') {
+          html += `<text x="${inner.x + 92}" y="${inner.y + 106}" text-anchor="middle" fill="#FC6255" opacity="0.7" font-size="12" font-family="JetBrains Mono" font-weight="600">FOG OF WAR</text>`;
+          html += `<text x="${inner.x + 92}" y="${inner.y + 124}" text-anchor="middle" fill="#94a3b8" opacity="0.7" font-size="9.5" font-family="Inter">Click '?' tiles to explore</text>`;
+        }
+
+        svg.innerHTML = html;
+
+        // Bind click to explore individual shrouded tiles
+        svg.querySelectorAll('.fog-tile').forEach((g) => {
+          g.addEventListener('click', () => {
+            const c = Number(g.dataset.c), r = Number(g.dataset.r);
+            fogRevealed.add(`${c},${r}`);
+            const info = getPerimReward(c, r);
+            document.getElementById('fogObservationBox').textContent = `Explored (${c},${r}) → Reward: ${info.text}`;
+            renderFogGrid();
+          });
+        });
+      }
+
+      function setFogMode(mode) {
+        fogMode = mode;
+        const btnA = document.getElementById('btnFogAgent');
+        const btnF = document.getElementById('btnFogFull');
+        if (mode === 'agent') {
+          btnA.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold manim-smooth bg-manimGold/20 text-manimGold border border-manimGold/50';
+          btnF.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold manim-smooth text-slate-400 border border-transparent';
+          document.getElementById('fogQuestionText').innerHTML = '"Wait... is <span class="text-manimGold font-mono">-10</span> terrible, or is it actually the <em>best</em> path on this board?"';
+        } else {
+          btnF.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold manim-smooth bg-manimBlue/20 text-manimBlue border border-manimBlue/50';
+          btnA.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold manim-smooth text-slate-400 border border-transparent';
+          document.getElementById('fogQuestionText').innerHTML = 'With full god-view, you can compare <span class="font-mono text-manimGreen">-100</span> vs <span class="font-mono text-manimRed">-109</span>—but real RL agents <em>never</em> start with this map!';
+        }
+        renderFogGrid();
+      }
+
+      document.getElementById('btnFogAgent').addEventListener('click', () => setFogMode('agent'));
+      document.getElementById('btnFogFull').addEventListener('click', () => setFogMode('full'));
+      document.getElementById('btnFogResetExplore').addEventListener('click', () => {
+        fogRevealed.clear();
+        fogRevealed.add('3,6');
+        document.getElementById('fogObservationBox').textContent = 'Observed Reward: -10';
+        setFogMode('agent');
+      });
+
+      /* --- 3.4 Sampled Feedback (Pixel Inspector & Scale Zoom) --- */
+      let scaleZoomed = false;
+      document.getElementById('btnRandomizePixel').addEventListener('click', () => {
+        const r = Math.floor(Math.random() * 256);
+        const g = Math.floor(Math.random() * 256);
+        const b = Math.floor(Math.random() * 256);
+        const px = 20 + Math.floor(Math.random() * 185);
+        const py = 20 + Math.floor(Math.random() * 105);
+        document.getElementById('samplePixelBox').setAttribute('x', px);
+        document.getElementById('samplePixelBox').setAttribute('y', py);
+        document.getElementById('pixelColorPreview').setAttribute('fill', `rgb(${r}, ${g}, ${b})`);
+        document.getElementById('pixelRgbText').textContent = `R:${String(r).padStart(3)} G:${String(g).padStart(3)} B:${String(b).padStart(3)}`;
+      });
+
+      document.getElementById('btnZoomScale').addEventListener('click', () => {
+        scaleZoomed = !scaleZoomed;
+        const barU = document.getElementById('barUniverse');
+        const btn = document.getElementById('btnZoomScale');
+        const cap = document.getElementById('scaleZoomCaption');
+        if (scaleZoomed) {
+          barU.style.width = '18%';
+          btn.textContent = 'Reset True Scale (1×)';
+          cap.innerHTML = 'Zoomed in <strong>500×</strong>! At this magnification, the Atari state-count bar would stretch <strong>500 screen widths</strong> to the right.';
+        } else {
+          barU.style.width = '0.4%';
+          btn.textContent = 'Zoom In 500× on Universe Bar';
+          cap.innerHTML = 'Even on a logarithmic digit-count scale, the number of atoms in the entire observable universe is <strong class="text-manimGold">0.034%</strong> the length of the Atari state count!';
+        }
+      });
+
+      /* ====================================================================
+       * 4. CHAPTER 2: WHY FIXED PLANS FAIL (4x3 GRIDWORLD + MONTE CARLO)
+       * ==================================================================== */
+      const FIXED_SEQ = ['UP', 'UP', 'RIGHT', 'RIGHT', 'RIGHT'];
+      const CH2_PATH1_CELLS = [[1,1],[1,2],[1,3],[2,3],[3,3],[4,3]];
+      const CH2_PATH2_CELLS = [[1,1],[2,1],[3,1],[3,2],[3,3],[4,3]];
+
+      let ch2AnimTimer = null;
+      let ch2ParticleRaf = null;
+      let mcStats = { top: 0, bot: 0, pit: 0, miss: 0, total: 0 };
+
+      /** Renders the base 4x3 gridworld into any target SVG element. */
+      function renderBase4x3Svg(svgEl, opts = {}) {
+        const { showCoords = true, extraMarkup = '' } = opts;
+        let html = `
+          <defs>
+            <marker id="${svgEl.id}-arrowBlue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#58C4DD" />
+            </marker>
+            <marker id="${svgEl.id}-arrowGold" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#F4D03F" />
+            </marker>
+            <marker id="${svgEl.id}-arrowGreen" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#83C167" />
+            </marker>
+            <marker id="${svgEl.id}-arrowRed" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#FC6255" />
+            </marker>
+            <pattern id="${svgEl.id}-hatch" width="10" height="10" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="10" stroke="#475569" stroke-width="2" />
+            </pattern>
+          </defs>
+        `;
+
+        // Axis labels (Columns 1..4, Rows 1..3)
+        for (let x = 1; x <= GRID_W; x++) {
+          const g = gridToSvg(x, 1);
+          html += `<text x="${g.cx}" y="346" text-anchor="middle" fill="#64748b" font-size="11" font-family="JetBrains Mono">${x}</text>`;
+        }
+        for (let y = 1; y <= GRID_H; y++) {
+          const g = gridToSvg(1, y);
+          html += `<text x="20" y="${g.cy + 4}" text-anchor="middle" fill="#64748b" font-size="11" font-family="JetBrains Mono">${y}</text>`;
+        }
+
+        // Draw 12 cells
+        for (let y = 1; y <= GRID_H; y++) {
+          for (let x = 1; x <= GRID_W; x++) {
+            const g = gridToSvg(x, y);
+            let fill = '#121826', stroke = 'rgba(88, 196, 221, 0.28)', label = '';
+            let sw = 1.5;
+
+            if (isWall(x, y)) {
+              fill = `url(#${svgEl.id}-hatch)`;
+              stroke = '#475569';
+              label = `<text x="${g.cx}" y="${g.cy + 4}" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="JetBrains Mono" font-weight="600">WALL</text>`;
+            } else if (isGoal(x, y)) {
+              fill = 'rgba(131, 193, 103, 0.22)';
+              stroke = '#83C167';
+              sw = 2.2;
+              label = `
+                <text x="${g.cx}" y="${g.cy + 2}" text-anchor="middle" fill="#83C167" font-size="22" font-family="JetBrains Mono" font-weight="700">+1</text>
+                <text x="${g.cx}" y="${g.cy + 22}" text-anchor="middle" fill="#a7f3d0" font-size="10" font-family="JetBrains Mono">GOAL</text>
+              `;
+            } else if (isPit(x, y)) {
+              fill = 'rgba(252, 98, 85, 0.22)';
+              stroke = '#FC6255';
+              sw = 2.2;
+              label = `
+                <text x="${g.cx}" y="${g.cy + 2}" text-anchor="middle" fill="#FC6255" font-size="22" font-family="JetBrains Mono" font-weight="700">-1</text>
+                <text x="${g.cx}" y="${g.cy + 22}" text-anchor="middle" fill="#fecaca" font-size="10" font-family="JetBrains Mono">PIT</text>
+              `;
+            } else if (x === START_CELL.x && y === START_CELL.y && opts.showStartTag !== false) {
+              label = `<text x="${g.x0 + 8}" y="${g.y0 + g.h - 8}" fill="#58C4DD" font-size="9.5" font-family="JetBrains Mono" font-weight="600">START</text>`;
+            }
+
+            if (opts.cellFillFn && !isWall(x, y) && !isTerminal(x, y)) {
+              fill = opts.cellFillFn(x, y);
+            }
+            if (opts.selectedCell && opts.selectedCell.x === x && opts.selectedCell.y === y) {
+              stroke = '#F4D03F';
+              sw = 2.6;
+            }
+
+            html += `
+              <g class="grid-cell ${opts.clickable ? 'cursor-pointer' : ''}" data-x="${x}" data-y="${y}">
+                <rect x="${g.x0 + 3}" y="${g.y0 + 3}" width="${g.w - 6}" height="${g.h - 6}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />
+                ${showCoords && !isWall(x, y) ? `<text x="${g.x0 + 10}" y="${g.y0 + 18}" fill="#64748b" font-size="9.5" font-family="JetBrains Mono">(${x},${y})</text>` : ''}
+                ${label}
+              </g>
+            `;
+          }
+        }
+
+        html += extraMarkup;
+        svgEl.innerHTML = html;
+      }
+
+      function buildPathPolyline(cells, offsetX = 0, offsetY = 0) {
+        return cells.map(([x, y]) => {
+          const g = gridToSvg(x, y);
+          return `${g.cx + offsetX},${g.cy + offsetY}`;
+        }).join(' ');
+      }
+
+      function renderCh2Grid(mode = 'both', highlightStep = null) {
+        const svg = document.getElementById('ch2GridSvg');
+        let extra = '';
+
+        // Draw Path 1 (Blue, Top Edge)
+        if (mode === 'both' || mode === 'path1') {
+          const slice = (mode === 'path1' && highlightStep !== null) ? CH2_PATH1_CELLS.slice(0, highlightStep + 1) : CH2_PATH1_CELLS;
+          if (slice.length > 1) {
+            extra += `<polyline points="${buildPathPolyline(slice, 0, -6)}" fill="none" stroke="#58C4DD" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ch2GridSvg-arrowBlue)" class="glow-blue" />`;
+          }
+          // Step probability badges along Path 1
+          const badges1 = [
+            { x: 1, y: 1.5, t: '0.8' }, { x: 1, y: 2.5, t: '0.8' },
+            { x: 1.5, y: 3, t: '0.8' }, { x: 2.5, y: 3, t: '0.8' }, { x: 3.5, y: 3, t: '0.8' },
+          ];
+          badges1.forEach((b, idx) => {
+            if (mode === 'path1' && highlightStep !== null && idx >= highlightStep) return;
+            const p = gridToSvg(b.x, b.y);
+            extra += `
+              <rect x="${p.cx - 15}" y="${p.cy - 18}" width="30" height="17" rx="5" fill="#0b0e14" stroke="#58C4DD" stroke-width="1.1" />
+              <text x="${p.cx}" y="${p.cy - 6.5}" text-anchor="middle" fill="#58C4DD" font-size="10" font-family="JetBrains Mono" font-weight="700">${b.t}</text>
+            `;
+          });
+        }
+
+        // Draw Path 2 (Gold, Bottom Slip Route)
+        if (mode === 'both' || mode === 'path2') {
+          const slice = (mode === 'path2' && highlightStep !== null) ? CH2_PATH2_CELLS.slice(0, highlightStep + 1) : CH2_PATH2_CELLS;
+          if (slice.length > 1) {
+            extra += `<polyline points="${buildPathPolyline(slice, 0, 6)}" fill="none" stroke="#F4D03F" stroke-width="3.6" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ch2GridSvg-arrowGold)" class="glow-gold" />`;
+          }
+          const badges2 = [
+            { x: 1.5, y: 1, t: '0.1' }, { x: 2.5, y: 1, t: '0.1' },
+            { x: 3, y: 1.5, t: '0.1' }, { x: 3, y: 2.5, t: '0.1' }, { x: 3.5, y: 3, t: '0.8' },
+          ];
+          badges2.forEach((b, idx) => {
+            if (mode === 'path2' && highlightStep !== null && idx >= highlightStep) return;
+            const p = gridToSvg(b.x, b.y);
+            const dy = idx === 4 ? 12 : 4;
+            extra += `
+              <rect x="${p.cx - 15}" y="${p.cy + dy}" width="30" height="17" rx="5" fill="#0b0e14" stroke="#F4D03F" stroke-width="1.1" />
+              <text x="${p.cx}" y="${p.cy + dy + 11.5}" text-anchor="middle" fill="#F4D03F" font-size="10" font-family="JetBrains Mono" font-weight="700">${b.t}</text>
+            `;
+          });
+        }
+
+        // Agent dot when animating Path 1 or Path 2 or Single Sim
+        if ((mode === 'path1' || mode === 'path2') && highlightStep !== null) {
+          const arr = mode === 'path1' ? CH2_PATH1_CELLS : CH2_PATH2_CELLS;
+          const [ax, ay] = arr[Math.min(highlightStep, arr.length - 1)];
+          const g = gridToSvg(ax, ay);
+          const col = mode === 'path1' ? '#58C4DD' : '#F4D03F';
+          extra += `<circle cx="${g.cx}" cy="${g.cy}" r="11" fill="${col}" stroke="#ECEFF4" stroke-width="2.5" class="${mode === 'path1' ? 'glow-blue' : 'glow-gold'}" />`;
+        }
+
+        renderBase4x3Svg(svg, { extraMarkup: extra });
+
+        // Highlight corresponding math box
+        document.getElementById('eqBoxPath1').style.opacity = mode === 'path2' ? '0.45' : '1';
+        document.getElementById('eqBoxPath2').style.opacity = mode === 'path1' ? '0.45' : '1';
+      }
+
+      function stopCh2Animations() {
+        if (ch2AnimTimer) { clearInterval(ch2AnimTimer); ch2AnimTimer = null; }
+        if (ch2ParticleRaf) { cancelAnimationFrame(ch2ParticleRaf); ch2ParticleRaf = null; }
+        const canvas = document.getElementById('ch2ParticleCanvas');
+        if (canvas) {
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+
+      function animatePresetPath(mode) {
+        stopCh2Animations();
+        let step = 0;
+        renderCh2Grid(mode, 0);
+        ch2AnimTimer = setInterval(() => {
+          step++;
+          renderCh2Grid(mode, step);
+          if (step >= 5) {
+            clearInterval(ch2AnimTimer);
+            ch2AnimTimer = null;
+          }
+        }, 420);
+      }
+
+      document.getElementById('btnAnimPath1').addEventListener('click', () => animatePresetPath('path1'));
+      document.getElementById('btnAnimPath2').addEventListener('click', () => animatePresetPath('path2'));
+      document.getElementById('btnShowBothPaths').addEventListener('click', () => {
+        stopCh2Animations();
+        renderCh2Grid('both');
+      });
+
+      /* --- Live Monte Carlo Simulator (Single Run + 500 Glowing Particles) --- */
+      function resizeCh2Canvas() {
+        const canvas = document.getElementById('ch2ParticleCanvas');
+        if (!canvas || !canvas.parentElement) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      }
+      window.addEventListener('resize', resizeCh2Canvas);
+
+      function updateMcUI() {
+        document.getElementById('mcTopCount').textContent = mcStats.top;
+        document.getElementById('mcBotCount').textContent = mcStats.bot;
+        document.getElementById('mcPitCount').textContent = mcStats.pit;
+        document.getElementById('mcMissCount').textContent = mcStats.miss;
+        document.getElementById('mcTotalRunsLabel').textContent = `${mcStats.total} total runs`;
+        if (mcStats.total > 0) {
+          const pct = (((mcStats.top + mcStats.bot) / mcStats.total) * 100).toFixed(2);
+          document.getElementById('mcEmpiricalPct').textContent = `${pct}%`;
+        } else {
+          document.getElementById('mcEmpiricalPct').textContent = '—';
+        }
+      }
+
+      function simulateFixedSequenceOnce() {
+        let x = START_CELL.x, y = START_CELL.y;
+        const trace = [{ x, y, cmd: null, kind: null, actualDir: null, bounced: false }];
+        let endedEarly = false;
+        let outcome = 'miss';
+
+        for (let i = 0; i < FIXED_SEQ.length; i++) {
+          if (isTerminal(x, y)) { endedEarly = true; break; }
+          const cmd = FIXED_SEQ[i];
+          const res = sampleMove(x, y, cmd);
+          x = res.x; y = res.y;
+          trace.push({ x, y, cmd, kind: res.kind, actualDir: res.actualDir, bounced: res.bounced });
+          if (isGoal(x, y)) { outcome = 'goal'; break; }
+          if (isPit(x, y))  { outcome = 'pit'; break; }
+        }
+
+        if (outcome === 'goal') {
+          // Distinguish Top Path vs Bottom Slip Path by checking step 1 coordinate
+          const isTop = trace[1] && trace[1].x === 1 && trace[1].y === 2;
+          outcome = isTop ? 'top' : 'bot';
+        }
+        return { trace, outcome, endedEarly };
+      }
+
+      // Single Run Animated Step-by-Step
+      document.getElementById('btnSimSingle').addEventListener('click', () => {
+        stopCh2Animations();
+        const run = simulateFixedSequenceOnce();
+        const logEl = document.getElementById('ch2RunLog');
+        logEl.innerHTML = `<div class="text-manimBlue font-semibold">▸ New Run from Start (1,1)</div>`;
+
+        let i = 0;
+        const drawStep = () => {
+          const cur = run.trace[i];
+          const pts = run.trace.slice(0, i + 1).map((t) => {
+            const g = gridToSvg(t.x, t.y);
+            return `${g.cx},${g.cy}`;
+          }).join(' ');
+          const gCur = gridToSvg(cur.x, cur.y);
+          const color = run.outcome === 'pit' && i === run.trace.length - 1 ? '#FC6255'
+                      : (run.outcome === 'top' || run.outcome === 'bot') && i === run.trace.length - 1 ? '#83C167'
+                      : '#58C4DD';
+          const extra = `
+            ${i > 0 ? `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+            <circle cx="${gCur.cx}" cy="${gCur.cy}" r="11" fill="${color}" stroke="#ECEFF4" stroke-width="2.5" />
+          `;
+          renderBase4x3Svg(document.getElementById('ch2GridSvg'), { extraMarkup: extra });
+
+          if (i > 0) {
+            const tag = cur.kind === 'ok' ? '<span class="text-manimGreen">OK (0.8)</span>'
+                      : cur.kind === 'slipL' ? '<span class="text-manimGold">Slip L (0.1)</span>'
+                      : '<span class="text-manimGold">Slip R (0.1)</span>';
+            const bounceNote = cur.bounced ? ' [wall bounce]' : '';
+            logEl.innerHTML += `<div>Step ${i}: ${cur.cmd} → ${tag} → (${cur.x},${cur.y})${bounceNote}</div>`;
+            logEl.scrollTop = logEl.scrollHeight;
+          }
+
+          if (i === run.trace.length - 1) {
+            mcStats[run.outcome]++;
+            mcStats.total++;
+            updateMcUI();
+            const summary = run.outcome === 'top' ? '<span class="text-manimGreen font-bold">✓ Reached +1 Goal via Top Path!</span>'
+                          : run.outcome === 'bot' ? '<span class="text-manimGold font-bold">★ RARE! Reached +1 Goal via Bottom Slips!</span>'
+                          : run.outcome === 'pit' ? '<span class="text-manimRed font-bold">✗ Fell into -1 Pit!</span>'
+                          : `<span class="text-slate-400 font-bold">• Ended stranded at (${cur.x},${cur.y}).</span>`;
+            logEl.innerHTML += `<div class="pt-1">${summary}</div>`;
+            logEl.scrollTop = logEl.scrollHeight;
+            clearInterval(ch2AnimTimer);
+            ch2AnimTimer = null;
+          }
+          i++;
+        };
+
+        drawStep();
+        ch2AnimTimer = setInterval(drawStep, 380);
+      });
+
+      // Launch 500 Glowing Particles Simultaneously
+      document.getElementById('btnSim500').addEventListener('click', () => {
+        stopCh2Animations();
+        resizeCh2Canvas();
+        renderBase4x3Svg(document.getElementById('ch2GridSvg'));
+
+        const N = 500;
+        const particles = [];
+        let batchTop = 0, batchBot = 0, batchPit = 0, batchMiss = 0;
+
+        for (let k = 0; k < N; k++) {
+          const run = simulateFixedSequenceOnce();
+          if (run.outcome === 'top') batchTop++;
+          else if (run.outcome === 'bot') batchBot++;
+          else if (run.outcome === 'pit') batchPit++;
+          else batchMiss++;
+
+          // Pre-assign small random jitter so particle streams look organic & luminous
+          const jitterX = (Math.random() - 0.5) * 26;
+          const jitterY = (Math.random() - 0.5) * 26;
+          const delay = Math.random() * 0.25;
+          particles.push({ trace: run.trace, outcome: run.outcome, jx: jitterX, jy: jitterY, delay });
+        }
+
+        const canvas = document.getElementById('ch2ParticleCanvas');
+        const ctx = canvas.getContext('2d');
+        const startTime = performance.now();
+        const duration = 2200; // ms
+
+        function frame(now) {
+          const elapsed = (now - startTime) / duration;
+          const scaleX = canvas.width / 480;
+          const scaleY = canvas.height / 360;
+
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          for (let k = 0; k < particles.length; k++) {
+            const p = particles[k];
+            const localT = Math.max(0, Math.min(1, (elapsed - p.delay) / (1 - p.delay)));
+            const segCount = p.trace.length - 1;
+            const exactIdx = localT * segCount;
+            const idx0 = Math.min(segCount, Math.floor(exactIdx));
+            const idx1 = Math.min(segCount, idx0 + 1);
+            const frac = exactIdx - idx0;
+            // Smooth ease per segment
+            const ease = frac * frac * (3 - 2 * frac);
+
+            const g0 = gridToSvg(p.trace[idx0].x, p.trace[idx0].y);
+            const g1 = gridToSvg(p.trace[idx1].x, p.trace[idx1].y);
+            const px = (g0.cx + (g1.cx - g0.cx) * ease + p.jx) * scaleX;
+            const py = (g0.cy + (g1.cy - g0.cy) * ease + p.jy) * scaleY;
+
+            const col = p.outcome === 'top' ? 'rgba(88, 196, 221, 0.85)'
+                      : p.outcome === 'bot' ? 'rgba(244, 208, 63, 0.98)'
+                      : p.outcome === 'pit' ? 'rgba(252, 98, 85, 0.85)'
+                      : 'rgba(154, 114, 172, 0.72)';
+
+            ctx.beginPath();
+            ctx.arc(px, py, (p.outcome === 'bot' ? 4.2 : 2.6) * (window.devicePixelRatio || 1), 0, Math.PI * 2);
+            ctx.fillStyle = col;
+            ctx.fill();
+          }
+
+          if (elapsed < 1.05) {
+            ch2ParticleRaf = requestAnimationFrame(frame);
+          } else {
+            ch2ParticleRaf = null;
+          }
+        }
+
+        ch2ParticleRaf = requestAnimationFrame(frame);
+
+        mcStats.top += batchTop;
+        mcStats.bot += batchBot;
+        mcStats.pit += batchPit;
+        mcStats.miss += batchMiss;
+        mcStats.total += N;
+        updateMcUI();
+
+        const batchPct = (((batchTop + batchBot) / N) * 100).toFixed(1);
+        const logEl = document.getElementById('ch2RunLog');
+        logEl.innerHTML = `
+          <div class="text-purple-300 font-semibold">▸ Launched 500 Agents Simultaneously</div>
+          <div class="text-manimBlue">• Goal (Top Path): ${batchTop} / 500</div>
+          <div class="text-manimGold">• Goal (Bottom Slips): ${batchBot} / 500 (expected ~0.04)</div>
+          <div class="text-manimRed">• Fell in -1 Pit: ${batchPit} / 500</div>
+          <div class="text-slate-400">• Stranded elsewhere: ${batchMiss} / 500</div>
+          <div class="text-manimWhite pt-1">Batch Success: <strong class="text-manimGold">${batchPct}%</strong> (Theoretical: 32.78%)</div>
+        `;
+      });
+
+      document.getElementById('btnResetSim').addEventListener('click', () => {
+        stopCh2Animations();
+        mcStats = { top: 0, bot: 0, pit: 0, miss: 0, total: 0 };
+        updateMcUI();
+        renderCh2Grid('both');
+        document.getElementById('ch2RunLog').innerHTML = '<div class="text-slate-500">Counters cleared. Ready for new simulation.</div>';
+      });
+
+      /* ====================================================================
+       * 5. CHAPTER 3: MARKOV DECISION PROCESSES (MDPs) & POLICIES
+       * ==================================================================== */
+      let ch3SelectedMdp = 'T';
+      let ch3Cell = { x: 1, y: 1 };
+      let ch3Action = 'UP';
+      let ch3PolicyView = 'policy'; // 'policy' or 'fixed'
+
+      const MDP_DOCS = {
+        S: {
+          tag: 'COMPONENT 1 · STATES (S)',
+          color: '#58C4DD',
+          title: 'States, Markov Property & Stationarity',
+          tex: '\\Pr(S_{t+1} \\mid S_t, A_t, S_{t-1}, \\dots, S_0) = \\Pr(S_{t+1} \\mid S_t, A_t)',
+          body: `
+            <p>The state space <strong>S</strong> is the set of tokens describing every configuration the agent can be in (here, the 11 open tiles).</p>
+            <ul class="space-y-2 text-xs text-slate-300 list-disc pl-4">
+              <li><strong class="text-manimBlue">Markov Property ("Only the present matters"):</strong> Your future depends <em>only</em> on your current state and action—never on the path you took to get here.</li>
+              <li><strong class="text-manimGold">Stationarity:</strong> The physics and rules of the world do not drift over time.</li>
+            </ul>
+          `,
+        },
+        A: {
+          tag: 'COMPONENT 2 · ACTIONS A(s)',
+          color: '#5CD0B3',
+          title: 'Available Actions in Each State',
+          tex: 'a \\in A(s) = \\{\\text{UP},\\; \\text{DOWN},\\; \\text{LEFT},\\; \\text{RIGHT}\\}',
+          body: `
+            <p><strong>A(s)</strong> defines the set of moves an agent is permitted to execute from state <em>s</em>. Click any direction button above the grid to inspect how each action behaves from your selected tile.</p>
+            <p class="text-xs text-slate-400">In general MDPs, available actions can vary by state (for example, legal chess moves depend on the board position).</p>
+          `,
+        },
+        T: {
+          tag: 'COMPONENT 3 · TRANSITION MODEL T(s, a, s\')',
+          color: '#F4D03F',
+          title: 'The Physics of an Uncertain World',
+          tex: 'T(s, a, s\') \\sim \\Pr(s\' \\mid s, a), \\quad \\sum_{s\'} T(s, a, s\') = 1',
+          body: `
+            <p>The transition model encodes the stochastic dynamics of the world. Because actions can bounce off borders or the obstacle at <span class="font-mono text-slate-200">(2,2)</span>, probabilities landing in the same destination automatically sum together.</p>
+            <p class="text-xs text-manimGold">Try clicking tile <strong>(1,1)</strong> and selecting <strong>LEFT</strong>: the 0.8 intended bounce and 0.1 bottom-wall slip merge into a <strong>0.9</strong> self-loop!</p>
+          `,
+        },
+        R: {
+          tag: 'COMPONENT 4 · REWARD FUNCTION R(s)',
+          color: '#FC6255',
+          title: 'Rewards & Temporal Credit Assignment',
+          tex: 'R(s), \\; R(s, a), \\; \\text{or } R(s, a, s\') \\in \\mathbb{R}',
+          body: `
+            <p>Rewards provide the scalar signal defining the task goal (<span class="font-mono text-manimGreen">+1</span> at the Goal, <span class="font-mono text-manimRed">-1</span> at the Pit, and small living charges in between).</p>
+            <div class="p-3 rounded-xl bg-manimRed/10 border border-manimRed/30 text-xs text-slate-200">
+              <strong class="text-manimRed">Temporal Credit Assignment Problem:</strong> Because big rewards are often delayed until the end of a game, how do you know <em>which</em> earlier move actually caused the win or loss?
+            </div>
+          `,
+        },
+        Pi: {
+          tag: 'COMPONENT 5 · POLICY π(s) → a',
+          color: '#83C167',
+          title: 'A Policy is a Vector Field, Not a Script',
+          tex: '\\pi : S \\to A, \\qquad \\pi^*(s) = \\text{Optimal Policy}',
+          body: `
+            <p>A <strong>policy</strong> is the solution to an MDP. Rather than outputting a rigid sequence of moves, <span class="font-serif italic">π(s)</span> prescribes the best action for <em>every</em> state.</p>
+            <p class="text-xs text-slate-300">Toggle between <strong>Policy Field π*(s)</strong> and <strong>Fixed Sequence</strong> on the stage: if a stochastic slip knocks you onto <span class="font-mono text-manimGold">(2,1)</span>, a fixed sequence is helpless—whereas a policy instantly redirects you home.</p>
+          `,
+        },
+      };
+
+      function renderCh3Grid() {
+        const svg = document.getElementById('ch3GridSvg');
+        let extra = '';
+        const readout = document.getElementById('ch3TransitionReadout');
+
+        if (ch3SelectedMdp === 'Pi') {
+          if (ch3PolicyView === 'policy') {
+            // Compute exact optimal policy at R = -0.04
+            const solved = solveValueIteration(-0.04);
+            for (let y = 1; y <= GRID_H; y++) {
+              for (let x = 1; x <= GRID_W; x++) {
+                if (isWall(x, y) || isTerminal(x, y)) continue;
+                const g = gridToSvg(x, y);
+                const act = solved.policy[cellKey(x, y)];
+                const ang = DIRS[act].angle;
+                extra += `
+                  <g transform="translate(${g.cx}, ${g.cy}) rotate(${ang})">
+                    <line x1="-18" y1="0" x2="14" y2="0" stroke="#83C167" stroke-width="3.6" stroke-linecap="round" class="glow-green" />
+                    <polygon points="22,0 10,-7 10,7" fill="#83C167" />
+                  </g>
+                `;
+              }
+            }
+            readout.innerHTML = `<span class="text-manimGreen">✓ Policy Field π*(s):</span> <span class="text-slate-300">Every state has a recovery action—no matter where noise pushes you, π* guides you safely to +1.</span>`;
+          } else {
+            // Show Fragile Fixed Sequence + highlighted slip catastrophe at (2,1)
+            extra += `<polyline points="${buildPathPolyline(CH2_PATH1_CELLS)}" fill="none" stroke="#58C4DD" stroke-width="3.5" stroke-dasharray="6 4" marker-end="url(#ch3GridSvg-arrowBlue)" />`;
+            const g11 = gridToSvg(1, 1);
+            const g21 = gridToSvg(2, 1);
+            extra += `<line x1="${g11.cx + 12}" y1="${g11.cy}" x2="${g21.cx - 18}" y2="${g21.cy}" stroke="#FC6255" stroke-width="3" marker-end="url(#ch3GridSvg-arrowRed)" />`;
+            extra += `<text x="${g21.cx}" y="${g21.cy - 4}" text-anchor="middle" fill="#FC6255" font-size="18" font-weight="800">?</text>`;
+            extra += `<text x="${g21.cx}" y="${g21.cy + 16}" text-anchor="middle" fill="#fca5a5" font-size="9.5" font-family="JetBrains Mono">NO PLAN HERE!</text>`;
+            readout.innerHTML = `<span class="text-manimRed">✗ Fixed Sequence:</span> <span class="text-slate-300">Only covers one corridor. One slip into (2,1) leaves the script blindly slamming into the wall at (2,2)!</span>`;
+          }
+          renderBase4x3Svg(svg, { extraMarkup: extra });
+          return;
+        }
+
+        // Transition Vector Visualizer Mode (S, A, T, R)
+        const trans = getTransitions(ch3Cell.x, ch3Cell.y, ch3Action);
+        const src = gridToSvg(ch3Cell.x, ch3Cell.y);
+
+        // Subtle source pulse
+        extra += `<circle cx="${src.cx}" cy="${src.cy}" r="12" fill="rgba(244,208,63,0.22)" stroke="#F4D03F" stroke-width="2" />`;
+
+        const chips = [];
+        trans.forEach((tr) => {
+          const isSelf = tr.x === ch3Cell.x && tr.y === ch3Cell.y;
+          const isMain = tr.prob >= 0.8;
+          const col = isMain ? '#58C4DD' : '#F4D03F';
+          const marker = isMain ? 'url(#ch3GridSvg-arrowBlue)' : 'url(#ch3GridSvg-arrowGold)';
+
+          if (isSelf) {
+            // Draw crisp Manim self-loop arc inside the cell
+            extra += `
+              <path d="M ${src.cx + 10} ${src.cy - 10} C ${src.cx + 42} ${src.cy - 42}, ${src.cx + 42} ${src.cy + 22}, ${src.cx + 14} ${src.cy + 8}"
+                fill="none" stroke="${col}" stroke-width="${isMain ? 3.5 : 2.5}" marker-end="${marker}" class="${isMain ? 'glow-blue' : 'glow-gold'}" />
+              <rect x="${src.cx + 16}" y="${src.cy - 34}" width="32" height="18" rx="5" fill="#0b0e14" stroke="${col}" stroke-width="1.2" />
+              <text x="${src.cx + 32}" y="${src.cy - 21.5}" text-anchor="middle" fill="${col}" font-size="10.5" font-family="JetBrains Mono" font-weight="700">${tr.prob.toFixed(1)}</text>
+            `;
+          } else {
+            const dst = gridToSvg(tr.x, tr.y);
+            const dx = dst.cx - src.cx;
+            const dy = dst.cy - src.cy;
+            const len = Math.hypot(dx, dy);
+            const ux = dx / len, uy = dy / len;
+            const x1 = src.cx + ux * 16, y1 = src.cy + uy * 16;
+            const x2 = dst.cx - ux * 20, y2 = dst.cy - uy * 20;
+            const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+
+            extra += `
+              <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${isMain ? 4 : 2.6}" stroke-linecap="round" marker-end="${marker}" class="${isMain ? 'glow-blue' : 'glow-gold'}" />
+              <rect x="${mx - 16}" y="${my - 10}" width="32" height="18" rx="5" fill="#0b0e14" stroke="${col}" stroke-width="1.2" />
+              <text x="${mx}" y="${my + 2.5}" text-anchor="middle" fill="${col}" font-size="10.5" font-family="JetBrains Mono" font-weight="700">${tr.prob.toFixed(1)}</text>
+            `;
+          }
+          chips.push(`<span class="px-2 py-0.5 rounded-md border" style="border-color:${col}66; color:${col}; background:${col}18">s'=(${tr.x},${tr.y}): <strong>${tr.prob.toFixed(1)}</strong>${isSelf ? ' (stay)' : ''}</span>`);
+        });
+
+        renderBase4x3Svg(svg, {
+          clickable: true,
+          selectedCell: ch3Cell,
+          extraMarkup: extra,
+        });
+
+        // Bind cell clicks
+        svg.querySelectorAll('.grid-cell').forEach((g) => {
+          g.addEventListener('click', () => {
+            const x = Number(g.dataset.x), y = Number(g.dataset.y);
+            if (isWall(x, y) || isTerminal(x, y)) return;
+            ch3Cell = { x, y };
+            renderCh3Grid();
+          });
+        });
+
+        readout.innerHTML = `
+          <span class="text-slate-400">From <strong class="text-manimWhite">s=(${ch3Cell.x},${ch3Cell.y})</strong>, Action <strong class="text-manimBlue">${ch3Action}</strong>:</span>
+          <div class="flex flex-wrap gap-1.5">${chips.join('')}</div>
+        `;
+      }
+
+      function setCh3Mdp(key) {
+        ch3SelectedMdp = key;
+        document.querySelectorAll('.mdp-card-btn').forEach((btn) => {
+          const active = btn.dataset.mdp === key;
+          btn.className = `mdp-card-btn p-3 rounded-2xl text-left border manim-smooth ${btn.dataset.mdp === 'Pi' ? 'col-span-2 sm:col-span-1' : ''} ${
+            active
+              ? 'bg-manimBlue/15 border-manimBlue/70 shadow-lg shadow-manimBlue/10'
+              : 'bg-panel/80 border-slate-700/60 hover:border-slate-500/70'
+          }`;
+        });
+
+        const doc = MDP_DOCS[key];
+        const panel = document.getElementById('ch3NarrationContent');
+        panel.innerHTML = `
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono" style="background:${doc.color}20; border:1px solid ${doc.color}55; color:${doc.color}">
+            ${doc.tag}
+          </div>
+          <h3 class="text-xl font-serif font-semibold text-manimWhite">${doc.title}</h3>
+          <div class="p-3.5 rounded-xl bg-obsidian/90 border border-slate-700/80 overflow-x-auto text-center">
+            <div class="katex-block" style="color:${doc.color}" data-tex="${doc.tex}">${doc.tex}</div>
+          </div>
+          <div class="text-sm text-slate-300 leading-relaxed space-y-2.5">${doc.body}</div>
+        `;
+        renderMath(panel);
+
+        // Toggle action buttons vs Policy/Sequence toggle
+        const actWrap = document.getElementById('ch3ActionControls');
+        const piWrap = document.getElementById('ch3PolicyToggleWrap');
+        const hint = document.getElementById('ch3StageHint');
+        if (key === 'Pi') {
+          actWrap.classList.add('hidden');
+          piWrap.classList.remove('hidden');
+          piWrap.classList.add('flex');
+          hint.textContent = 'COMPARE: OPTIMAL POLICY VECTOR FIELD VS. FIXED SCRIPT';
+        } else {
+          actWrap.classList.remove('hidden');
+          piWrap.classList.add('hidden');
+          piWrap.classList.remove('flex');
+          hint.textContent = 'CLICK ANY OPEN TILE + ACTION TO INSPECT T(s, a, s\')';
+        }
+        renderCh3Grid();
+      }
+
+      function setCh3Action(dir) {
+        ch3Action = dir;
+        document.querySelectorAll('.ch3-dir-btn').forEach((btn) => {
+          const active = btn.dataset.dir === dir;
+          btn.className = `ch3-dir-btn px-2.5 py-1.5 rounded-lg text-xs font-mono border manim-smooth ${
+            active
+              ? 'bg-manimBlue/25 text-manimBlue border-manimBlue/70 font-bold'
+              : 'bg-obsidian text-slate-400 border-slate-700 hover:text-slate-200'
+          }`;
+        });
+        renderCh3Grid();
+      }
+
+      document.querySelectorAll('.mdp-card-btn').forEach((b) => b.addEventListener('click', () => setCh3Mdp(b.dataset.mdp)));
+      document.querySelectorAll('.ch3-dir-btn').forEach((b) => b.addEventListener('click', () => setCh3Action(b.dataset.dir)));
+
+      document.getElementById('btnCh3PolicyField').addEventListener('click', () => {
+        ch3PolicyView = 'policy';
+        document.getElementById('btnCh3PolicyField').className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-manimGreen/20 text-manimGreen border border-manimGreen/50';
+        document.getElementById('btnCh3FixedPlan').className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 border border-transparent';
+        renderCh3Grid();
+      });
+      document.getElementById('btnCh3FixedPlan').addEventListener('click', () => {
+        ch3PolicyView = 'fixed';
+        document.getElementById('btnCh3FixedPlan').className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-manimRed/20 text-manimRed border border-manimRed/50';
+        document.getElementById('btnCh3PolicyField').className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 border border-transparent';
+        renderCh3Grid();
+      });
+
+      /* ====================================================================
+       * 6. CHAPTER 4: REAL-TIME VALUE ITERATION SOLVER & REWARD SHAPING LAB
+       * ==================================================================== */
+      const VI_GAMMA = 0.996;
+      let ch4CurrentSolution = null;
+      let ch4AgentTimer = null;
+      let ch4AgentPos = null;
+
+      /**
+       * Exact Gauss-Seidel Value Iteration solver for the 4x3 stochastic gridworld.
+       * Terminal states: (4,3) = +1.0, (4,2) = -1.0.
+       * Every non-terminal state receives step reward `stepReward`.
+       */
+      function solveValueIteration(stepReward) {
+        const V = {};
+        for (let y = 1; y <= GRID_H; y++) {
+          for (let x = 1; x <= GRID_W; x++) {
+            if (isWall(x, y)) continue;
+            if (isGoal(x, y)) V[cellKey(x, y)] = 1.0;
+            else if (isPit(x, y)) V[cellKey(x, y)] = -1.0;
+            else V[cellKey(x, y)] = 0.0;
+          }
+        }
+
+        const actionOrder = stepReward > 0
+          ? ['LEFT', 'DOWN', 'UP', 'RIGHT']
+          : ['UP', 'RIGHT', 'LEFT', 'DOWN'];
+
+        let iterations = 0;
+        const maxIter = 5000;
+        const eps = 1e-6;
+
+        for (let iter = 1; iter <= maxIter; iter++) {
+          iterations = iter;
+          let maxDelta = 0;
+
+          for (let y = 1; y <= GRID_H; y++) {
+            for (let x = 1; x <= GRID_W; x++) {
+              if (isWall(x, y) || isTerminal(x, y)) continue;
+              const k = cellKey(x, y);
+              let bestQ = -Infinity;
+
+              for (const act of actionOrder) {
+                const trans = getTransitions(x, y, act);
+                let expectedNext = 0;
+                for (const tr of trans) {
+                  expectedNext += tr.prob * V[cellKey(tr.x, tr.y)];
+                }
+                const q = stepReward + VI_GAMMA * expectedNext;
+                if (q > bestQ) bestQ = q;
+              }
+
+              const delta = Math.abs(bestQ - V[k]);
+              if (delta > maxDelta) maxDelta = delta;
+              V[k] = bestQ;
+            }
+          }
+          if (maxDelta < eps) break;
+        }
+
+        // Extract deterministic optimal policy π*(s)
+        const policy = {};
+        for (let y = 1; y <= GRID_H; y++) {
+          for (let x = 1; x <= GRID_W; x++) {
+            if (isWall(x, y) || isTerminal(x, y)) continue;
+            let bestAct = actionOrder[0];
+            let bestQ = -Infinity;
+
+            for (const act of actionOrder) {
+              const trans = getTransitions(x, y, act);
+              let expectedNext = 0;
+              for (const tr of trans) {
+                expectedNext += tr.prob * V[cellKey(tr.x, tr.y)];
+              }
+              const q = stepReward + VI_GAMMA * expectedNext;
+              if (q > bestQ + 1e-7) {
+                bestQ = q;
+                bestAct = act;
+              }
+            }
+            policy[cellKey(x, y)] = bestAct;
+          }
+        }
+
+        return { V, policy, iterations };
+      }
+
+      /** Maps state value V*(s) to a smooth obsidian-to-emerald/coral heatmap color. */
+      function valueToHeatmapFill(val, minV, maxV) {
+        if (!document.getElementById('toggleHeatmap').checked) return '#121826';
+        const span = Math.max(0.01, maxV - minV);
+        const norm = (val - minV) / span; // 0..1
+        if (val >= 0) {
+          const alpha = 0.08 + 0.30 * Math.min(1, norm);
+          return `rgba(88, 196, 221, ${alpha.toFixed(3)})`;
+        } else {
+          const alpha = 0.08 + 0.30 * Math.min(1, 1 - norm);
+          return `rgba(252, 98, 85, ${alpha.toFixed(3)})`;
+        }
+      }
+
+      /** Initializes persistent SVG elements in Ch4 so policy arrows rotate smoothly! */
+      function initCh4Svg() {
+        const svg = document.getElementById('ch4GridSvg');
+        renderBase4x3Svg(svg, { showStartTag: true });
+
+        // Append persistent heatmap rects, value labels, policy arrow groups, and agent dot
+        const ns = 'http://www.w3.org/2000/svg';
+        const overlay = document.createElementNS(ns, 'g');
+        overlay.id = 'ch4DynamicLayer';
+
+        for (let y = 1; y <= GRID_H; y++) {
+          for (let x = 1; x <= GRID_W; x++) {
+            if (isWall(x, y) || isTerminal(x, y)) continue;
+            const g = gridToSvg(x, y);
+            const idSuffix = `${x}_${y}`;
+
+            // Arrow group (centered, smoothly rotated via CSS transform)
+            const arrowG = document.createElementNS(ns, 'g');
+            arrowG.id = `ch4-arrow-${idSuffix}`;
+            arrowG.setAttribute('class', 'policy-arrow-group');
+            arrowG.style.transformOrigin = `${g.cx}px ${g.cy - 4}px`;
+            arrowG.innerHTML = `
+              <line x1="${g.cx - 17}" y1="${g.cy - 4}" x2="${g.cx + 12}" y2="${g.cy - 4}" stroke="#F4D03F" stroke-width="3.6" stroke-linecap="round" class="glow-gold" />
+              <polygon points="${g.cx + 20},${g.cy - 4} ${g.cx + 8},${g.cy - 11} ${g.cx + 8},${g.cy + 3}" fill="#F4D03F" />
+            `;
+            overlay.appendChild(arrowG);
+
+            // Value V*(s) text readout at bottom-right of cell
+            const valText = document.createElementNS(ns, 'text');
+            valText.id = `ch4-val-${idSuffix}`;
+            valText.setAttribute('x', g.x0 + g.w - 10);
+            valText.setAttribute('y', g.y0 + g.h - 10);
+            valText.setAttribute('text-anchor', 'end');
+            valText.setAttribute('fill', '#cbd5e1');
+            valText.setAttribute('font-size', '11');
+            valText.setAttribute('font-family', 'JetBrains Mono');
+            overlay.appendChild(valText);
+          }
+        }
+
+        // Animated Policy Test Agent token
+        const agent = document.createElementNS(ns, 'g');
+        agent.id = 'ch4AgentToken';
+        agent.style.opacity = '0';
+        agent.style.transition = 'transform 0.32s cubic-bezier(0.22,1,0.36,1), opacity 0.25s ease';
+        agent.innerHTML = `
+          <circle r="13" fill="#58C4DD" stroke="#ECEFF4" stroke-width="2.6" class="glow-blue" />
+          <text y="4" text-anchor="middle" fill="#0b0e14" font-size="10" font-weight="800">π*</text>
+        `;
+        overlay.appendChild(agent);
+
+        svg.appendChild(overlay);
+      }
+
+      function describeRewardRegime(r) {
+        if (r > 0.005) {
+          return {
+            badge: 'REGIME · IMMORTAL HEDONIST',
+            color: '#83C167',
+            title: 'Positive Living Reward: Never End the Game!',
+            desc: `At R(s) = +${r.toFixed(2)}, simply staying alive pays out every single turn (infinite discounted return ≈ +${(r / (1 - VI_GAMMA)).toFixed(0)}). Both +1 and -1 end this gravy train—so π* deliberately steers away from BOTH terminal states, bouncing safely off walls forever!`,
+          };
+        }
+        if (r <= -1.62) {
+          return {
+            badge: 'REGIME · DESPERATE EXIT',
+            color: '#FC6255',
+            title: 'Harsh Living Penalty: Dive Into the -1 Pit!',
+            desc: `At R(s) = ${r.toFixed(2)}, every extra step hurts more than the -1 pit itself! Notice how tiles (3,2) and (4,1) flip straight toward the red -1 pit: ending the episode immediately is mathematically cheaper than wandering around.`,
+          };
+        }
+        if (r <= -0.085) {
+          return {
+            badge: 'REGIME · BOLD SHORTCUTTER',
+            color: '#F4D03F',
+            title: 'Moderate Penalty: Risk the Pit for Speed',
+            desc: `At R(s) = ${r.toFixed(2)}, taking the long safe detour around the left side of the wall costs too many step penalties. The agent flips (2,1) and (3,1) to rush straight up past the -1 pit, accepting a 10% slip risk to finish sooner.`,
+          };
+        }
+        return {
+          badge: 'REGIME · CAUTIOUS OPTIMIST',
+          color: '#58C4DD',
+          title: 'Small Penalty: Take the Safe Scenic Route',
+          desc: `At R(s) = ${r.toFixed(2)}, living costs just enough to nudge the agent toward the +1 Goal without rushing recklessly. Look at (3,1) and (2,1): the agent prefers the long, safe corridor around the left of the wall rather than risking a 10% slip into the -1 pit!`,
+        };
+      }
+
+      function updateValueIterationUI(r) {
+        const sol = solveValueIteration(r);
+        ch4CurrentSolution = sol;
+
+        // Format readout
+        const sign = r > 0 ? '+' : '';
+        document.getElementById('rewardValueReadout').textContent = `${sign}${r.toFixed(2)}`;
+        document.getElementById('viIterCount').textContent = `Converged in ${sol.iterations} iters`;
+
+        // Find min/max non-terminal values for heatmap scaling
+        const vals = [];
+        for (let y = 1; y <= GRID_H; y++) {
+          for (let x = 1; x <= GRID_W; x++) {
+            if (!isWall(x, y) && !isTerminal(x, y)) vals.push(sol.V[cellKey(x, y)]);
+          }
+        }
+        const minV = Math.min(...vals);
+        const maxV = Math.max(...vals);
+
+        const showHeat = document.getElementById('toggleHeatmap').checked;
+
+        // Update cell heatmaps, values, and smooth arrow rotations
+        for (let y = 1; y <= GRID_H; y++) {
+          for (let x = 1; x <= GRID_W; x++) {
+            if (isWall(x, y) || isTerminal(x, y)) continue;
+            const k = cellKey(x, y);
+            const v = sol.V[k];
+            const act = sol.policy[k];
+
+            // Heatmap fill on base rect
+            const cellGroup = document.querySelector(`#ch4GridSvg .grid-cell[data-x="${x}"][data-y="${y}"] rect`);
+            if (cellGroup) {
+              cellGroup.setAttribute('fill', valueToHeatmapFill(v, minV, maxV));
+            }
+
+            // Smooth arrow rotation
+            const arrowG = document.getElementById(`ch4-arrow-${x}_${y}`);
+            if (arrowG) {
+              arrowG.style.transform = `rotate(${DIRS[act].angle}deg)`;
+              // Tint arrow green when positive immortality, coral when diving into pit, gold otherwise
+              const col = r > 0.005 ? '#83C167' : (r <= -1.62 ? '#FC6255' : '#F4D03F');
+              arrowG.querySelector('line').setAttribute('stroke', col);
+              arrowG.querySelector('polygon').setAttribute('fill', col);
+            }
+
+            // Value text
+            const valEl = document.getElementById(`ch4-val-${x}_${y}`);
+            if (valEl) {
+              valEl.textContent = showHeat ? (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(2)) : '';
+            }
+          }
+        }
+
+        // Update commentary card
+        const reg = describeRewardRegime(r);
+        const badge = document.getElementById('ch4RegimeBadge');
+        badge.textContent = reg.badge;
+        badge.style.color = reg.color;
+        badge.style.backgroundColor = `${reg.color}22`;
+        badge.style.borderColor = `${reg.color}66`;
+        document.getElementById('ch4RegimeTitle').textContent = reg.title;
+        document.getElementById('ch4RegimeDesc').textContent = reg.desc;
+
+        // Highlight active preset if matching
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          const p = parseFloat(btn.dataset.preset);
+          const match = Math.abs(p - r) < 0.005;
+          btn.className = `preset-btn px-2.5 py-2 rounded-xl text-xs font-medium border manim-smooth text-left ${
+            match
+              ? 'bg-manimBlue/20 border-manimBlue/70 shadow-md shadow-manimBlue/10'
+              : 'bg-panel/80 border-slate-700/70 hover:border-slate-500'
+          }`;
+        });
+      }
+
+      function stopCh4Agent() {
+        if (ch4AgentTimer) { clearInterval(ch4AgentTimer); ch4AgentTimer = null; }
+        const token = document.getElementById('ch4AgentToken');
+        if (token) token.style.opacity = '0';
+        document.getElementById('btnStopPolicy').classList.add('hidden');
+      }
+
+      document.getElementById('rewardSlider').addEventListener('input', (e) => {
+        updateValueIterationUI(parseFloat(e.target.value));
+      });
+
+      document.getElementById('toggleHeatmap').addEventListener('change', () => {
+        updateValueIterationUI(parseFloat(document.getElementById('rewardSlider').value));
+      });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = parseFloat(btn.dataset.preset);
+          document.getElementById('rewardSlider').value = val;
+          updateValueIterationUI(val);
+        });
+      });
+
+      document.getElementById('btnTestPolicy').addEventListener('click', () => {
+        stopCh4Agent();
+        const r = parseFloat(document.getElementById('rewardSlider').value);
+        if (!ch4CurrentSolution) updateValueIterationUI(r);
+
+        ch4AgentPos = { x: START_CELL.x, y: START_CELL.y };
+        let steps = 0;
+        let cumReward = 0;
+        const maxSteps = 25;
+
+        const token = document.getElementById('ch4AgentToken');
+        const status = document.getElementById('ch4AgentStatus');
+        document.getElementById('btnStopPolicy').classList.remove('hidden');
+
+        const moveToken = (x, y) => {
+          const g = gridToSvg(x, y);
+          token.style.transform = `translate(${g.cx}px, ${g.cy}px)`;
+          token.style.opacity = '1';
+        };
+        moveToken(ch4AgentPos.x, ch4AgentPos.y);
+        status.innerHTML = `<span class="text-manimBlue">Agent deployed at (1,1) following live π*(s)...</span>`;
+
+        ch4AgentTimer = setInterval(() => {
+          const liveR = parseFloat(document.getElementById('rewardSlider').value);
+          const policy = ch4CurrentSolution.policy;
+          const act = policy[cellKey(ch4AgentPos.x, ch4AgentPos.y)];
+          const res = sampleMove(ch4AgentPos.x, ch4AgentPos.y, act);
+          steps++;
+          cumReward += liveR;
+          ch4AgentPos = { x: res.x, y: res.y };
+          moveToken(ch4AgentPos.x, ch4AgentPos.y);
+
+          const slipTxt = res.kind === 'ok' ? '' : ' (slipped!)';
+          if (isGoal(res.x, res.y)) {
+            cumReward += 1.0;
+            status.innerHTML = `<span class="text-manimGreen">✓ Reached +1 Goal in ${steps} steps! Total return: ${cumReward.toFixed(2)}</span>`;
+            clearInterval(ch4AgentTimer);
+            ch4AgentTimer = null;
+            document.getElementById('btnStopPolicy').classList.add('hidden');
+          } else if (isPit(res.x, res.y)) {
+            cumReward -= 1.0;
+            status.innerHTML = `<span class="text-manimRed">✗ Entered -1 Pit in ${steps} steps! Total return: ${cumReward.toFixed(2)}</span>`;
+            clearInterval(ch4AgentTimer);
+            ch4AgentTimer = null;
+            document.getElementById('btnStopPolicy').classList.add('hidden');
+          } else if (steps >= maxSteps) {
+            status.innerHTML = `<span class="text-manimGold">∞ Still alive after ${maxSteps} steps (return: ${cumReward.toFixed(2)})—avoiding terminal states!</span>`;
+            clearInterval(ch4AgentTimer);
+            ch4AgentTimer = null;
+            document.getElementById('btnStopPolicy').classList.add('hidden');
+          } else {
+            status.innerHTML = `Step ${steps}: π* chose <strong class="text-manimGold">${act}</strong>${slipTxt} → (${res.x},${res.y}) · Return: ${cumReward.toFixed(2)}`;
+          }
+        }, 400);
+      });
+
+      document.getElementById('btnStopPolicy').addEventListener('click', () => {
+        stopCh4Agent();
+        document.getElementById('ch4AgentStatus').textContent = 'Agent stopped. Adjust R(s) or run again anytime.';
+      });
+
+      /* ====================================================================
+       * 7. INITIALIZATION ON WINDOW LOAD
+       * ==================================================================== */
+      window.addEventListener('load', () => {
+        // Chapter 1 init
+        selectMapNode('drl');
+        buildSeqGrid();
+        updateSeqStep(0);
+        renderFogGrid();
+        setC1Subtab('map');
+
+        // Chapter 2 init
+        renderCh2Grid('both');
+        resizeCh2Canvas();
+
+        // Chapter 3 init
+        setCh3Action('UP');
+        setCh3Mdp('T');
+
+        // Chapter 4 init
+        initCh4Svg();
+        updateValueIterationUI(-0.04);
+
+        // Start on Chapter 1 & render KaTeX
+        setChapter(1);
+        renderMath(document);
+      });
+    })();
+  </script>
+</body>
+</html>

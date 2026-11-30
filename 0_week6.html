@@ -1,0 +1,2725 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POMDPs — A Visual Explainer (CS 7642 Week 6)</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            manimBg: '#0b0e14',
+            manimPanel: '#111622',
+            manimBorder: '#1e273a',
+            manimBlue: '#58C4DD',
+            manimGold: '#F7D560',
+            manimGreen: '#83C167',
+            manimRed: '#FC6255',
+            manimPurple: '#9A72AC',
+            manimWhite: '#ECEFF4',
+            manimMuted: '#94A3B8'
+          },
+          fontFamily: {
+            serif: ['"Crimson Pro"', '"EB Garamond"', 'Georgia', 'serif'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Crimson Pro (Manim/LaTeX serif feel), Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for crisp LaTeX math rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #0b0e14;
+      color: #ECEFF4;
+      font-family: 'Crimson Pro', Georgia, serif;
+      overflow-x: hidden;
+    }
+
+    /* Subtle Manim chalk/glow utilities */
+    .glow-blue {
+      text-shadow: 0 0 18px rgba(88, 196, 221, 0.45);
+    }
+    .glow-gold {
+      text-shadow: 0 0 18px rgba(247, 213, 96, 0.45);
+    }
+    .glow-green {
+      text-shadow: 0 0 18px rgba(131, 193, 103, 0.45);
+    }
+    .glow-purple {
+      text-shadow: 0 0 18px rgba(154, 114, 172, 0.45);
+    }
+
+    .manim-card {
+      background: linear-gradient(180deg, rgba(17, 22, 34, 0.96) 0%, rgba(13, 17, 27, 0.98) 100%);
+      border: 1px solid #1e273a;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .math-callout {
+      background: rgba(88, 196, 221, 0.06);
+      border-left: 3px solid #58C4DD;
+    }
+    .math-callout-gold {
+      background: rgba(247, 213, 96, 0.06);
+      border-left: 3px solid #F7D560;
+    }
+    .math-callout-purple {
+      background: rgba(154, 114, 172, 0.07);
+      border-left: 3px solid #9A72AC;
+    }
+
+    /* Custom tactile range sliders in Manim palette */
+    input[type="range"].manim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #1e273a;
+      outline: none;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #58C4DD;
+      border: 2px solid #0b0e14;
+      box-shadow: 0 0 12px rgba(88, 196, 221, 0.8);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    input[type="range"].manim-slider-gold::-webkit-slider-thumb {
+      background: #F7D560;
+      box-shadow: 0 0 12px rgba(247, 213, 96, 0.85);
+    }
+    input[type="range"].manim-slider-green::-webkit-slider-thumb {
+      background: #83C167;
+      box-shadow: 0 0 12px rgba(131, 193, 103, 0.85);
+    }
+
+    /* KaTeX font size harmony with Crimson Pro prose */
+    .katex {
+      font-size: 1.05em;
+    }
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.35rem 0;
+      margin: 0.75rem 0 !important;
+    }
+
+    /* Active nav link styling */
+    .nav-pill.active {
+      color: #58C4DD;
+      background: rgba(88, 196, 221, 0.12);
+      border-color: rgba(88, 196, 221, 0.4);
+    }
+
+    /* Canvas crisp container */
+    canvas {
+      display: block;
+      touch-action: pan-y;
+    }
+    canvas.interactive-drag {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="bg-manimBg text-manimWhite antialiased selection:bg-manimBlue/30 selection:text-manimWhite">
+
+  <!-- ===================================================================== -->
+  <!-- STICKY TOP CHAPTER NAVIGATION & READING PROGRESS BAR                  -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-50 backdrop-blur-md bg-[#0b0e14]/85 border-b border-manimBorder">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <a href="#hero" class="flex items-center gap-2.5 shrink-0 group">
+        <!-- Minimal Manim-style geometric emblem -->
+        <svg class="w-7 h-7" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <circle cx="18" cy="18" r="15" stroke="#58C4DD" stroke-width="1.8" stroke-opacity="0.7" />
+          <path d="M7 24 L15 15 L23 18 L29 10" stroke="#F7D560" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="15" cy="15" r="2.5" fill="#F7D560" />
+          <circle cx="23" cy="18" r="2.5" fill="#83C167" />
+        </svg>
+        <div class="font-sans leading-tight">
+          <div class="text-sm font-semibold tracking-wide text-manimWhite group-hover:text-manimBlue transition">CS 7642 • Week 6</div>
+          <div class="text-[11px] text-manimMuted hidden sm:block">POMDPs Visualized</div>
+        </div>
+      </a>
+
+      <!-- Chapter navigation pills -->
+      <nav id="chapter-nav" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 font-sans text-xs">
+        <a href="#sec-belief" data-section="sec-belief" class="nav-pill px-2.5 py-1.5 rounded-lg border border-transparent text-manimMuted hover:text-manimWhite transition whitespace-nowrap">1. Belief State</a>
+        <a href="#sec-pwlc" data-section="sec-pwlc" class="nav-pill px-2.5 py-1.5 rounded-lg border border-transparent text-manimMuted hover:text-manimWhite transition whitespace-nowrap">2. α-Vectors &amp; PWLC</a>
+        <a href="#sec-rl" data-section="sec-rl" class="nav-pill px-2.5 py-1.5 rounded-lg border border-transparent text-manimMuted hover:text-manimWhite transition whitespace-nowrap">3. EM &amp; Memoryless</a>
+        <a href="#sec-bayesian" data-section="sec-bayesian" class="nav-pill px-2.5 py-1.5 rounded-lg border border-transparent text-manimMuted hover:text-manimWhite transition whitespace-nowrap">4. Bayesian RL</a>
+        <a href="#sec-psr" data-section="sec-psr" class="nav-pill px-2.5 py-1.5 rounded-lg border border-transparent text-manimMuted hover:text-manimWhite transition whitespace-nowrap">5. PSRs</a>
+        <a href="#sec-summary" data-section="sec-summary" class="nav-pill px-2.5 py-1.5 rounded-lg border border-transparent text-manimMuted hover:text-manimWhite transition whitespace-nowrap">6. Summary</a>
+      </nav>
+    </div>
+    <!-- Glowing scroll progress bar -->
+    <div class="w-full h-[2px] bg-manimBorder/60">
+      <div id="scroll-progress" class="h-full w-0 bg-gradient-to-r from-manimBlue via-manimGold to-manimGreen transition-[width] duration-75"></div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- HERO SECTION                                                          -->
+  <!-- ===================================================================== -->
+  <section id="hero" class="relative overflow-hidden border-b border-manimBorder/70">
+    <!-- Subtle interactive Manim background canvas -->
+    <canvas id="hero-canvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-60"></canvas>
+    <div class="relative max-w-5xl mx-auto px-4 sm:px-6 pt-16 pb-20 sm:pt-24 sm:pb-28 text-center">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-manimPanel/90 border border-manimBlue/30 text-manimBlue font-sans text-xs font-medium tracking-wider uppercase mb-6">
+        <span class="w-2 h-2 rounded-full bg-manimBlue animate-pulse"></span>
+        Georgia Tech CS 7642 • Reinforcement Learning
+      </div>
+      <h1 class="text-4xl sm:text-6xl font-bold tracking-tight text-manimWhite leading-[1.12] mb-5">
+        Acting Behind the Fog:<br />
+        <span class="text-manimBlue glow-blue">Partially Observable MDPs</span>
+      </h1>
+      <p class="max-w-2xl mx-auto text-xl sm:text-2xl text-manimMuted leading-relaxed mb-8">
+        What happens when a reinforcement learning agent can no longer see the true state of the world?
+        An interactive geometric tour through belief simplices, convex $\alpha$-vectors, memoryless traps, Bayesian RL, and Predictive State Representations.
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-3 font-sans text-sm">
+        <a href="#sec-belief" class="px-5 py-2.5 rounded-xl bg-manimBlue text-manimBg font-semibold hover:brightness-110 transition shadow-lg shadow-manimBlue/20">
+          Start Interactive Lecture ↓
+        </a>
+        <span class="px-4 py-2.5 rounded-xl bg-manimPanel/80 border border-manimBorder text-manimMuted">
+          Based on lectures by <span class="text-manimWhite">Charles Isbell</span> &amp; <span class="text-manimWhite">Michael Littman</span>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Container -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-14 space-y-24">
+
+    <!-- =================================================================== -->
+    <!-- SECTION 1: FROM MDP TO POMDP & THE BELIEF STATE                     -->
+    <!-- =================================================================== -->
+    <section id="sec-belief" class="scroll-mt-20 space-y-8">
+      <div class="space-y-3">
+        <div class="font-sans text-xs font-semibold uppercase tracking-widest text-manimBlue">Chapter 01 • Pages 1–3</div>
+        <h2 class="text-3xl sm:text-4xl font-bold text-manimWhite">From MDP to POMDP &amp; The Belief State</h2>
+        <p class="text-xl text-manimMuted leading-relaxed">
+          In a standard Markov Decision Process $\langle S, A, T, R \rangle$, the world is crystal clear: at every step, the agent observes the exact underlying state $s \in S$.
+          In reality, sensors are noisy, occluded, or ambiguous. Because two distinct hidden states can produce the same sensor reading, the agent’s observations look <em class="text-manimWhite">non-Markovian</em>.
+        </p>
+      </div>
+
+      <!-- Tuple comparison & Bayes' Rule cards -->
+      <div class="grid md:grid-cols-2 gap-5">
+        <div class="manim-card rounded-2xl p-6 space-y-3">
+          <h3 class="font-sans text-sm font-semibold uppercase tracking-wider text-manimGold">The POMDP Tuple</h3>
+          <p class="text-lg text-manimWhite/90 leading-relaxed">
+            A POMDP extends an MDP with two new ingredients:
+          </p>
+          <div class="math-callout-gold rounded-xl px-4 py-2 text-center">
+            $$\langle S, A, \color{#83C167}{Z}, T, R, \color{#83C167}{O} \rangle$$
+          </div>
+          <ul class="space-y-2 text-lg text-manimMuted">
+            <li><span class="text-manimGreen font-semibold">$Z$</span>: The set of possible <strong class="text-manimWhite">observations</strong>.</li>
+            <li><span class="text-manimGreen font-semibold">$O(s, z)$</span>: The <strong class="text-manimWhite">observation model</strong>, giving $\Pr(z \mid s)$—the probability of perceiving $z$ when truly in state $s$.</li>
+          </ul>
+          <p class="text-base text-manimMuted italic pt-1 border-t border-manimBorder/70">
+            Sanity check: A standard MDP is simply the special case where $Z = S$ and $O(s, z) = \mathbb{I}(s = z)$.
+          </p>
+        </div>
+
+        <div class="manim-card rounded-2xl p-6 space-y-3">
+          <h3 class="font-sans text-sm font-semibold uppercase tracking-wider text-manimBlue">State Estimation (Bayes’ Rule)</h3>
+          <p class="text-lg text-manimWhite/90 leading-relaxed">
+            Since the true state is hidden, the agent maintains a <strong class="text-manimBlue">belief state</strong> $b$—a probability distribution over $S$ where $b(s) = \Pr(\text{state is } s)$.
+            After taking action $a$ and observing $z$, Bayes’ rule updates the belief:
+          </p>
+          <div class="math-callout rounded-xl px-4 py-2 text-center">
+            $$b'(s') \propto \color{#83C167}{O(s', z)} \sum_{s \in S} \color{#9A72AC}{T(s, a, s')}\,\color{#58C4DD}{b(s)}$$
+          </div>
+          <p class="text-base text-manimMuted leading-relaxed">
+            <strong class="text-manimWhite">The Magic Trick:</strong> While the true state is hidden, <span class="text-manimBlue">the belief state $b$ is fully Markovian!</span>
+            We have transformed a finite POMDP into a fully observable <strong class="text-manimGold">Belief MDP</strong>—at the cost of turning a finite state set into an <em>infinite, continuous simplex</em>.
+          </p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE CANVAS 1: BEHIND THE CURTAIN -->
+      <div class="manim-card rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-manimBorder pb-4">
+          <div>
+            <div class="font-sans text-xs uppercase tracking-wider text-manimBlue font-semibold">Interactive Lab 1.1</div>
+            <h3 class="text-2xl font-bold text-manimWhite">“Behind the Curtain” Belief Simulator</h3>
+            <p class="font-sans text-xs sm:text-sm text-manimMuted">Take noisy sensor readings or stochastic moves and watch Bayes’ rule glide your belief across the 1D simplex.</p>
+          </div>
+          <div class="flex items-center gap-2 font-sans">
+            <button id="b-toggle-curtain" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-manimGold/50 bg-manimGold/10 text-manimGold hover:bg-manimGold/20 transition">
+              👁 Peek at True Hidden State
+            </button>
+            <button id="b-reset" class="px-3 py-2 rounded-xl text-xs font-semibold border border-manimBorder bg-manimBg text-manimMuted hover:text-manimWhite transition">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Canvas Viewport -->
+        <div class="relative rounded-xl overflow-hidden bg-[#080b10] border border-manimBorder/80">
+          <canvas id="canvas-belief" class="w-full h-[360px] sm:h-[390px]"></canvas>
+        </div>
+
+        <!-- Controls Row -->
+        <div class="grid md:grid-cols-12 gap-4 items-center font-sans">
+          <div class="md:col-span-6 flex flex-wrap gap-2.5">
+            <button id="b-action-sense" class="flex-1 min-w-[140px] px-4 py-2.5 rounded-xl bg-manimGreen/15 border border-manimGreen/50 text-manimGreen font-semibold text-sm hover:bg-manimGreen/25 active:scale-[0.98] transition">
+              📡 Sense / Listen
+              <span class="block text-[11px] font-normal text-manimMuted">Stays put • Emits noisy $z$</span>
+            </button>
+            <button id="b-action-move" class="flex-1 min-w-[140px] px-4 py-2.5 rounded-xl bg-manimPurple/15 border border-manimPurple/50 text-manimPurple font-semibold text-sm hover:bg-manimPurple/25 active:scale-[0.98] transition">
+              ⇄ Move / Swap
+              <span class="block text-[11px] font-normal text-manimMuted">80% swaps room • Emits $z$</span>
+            </button>
+          </div>
+
+          <div class="md:col-span-6 bg-manimBg/80 rounded-xl p-3.5 border border-manimBorder space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-manimMuted font-medium">Sensor Accuracy $O(s_i, z_i)$</span>
+              <span id="b-acc-label" class="font-mono font-semibold text-manimGreen">0.85</span>
+            </div>
+            <input id="b-acc-slider" type="range" min="0.55" max="0.98" step="0.01" value="0.85" class="w-full manim-slider manim-slider-green" />
+            <div id="b-log" class="text-xs font-mono text-manimBlue truncate">Ready: Uniform prior b = [0.50, 0.50]. Take an action!</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 2: PLANNING — VALUE ITERATION, ALPHA-VECTORS & PWLC         -->
+    <!-- =================================================================== -->
+    <section id="sec-pwlc" class="scroll-mt-20 space-y-8">
+      <div class="space-y-3">
+        <div class="font-sans text-xs font-semibold uppercase tracking-widest text-manimGold">Chapter 02 • Pages 4–7</div>
+        <h2 class="text-3xl sm:text-4xl font-bold text-manimWhite">Planning: Value Iteration, $\alpha$-Vectors &amp; PWLC</h2>
+        <p class="text-xl text-manimMuted leading-relaxed">
+          If the Belief MDP has uncountably many belief states $b \in \Delta(S)$, how could we ever run Value Iteration?
+          The astonishing geometric answer is that for any finite horizon $t$, the optimal value function $V_t(b)$ is always
+          <strong class="text-manimGold">Piecewise Linear and Convex (PWLC)</strong>.
+        </p>
+      </div>
+
+      <div class="grid md:grid-cols-12 gap-5">
+        <div class="md:col-span-7 manim-card rounded-2xl p-6 space-y-3">
+          <h3 class="font-sans text-sm font-semibold uppercase tracking-wider text-manimGold">The Upper Envelope of $\alpha$-Vectors</h3>
+          <div class="math-callout-gold rounded-xl px-4 py-2 text-center">
+            $$V_t(b) = \max_{\alpha \in \Gamma_t} (\alpha \cdot b) = \max_{\alpha \in \Gamma_t} \sum_{s \in S} b(s)\,\alpha(s)$$
+          </div>
+          <p class="text-lg text-manimMuted leading-relaxed">
+            Each <strong class="text-manimWhite">$\alpha$-vector</strong> encodes the expected return of committing to one specific conditional policy tree across every underlying state.
+            Taking the maximum over linear hyperplanes always forms a <span class="text-manimGold">convex</span> upper envelope—meaning
+            <strong class="text-manimWhite">certainty (corners $b=0, 1$) yields higher value than uncertainty ($b=0.5$)</strong>.
+          </p>
+        </div>
+
+        <div class="md:col-span-5 manim-card rounded-2xl p-6 space-y-3">
+          <h3 class="font-sans text-sm font-semibold uppercase tracking-wider text-manimRed">Combinatorial Explosion &amp; Purging</h3>
+          <div class="rounded-xl px-4 py-2 text-center bg-manimRed/10 border-l-[3px] border-manimRed">
+            $$|\Gamma_t| = |A| \cdot |\Gamma_{t-1}|^{|Z|}$$
+          </div>
+          <p class="text-lg text-manimMuted leading-relaxed">
+            Doubly-exponential growth! Thankfully, most generated vectors are <span class="text-manimRed font-semibold">dominated</span>—they lie strictly beneath other vectors everywhere.
+            Using <strong class="text-manimWhite">Linear Programming (Purging)</strong>, we prune dominated lines, keeping only the minimal upper envelope.
+          </p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE CANVAS 2: ALPHA-VECTORS & PWLC -->
+      <div class="manim-card rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-manimBorder pb-4">
+          <div>
+            <div class="font-sans text-xs uppercase tracking-wider text-manimGold font-semibold">Interactive Lab 2.1</div>
+            <h3 class="text-2xl font-bold text-manimWhite">The Geometry of $\alpha$-Vectors</h3>
+            <p class="font-sans text-xs sm:text-sm text-manimMuted">Drag the cyan belief point on the x-axis, step across horizons $t=1,2,3$, and purge dominated vectors via LP.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 font-sans text-xs">
+            <div class="inline-flex rounded-xl bg-manimBg p-1 border border-manimBorder">
+              <button data-horizon="1" class="horizon-btn px-3 py-1.5 rounded-lg font-semibold bg-manimBlue/20 text-manimBlue transition">Horizon t=1</button>
+              <button data-horizon="2" class="horizon-btn px-3 py-1.5 rounded-lg font-semibold text-manimMuted hover:text-manimWhite transition">Horizon t=2</button>
+              <button data-horizon="3" class="horizon-btn px-3 py-1.5 rounded-lg font-semibold text-manimMuted hover:text-manimWhite transition">Horizon t=3</button>
+            </div>
+            <button id="pwlc-add-btn" class="px-3 py-2 rounded-xl bg-manimPanel border border-manimPurple/50 text-manimPurple font-semibold hover:bg-manimPurple/15 transition">
+              + Add Candidate α
+            </button>
+            <button id="pwlc-purge-btn" class="px-3.5 py-2 rounded-xl bg-manimRed/15 border border-manimRed/60 text-manimRed font-semibold hover:bg-manimRed/25 transition shadow-sm">
+              ✂ Purge Dominated (LP)
+            </button>
+          </div>
+        </div>
+
+        <!-- Coordinate Plane Canvas -->
+        <div class="relative rounded-xl overflow-hidden bg-[#080b10] border border-manimBorder/80">
+          <canvas id="canvas-pwlc" class="interactive-drag w-full h-[380px] sm:h-[430px] cursor-ew-resize"></canvas>
+        </div>
+
+        <!-- Live Belief Slider & Math Readout -->
+        <div class="grid md:grid-cols-12 gap-4 items-center font-sans">
+          <div class="md:col-span-6 bg-manimBg/80 rounded-xl p-3.5 border border-manimBorder space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-manimMuted">Belief State $b = [1 - b(s_1),\; b(s_1)]$</span>
+              <span id="pwlc-b-readout" class="font-mono font-semibold text-manimBlue">b(s₁) = 0.35</span>
+            </div>
+            <input id="pwlc-b-slider" type="range" min="0" max="1" step="0.005" value="0.35" class="w-full manim-slider" />
+          </div>
+
+          <div class="md:col-span-6 bg-manimBg/80 rounded-xl p-3.5 border border-manimBorder flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+            <div>
+              <div class="text-manimMuted">Winning Vector $\alpha^*$</div>
+              <div id="pwlc-win-alpha" class="text-manimGold font-semibold text-sm">α = [8.0, -4.0]</div>
+            </div>
+            <div class="text-right">
+              <div class="text-manimMuted">Max Expected Value $V_t(b)$</div>
+              <div id="pwlc-val-readout" class="text-manimGreen font-semibold text-sm">3.80</div>
+            </div>
+            <div class="w-full pt-1.5 border-t border-manimBorder/70 flex justify-between text-[11px] text-manimMuted">
+              <span id="pwlc-count-info">Total: 3 • Undominated: 3 • Dominated: 0</span>
+              <span id="pwlc-policy-label" class="text-manimBlue">Action: Open Left</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 3: REINFORCEMENT LEARNING IN POMDPs                         -->
+    <!-- =================================================================== -->
+    <section id="sec-rl" class="scroll-mt-20 space-y-10">
+      <div class="space-y-3">
+        <div class="font-sans text-xs font-semibold uppercase tracking-widest text-manimGreen">Chapter 03 • Pages 7–11</div>
+        <h2 class="text-3xl sm:text-4xl font-bold text-manimWhite">Reinforcement Learning in POMDPs</h2>
+        <p class="text-xl text-manimMuted leading-relaxed">
+          What if the agent doesn’t even know $T$, $O$, or $R$? We face two classical paths: <strong class="text-manimWhite">Model-Based Learning</strong> via Expectation-Maximization,
+          and <strong class="text-manimWhite">Model-Free Memoryless Policies</strong>—where randomness suddenly beats determinism.
+        </p>
+      </div>
+
+      <!-- PART A: 2x2 Matrix + Animated EM / Baum-Welch Loop -->
+      <div class="grid lg:grid-cols-12 gap-6 items-stretch">
+        <!-- Interactive 2x2 Grid -->
+        <div class="lg:col-span-7 manim-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="font-sans text-xs uppercase tracking-wider text-manimBlue font-semibold mb-1">Interactive Matrix 3.1</div>
+            <h3 class="text-2xl font-bold text-manimWhite">The 2×2 Probabilistic Model Taxonomy</h3>
+            <p class="font-sans text-xs text-manimMuted">Click any cell to inspect how observability and control reshape learning.</p>
+          </div>
+
+          <div class="font-sans">
+            <!-- Column headers -->
+            <div class="grid grid-cols-12 gap-2 text-[11px] uppercase tracking-wider text-manimMuted mb-2 text-center">
+              <div class="col-span-3"></div>
+              <div class="col-span-4 font-semibold">Uncontrolled</div>
+              <div class="col-span-5 font-semibold">Controlled (Decisions)</div>
+            </div>
+            <!-- Row 1: Fully Observed -->
+            <div class="grid grid-cols-12 gap-2 items-stretch mb-2">
+              <div class="col-span-3 flex items-center justify-end pr-2 text-right text-xs font-semibold text-manimMuted leading-tight">Fully<br/>Observed</div>
+              <button data-cell="mc" class="tax-cell col-span-4 p-3.5 rounded-xl border border-manimBorder bg-manimBg/70 hover:border-manimBlue/60 transition text-left">
+                <div class="text-sm font-bold text-manimWhite">Markov Chain</div>
+                <div class="text-[11px] text-manimMuted mt-0.5">Count transitions</div>
+              </button>
+              <button data-cell="mdp" class="tax-cell col-span-5 p-3.5 rounded-xl border border-manimBorder bg-manimBg/70 hover:border-manimGreen/60 transition text-left">
+                <div class="text-sm font-bold text-manimGreen">MDP</div>
+                <div class="text-[11px] text-manimMuted mt-0.5">Count $(s,a,s')$ • Deterministic $\pi^*$</div>
+              </button>
+            </div>
+            <!-- Row 2: Partially Observed -->
+            <div class="grid grid-cols-12 gap-2 items-stretch">
+              <div class="col-span-3 flex items-center justify-end pr-2 text-right text-xs font-semibold text-manimMuted leading-tight">Partially<br/>Observed</div>
+              <button data-cell="hmm" class="tax-cell col-span-4 p-3.5 rounded-xl border border-manimBorder bg-manimBg/70 hover:border-manimPurple/60 transition text-left">
+                <div class="text-sm font-bold text-manimPurple">HMM</div>
+                <div class="text-[11px] text-manimMuted mt-0.5">Baum-Welch (EM)</div>
+              </button>
+              <button data-cell="pomdp" class="tax-cell col-span-5 p-3.5 rounded-xl border border-manimBlue bg-manimBlue/12 hover:border-manimBlue transition text-left shadow-md shadow-manimBlue/10">
+                <div class="text-sm font-bold text-manimBlue">POMDP ★</div>
+                <div class="text-[11px] text-manimWhite/80 mt-0.5">Action-conditioned EM + Belief Planning</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Dynamic Inspector Box -->
+          <div id="tax-detail" class="rounded-xl bg-manimBg/90 border border-manimBorder p-4 font-sans text-xs sm:text-sm space-y-1.5">
+            <div class="font-bold text-manimBlue">POMDP — Partially Observed &amp; Controlled</div>
+            <p class="text-manimMuted leading-relaxed">
+              Hidden states prevent direct counting of transitions. Model-based RL extends the <strong class="text-manimWhite">Baum-Welch (EM) algorithm</strong> to include actions, alternating between inferring expected hidden state occupancies (E-step) and updating $T(s,a,s')$ and $O(s,z)$ (M-step).
+            </p>
+          </div>
+        </div>
+
+        <!-- Animated EM / Baum-Welch Canvas -->
+        <div class="lg:col-span-5 manim-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="font-sans text-xs uppercase tracking-wider text-manimPurple font-semibold">Model-Based RL</div>
+              <h3 class="text-xl font-bold text-manimWhite">EM / Baum-Welch Loop</h3>
+            </div>
+            <button id="em-step-btn" class="font-sans px-3 py-1.5 rounded-lg text-xs font-semibold bg-manimPurple/20 border border-manimPurple/50 text-manimPurple hover:bg-manimPurple/30 transition">
+              Step Iteration →
+            </button>
+          </div>
+          <div class="rounded-xl overflow-hidden bg-[#080b10] border border-manimBorder/80">
+            <canvas id="canvas-em" class="w-full h-[250px]"></canvas>
+          </div>
+          <p class="font-sans text-xs text-manimMuted leading-relaxed">
+            Each E→M cycle is guaranteed to monotonically increase (or maintain) the data log-likelihood $\log \Pr(z_{1:T} \mid a_{1:T}, \theta)$ until reaching a local optimum.
+          </p>
+        </div>
+      </div>
+
+      <!-- PART B: THE SYMMETRY TRAP (MEMORYLESS POLICIES) -->
+      <div class="manim-card rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-manimBorder pb-4">
+          <div>
+            <div class="font-sans text-xs uppercase tracking-wider text-manimRed font-semibold">Interactive Lab 3.2 • The Week 6 Quiz</div>
+            <h3 class="text-2xl font-bold text-manimWhite">“The Symmetry Trap” — Stochastic vs. Deterministic Memoryless Policies</h3>
+            <p class="font-sans text-xs sm:text-sm text-manimMuted">
+              Three states (<span class="text-manimBlue font-semibold">$S_1, S_2, S_4$</span>) look <em>completely identical</em> to a memoryless agent, yet $S_1, S_2$ need <strong class="text-manimWhite">Right</strong> while $S_4$ needs <strong class="text-manimWhite">Left</strong> to reach the <span class="text-manimGold font-semibold">Goal ★</span>.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 font-sans text-xs">
+            <button id="trap-run-btn" class="px-3.5 py-2 rounded-xl bg-manimGreen/20 border border-manimGreen/60 text-manimGreen font-semibold hover:bg-manimGreen/30 transition">
+              ▶ Play Episode
+            </button>
+            <button id="trap-batch-btn" class="px-3.5 py-2 rounded-xl bg-manimBlue/15 border border-manimBlue/50 text-manimBlue font-semibold hover:bg-manimBlue/25 transition">
+              ⚡ Run 300 Trials
+            </button>
+          </div>
+        </div>
+
+        <!-- Corridor + Theoretical Curve Canvas -->
+        <div class="relative rounded-xl overflow-hidden bg-[#080b10] border border-manimBorder/80">
+          <canvas id="canvas-trap" class="w-full h-[360px] sm:h-[390px]"></canvas>
+        </div>
+
+        <!-- Policy Probability Controls -->
+        <div class="grid md:grid-cols-12 gap-4 items-center font-sans">
+          <div class="md:col-span-7 bg-manimBg/80 rounded-xl p-3.5 border border-manimBorder space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-manimMuted">Memoryless Stochastic Policy $p = \Pr(\text{Move Right} \mid z_{\text{aliased}})$</span>
+              <span id="trap-p-label" class="font-mono font-bold text-manimGold">p = 0.67 (2/3)</span>
+            </div>
+            <input id="trap-p-slider" type="range" min="0" max="1" step="0.01" value="0.67" class="w-full manim-slider manim-slider-gold" />
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button data-p="0" class="trap-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-manimRed/15 border border-manimRed/40 text-manimRed hover:bg-manimRed/25 transition">Deterministic Left (p=0)</button>
+              <button data-p="0.5" class="trap-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-manimPanel border border-manimBorder text-manimMuted hover:text-manimWhite transition">Uniform (p=1/2)</button>
+              <button data-p="0.6667" class="trap-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-manimGold/15 border border-manimGold/50 text-manimGold hover:bg-manimGold/25 transition">Optimal Stochastic (p=2/3) ★</button>
+              <button data-p="1" class="trap-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-manimRed/15 border border-manimRed/40 text-manimRed hover:bg-manimRed/25 transition">Deterministic Right (p=1)</button>
+            </div>
+          </div>
+
+          <div class="md:col-span-5 bg-manimBg/80 rounded-xl p-3.5 border border-manimBorder grid grid-cols-2 gap-3 font-mono text-xs">
+            <div>
+              <div class="text-manimMuted text-[11px]">Theoretical Avg Steps</div>
+              <div id="trap-theo-val" class="text-lg font-bold text-manimGold">3.00</div>
+            </div>
+            <div>
+              <div class="text-manimMuted text-[11px]">Empirical Avg Steps</div>
+              <div id="trap-emp-val" class="text-lg font-bold text-manimBlue">—</div>
+            </div>
+            <div class="col-span-2 pt-1.5 border-t border-manimBorder/70 text-[11px] text-manimMuted flex justify-between">
+              <span id="trap-status">Click Play or Run 300 Trials</span>
+              <span id="trap-ep-count">Trials: 0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 4: BAYESIAN RL IS JUST A POMDP!                             -->
+    <!-- =================================================================== -->
+    <section id="sec-bayesian" class="scroll-mt-20 space-y-8">
+      <div class="space-y-3">
+        <div class="font-sans text-xs font-semibold uppercase tracking-widest text-manimPurple">Chapter 04 • Pages 11–12</div>
+        <h2 class="text-3xl sm:text-4xl font-bold text-manimWhite">Bayesian RL is Just a POMDP!</h2>
+        <p class="text-xl text-manimMuted leading-relaxed">
+          Suppose you are dropped into an unknown MDP, holding a prior probability distribution over candidate models $\{M_A, M_B, M_C\}$.
+          Here is one of the grand unifying insights of reinforcement learning: <strong class="text-manimWhite">define a meta-POMDP whose hidden state is the identity of the true MDP!</strong>
+        </p>
+      </div>
+
+      <div class="math-callout-purple rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="text-lg text-manimWhite/95 leading-relaxed">
+          <strong class="text-manimPurple">Why Exploration Emerges Automatically:</strong> Instead of ad-hoc $\epsilon$-greedy hacks, solving the Belief MDP naturally values
+          <em>information-gathering actions</em> whenever moving your belief dot toward a sharper corner yields higher long-term expected reward!
+        </div>
+        <div class="shrink-0 font-mono text-xs bg-manimBg/80 px-4 py-2.5 rounded-xl border border-manimPurple/30 text-center">
+          $$b'(M_i) \propto \Pr(o_t \mid a_t, M_i)\,b(M_i)$$
+        </div>
+      </div>
+
+      <!-- INTERACTIVE CANVAS 4: 2D BAYESIAN BELIEF SIMPLEX -->
+      <div class="manim-card rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-manimBorder pb-4">
+          <div>
+            <div class="font-sans text-xs uppercase tracking-wider text-manimPurple font-semibold">Interactive Lab 4.1</div>
+            <h3 class="text-2xl font-bold text-manimWhite">The 2D Bayesian Belief Simplex</h3>
+            <p class="font-sans text-xs sm:text-sm text-manimMuted">Watch your belief over candidate MDPs $\{M_A, M_B, M_C\}$ migrate across the simplex triangle with every action.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 font-sans text-xs">
+            <button id="bayes-peek-btn" class="px-3 py-2 rounded-xl border border-manimGold/40 bg-manimGold/10 text-manimGold font-semibold hover:bg-manimGold/20 transition">
+              👁 Reveal True MDP
+            </button>
+            <button id="bayes-randomize-btn" class="px-3 py-2 rounded-xl border border-manimBorder bg-manimBg text-manimWhite font-semibold hover:border-manimBlue/60 transition">
+              🎲 Randomize Hidden MDP
+            </button>
+          </div>
+        </div>
+
+        <!-- Simplex Canvas -->
+        <div class="relative rounded-xl overflow-hidden bg-[#080b10] border border-manimBorder/80">
+          <canvas id="canvas-bayes" class="w-full h-[400px] sm:h-[440px]"></canvas>
+        </div>
+
+        <!-- Action Buttons & Stats -->
+        <div class="grid md:grid-cols-12 gap-4 items-center font-sans">
+          <div class="md:col-span-7 flex flex-wrap gap-2.5">
+            <button id="bayes-explore-btn" class="flex-1 min-w-[140px] px-3.5 py-2.5 rounded-xl bg-manimPurple/20 border border-manimPurple/60 text-manimPurple font-semibold text-xs sm:text-sm hover:bg-manimPurple/30 active:scale-[0.98] transition">
+              🔍 Explore (Probe)
+              <span class="block text-[11px] font-normal text-manimMuted">Cost -1 • High Info Gain</span>
+            </button>
+            <button id="bayes-exploit-btn" class="flex-1 min-w-[140px] px-3.5 py-2.5 rounded-xl bg-manimGold/15 border border-manimGold/60 text-manimGold font-semibold text-xs sm:text-sm hover:bg-manimGold/25 active:scale-[0.98] transition">
+              💰 Exploit (Greedy)
+              <span class="block text-[11px] font-normal text-manimMuted">Best arm for current $b$</span>
+            </button>
+            <button id="bayes-auto-btn" class="flex-1 min-w-[155px] px-3.5 py-2.5 rounded-xl bg-manimBlue/15 border border-manimBlue/60 text-manimBlue font-semibold text-xs sm:text-sm hover:bg-manimBlue/25 active:scale-[0.98] transition">
+              🤖 Auto-Play Optimal
+              <span class="block text-[11px] font-normal text-manimMuted">Explores then exploits!</span>
+            </button>
+          </div>
+
+          <div class="md:col-span-5 bg-manimBg/80 rounded-xl p-3.5 border border-manimBorder font-mono text-xs space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-manimMuted">Belief $[A, B, C]$:</span>
+              <span id="bayes-vec-label" class="text-manimBlue font-semibold">[0.33, 0.33, 0.33]</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-manimMuted">Entropy $H(b)$:</span>
+              <span id="bayes-entropy-label" class="text-manimPurple font-semibold">1.58 bits</span>
+            </div>
+            <div class="flex justify-between border-t border-manimBorder/70 pt-1">
+              <span class="text-manimMuted">Steps / Total Reward:</span>
+              <span id="bayes-reward-label" class="text-manimGold font-semibold">0 steps • +0.0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 5: PREDICTIVE STATE REPRESENTATIONS (PSRs)                  -->
+    <!-- =================================================================== -->
+    <section id="sec-psr" class="scroll-mt-20 space-y-8">
+      <div class="space-y-3">
+        <div class="font-sans text-xs font-semibold uppercase tracking-widest text-manimBlue">Chapter 05 • Pages 13–15</div>
+        <h2 class="text-3xl sm:text-4xl font-bold text-manimWhite">Predictive State Representations (PSRs)</h2>
+        <p class="text-xl text-manimMuted leading-relaxed">
+          Wait a moment: belief states are distributions over <em class="text-manimWhite">unobservable hidden states</em> that we invented.
+          <strong class="text-manimBlue">Do hidden states even exist?</strong>
+          Predictive State Representations discard latent states altogether and define state purely through probabilities of future <strong class="text-manimGreen">observable tests</strong>.
+        </p>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-5">
+        <div class="manim-card rounded-2xl p-6 space-y-2.5">
+          <h3 class="font-sans text-sm font-semibold uppercase tracking-wider text-manimGreen">What is a Test?</h3>
+          <p class="text-lg text-manimMuted leading-relaxed">
+            A <strong class="text-manimWhite">test</strong> $t = a_1 o_1 a_2 o_2 \dots a_k o_k$ is a concrete experiment:
+            <em>“If I execute actions $a_1 \dots a_k$, what is the probability I see observations $o_1 \dots o_k$?”</em>
+            A <strong class="text-manimBlue">predictive state</strong> is simply the vector of probabilities for a small set of <strong class="text-manimGold">core tests</strong> $Q = \{t_1, \dots, t_m\}$:
+          </p>
+          <div class="math-callout rounded-xl px-4 py-1.5 text-center">
+            $$\mathbf{p}(Q \mid h) = \big[\,p(t_1 \mid h),\; p(t_2 \mid h),\; \dots,\; p(t_m \mid h)\,\big]$$
+          </div>
+        </div>
+
+        <div class="manim-card rounded-2xl p-6 space-y-2.5">
+          <h3 class="font-sans text-sm font-semibold uppercase tracking-wider text-manimGold">Fundamental PSR Theorem (Page 15)</h3>
+          <div class="math-callout-gold rounded-xl px-4 py-2.5 text-lg text-manimWhite leading-snug">
+            Any $n$-state POMDP can be represented by a linear PSR with <strong class="text-manimGold">at most $n$ core tests</strong>, where each test is <strong class="text-manimGold">at most $n$ steps long</strong>.
+          </div>
+          <p class="text-lg text-manimMuted leading-relaxed">
+            Every other future test $q$ is predicted as a linear combination $p(q \mid h) = m_q^\top \mathbf{p}(Q \mid h)$—grounded 100% in verifiable, observable data!
+          </p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE CANVAS 5: LATENT STATES VS OBSERVABLE TESTS -->
+      <div class="manim-card rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-manimBorder pb-4">
+          <div>
+            <div class="font-sans text-xs uppercase tracking-wider text-manimBlue font-semibold">Interactive Lab 5.1</div>
+            <h3 class="text-2xl font-bold text-manimWhite">Dissolving Hidden States into Observable Tests</h3>
+            <p class="font-sans text-xs sm:text-sm text-manimMuted">Toggle between the POMDP latent view and the PSR observable view, take world actions, or sample core tests live.</p>
+          </div>
+          <div class="inline-flex rounded-xl bg-manimBg p-1 border border-manimBorder font-sans text-xs">
+            <button id="psr-mode-pomdp" class="px-3.5 py-1.5 rounded-lg font-semibold text-manimMuted hover:text-manimWhite transition">POMDP (Latent $s$)</button>
+            <button id="psr-mode-psr" class="px-3.5 py-1.5 rounded-lg font-semibold bg-manimBlue/20 text-manimBlue transition">PSR (Observable Tests)</button>
+          </div>
+        </div>
+
+        <!-- PSR Morph Canvas -->
+        <div class="relative rounded-xl overflow-hidden bg-[#080b10] border border-manimBorder/80">
+          <canvas id="canvas-psr" class="w-full h-[360px] sm:h-[390px]"></canvas>
+        </div>
+
+        <!-- Interactive Actions & Core Test Sampling -->
+        <div class="grid md:grid-cols-12 gap-4 font-sans">
+          <div class="md:col-span-6 bg-manimBg/80 rounded-xl p-3.5 border border-manimBorder space-y-2.5">
+            <div class="text-xs font-semibold text-manimMuted uppercase tracking-wider">1. Advance History $h \to h a o$ (Updates State)</div>
+            <div class="flex flex-wrap gap-2">
+              <button data-act="Up" class="psr-act-btn flex-1 px-3 py-2 rounded-xl bg-manimBlue/15 border border-manimBlue/50 text-manimBlue text-xs font-semibold hover:bg-manimBlue/25 transition">↑ Take Up</button>
+              <button data-act="Right" class="psr-act-btn flex-1 px-3 py-2 rounded-xl bg-manimGold/15 border border-manimGold/50 text-manimGold text-xs font-semibold hover:bg-manimGold/25 transition">→ Take Right</button>
+              <button data-act="Left" class="psr-act-btn flex-1 px-3 py-2 rounded-xl bg-manimGreen/15 border border-manimGreen/50 text-manimGreen text-xs font-semibold hover:bg-manimGreen/25 transition">← Take Left</button>
+            </div>
+            <div id="psr-history-log" class="font-mono text-[11px] text-manimMuted truncate">History h: [Start] • Reset with any new sequence</div>
+          </div>
+
+          <div class="md:col-span-6 bg-manimBg/80 rounded-xl p-3.5 border border-manimBorder space-y-2.5">
+            <div class="text-xs font-semibold text-manimMuted uppercase tracking-wider">2. Sample Observable Core Tests (No Hidden States!)</div>
+            <div class="flex flex-wrap gap-2">
+              <button data-test="0" class="psr-test-btn flex-1 px-2.5 py-2 rounded-xl bg-manimPanel border border-manimBlue/40 text-manimBlue text-[11px] font-semibold hover:bg-manimBlue/15 transition">t₁: Up → Blue?</button>
+              <button data-test="1" class="psr-test-btn flex-1 px-2.5 py-2 rounded-xl bg-manimPanel border border-manimGold/40 text-manimGold text-[11px] font-semibold hover:bg-manimGold/15 transition">t₂: Right → Gold?</button>
+              <button data-test="2" class="psr-test-btn flex-1 px-2.5 py-2 rounded-xl bg-manimPanel border border-manimGreen/40 text-manimGreen text-[11px] font-semibold hover:bg-manimGreen/15 transition">t₃: Up,Left → Green?</button>
+            </div>
+            <div id="psr-test-log" class="font-mono text-[11px] text-manimWhite truncate">Click a test to sample its outcome from $\mathbf{p}(Q \mid h)$!</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 6: INTERACTIVE SUMMARY CHECKLIST                            -->
+    <!-- =================================================================== -->
+    <section id="sec-summary" class="scroll-mt-20 space-y-6 pb-12">
+      <div class="space-y-2">
+        <div class="font-sans text-xs font-semibold uppercase tracking-widest text-manimGold">Chapter 06 • Reference</div>
+        <h2 class="text-3xl sm:text-4xl font-bold text-manimWhite">Week 6 Concept Checklist</h2>
+        <p class="text-xl text-manimMuted">All seven pillars of the lecture distilled into one clean reference table. Click any concept to jump back to its interactive lab.</p>
+      </div>
+
+      <div class="manim-card rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-manimBorder bg-manimBg/70 font-sans text-xs uppercase tracking-wider text-manimMuted">
+                <th class="py-3.5 px-5">Concept</th>
+                <th class="py-3.5 px-5">Core Equation / Structure</th>
+                <th class="py-3.5 px-5">Key Geometric Takeaway</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-manimBorder/60 text-base sm:text-lg">
+              <tr class="hover:bg-manimBlue/5 transition">
+                <td class="py-4 px-5 font-sans font-semibold text-manimBlue whitespace-nowrap"><a href="#sec-belief" class="hover:underline">1. POMDP ↗</a></td>
+                <td class="py-4 px-5 font-mono text-sm text-manimWhite/90">$\langle S, A, Z, T, R, O \rangle$</td>
+                <td class="py-4 px-5 text-manimMuted">Adds observations $Z$ and observation model $O(s, z) = \Pr(z \mid s)$ to a standard MDP.</td>
+              </tr>
+              <tr class="hover:bg-manimBlue/5 transition">
+                <td class="py-4 px-5 font-sans font-semibold text-manimBlue whitespace-nowrap"><a href="#sec-belief" class="hover:underline">2. Belief State ($b$) ↗</a></td>
+                <td class="py-4 px-5 font-mono text-sm text-manimWhite/90">$b'(s') \propto O(s', z)\sum_s T(s,a,s')b(s)$</td>
+                <td class="py-4 px-5 text-manimMuted">Probability distribution over $S$; restores the Markov property as an infinite continuous Belief MDP.</td>
+              </tr>
+              <tr class="hover:bg-manimGold/5 transition">
+                <td class="py-4 px-5 font-sans font-semibold text-manimGold whitespace-nowrap"><a href="#sec-pwlc" class="hover:underline">3. PWLC Property ↗</a></td>
+                <td class="py-4 px-5 font-mono text-sm text-manimWhite/90">$V_t(b) = \max_{\alpha \in \Gamma_t}(\alpha \cdot b)$</td>
+                <td class="py-4 px-5 text-manimMuted">Upper envelope of linear $\alpha$-vectors; convex because certainty at corners beats uncertainty in the middle.</td>
+              </tr>
+              <tr class="hover:bg-manimRed/5 transition">
+                <td class="py-4 px-5 font-sans font-semibold text-manimRed whitespace-nowrap"><a href="#sec-pwlc" class="hover:underline">4. Purging (LP) ↗</a></td>
+                <td class="py-4 px-5 font-mono text-sm text-manimWhite/90">$|\Gamma_t| = |A|\cdot|\Gamma_{t-1}|^{|Z|}$</td>
+                <td class="py-4 px-5 text-manimMuted">Uses Linear Programming to prune dominated $\alpha$-vectors that never achieve the maximum anywhere.</td>
+              </tr>
+              <tr class="hover:bg-manimGreen/5 transition">
+                <td class="py-4 px-5 font-sans font-semibold text-manimGreen whitespace-nowrap"><a href="#sec-rl" class="hover:underline">5. Memoryless Policy ↗</a></td>
+                <td class="py-4 px-5 font-mono text-sm text-manimWhite/90">$\pi(a \mid z) \in [0, 1]$</td>
+                <td class="py-4 px-5 text-manimMuted">Unlike MDPs, optimal memoryless POMDP policies are often <em>stochastic</em> (e.g., $p = 2/3$) to escape symmetry traps.</td>
+              </tr>
+              <tr class="hover:bg-manimPurple/5 transition">
+                <td class="py-4 px-5 font-sans font-semibold text-manimPurple whitespace-nowrap"><a href="#sec-bayesian" class="hover:underline">6. Bayesian RL ↗</a></td>
+                <td class="py-4 px-5 font-mono text-sm text-manimWhite/90">$b'(M_i) \propto \Pr(o \mid a, M_i) b(M_i)$</td>
+                <td class="py-4 px-5 text-manimMuted">Treats the unknown MDP model as the hidden state of a meta-POMDP, baking exploration into optimal planning.</td>
+              </tr>
+              <tr class="hover:bg-manimBlue/5 transition">
+                <td class="py-4 px-5 font-sans font-semibold text-manimBlue whitespace-nowrap"><a href="#sec-psr" class="hover:underline">7. PSR ↗</a></td>
+                <td class="py-4 px-5 font-mono text-sm text-manimWhite/90">$p(q \mid h) = m_q^\top \mathbf{p}(Q \mid h)$</td>
+                <td class="py-4 px-5 text-manimMuted">Eliminates hidden states; represents state strictly via probabilities of at most $n$ observable core tests.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-manimBorder py-8 text-center font-sans text-xs text-manimMuted">
+    Crafted in the spirit of 3Blue1Brown / Manim • Georgia Tech CS 7642 Reinforcement Learning Week 6 Interactive Study Guide
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- INTERACTIVE VISUALIZATION ENGINE (ALL 6 CANVASES + MATH LOGIC)        -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 0. SHARED MANIM PALETTE, UTILITIES & KATEX INITIALIZATION
+      // =====================================================================
+      const C = {
+        bg: '#080b10',
+        panel: '#111622',
+        grid: 'rgba(88, 196, 221, 0.08)',
+        gridStrong: 'rgba(236, 239, 244, 0.16)',
+        axis: '#ECEFF4',
+        blue: '#58C4DD',
+        gold: '#F7D560',
+        green: '#83C167',
+        red: '#FC6255',
+        purple: '#9A72AC',
+        white: '#ECEFF4',
+        muted: '#8896AE'
+      };
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+      function clamp(v, lo, hi) {
+        return Math.max(lo, Math.min(hi, v));
+      }
+
+      /**
+       * Configures a canvas for razor-sharp Retina/HiDPI rendering without distortion.
+       */
+      function resizeHiDPI(canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(10, Math.floor(rect.width));
+        const h = Math.max(10, Math.floor(rect.height));
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h, dpr };
+      }
+
+      /**
+       * Helper to draw glowing Manim-style strokes.
+       */
+      function drawGlowingLine(ctx, x1, y1, x2, y2, color, width = 2.5, blur = 10, dash = []) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.setLineDash(dash);
+        if (blur > 0) {
+          ctx.shadowColor = color;
+          ctx.shadowBlur = blur;
+        }
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawGlowingDot(ctx, x, y, r, color, blur = 14) {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = blur;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      // Render KaTeX once loaded
+      function initKaTeX() {
+        try {
+          if (typeof renderMathInElement === 'function') {
+            renderMathInElement(document.body, {
+              delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '$', right: '$', display: false }
+              ],
+              throwOnError: false
+            });
+          }
+        } catch (err) {
+          console.warn('KaTeX auto-render fallback:', err);
+        }
+      }
+
+      // Scroll progress & active navigation highlight
+      function initNavigation() {
+        const progressEl = document.getElementById('scroll-progress');
+        const navLinks = Array.from(document.querySelectorAll('.nav-pill'));
+        const sections = navLinks.map(a => document.getElementById(a.dataset.section)).filter(Boolean);
+
+        function onScroll() {
+          const docH = document.documentElement.scrollHeight - window.innerHeight;
+          const pct = docH > 0 ? clamp((window.scrollY / docH) * 100, 0, 100) : 0;
+          progressEl.style.width = pct + '%';
+
+          let activeId = sections[0]?.id;
+          const offset = window.scrollY + 150;
+          for (const sec of sections) {
+            if (sec.offsetTop <= offset) activeId = sec.id;
+          }
+          navLinks.forEach(a => a.classList.toggle('active', a.dataset.section === activeId));
+        }
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+      }
+
+      // =====================================================================
+      // HERO BACKGROUND: SUBTLE ANIMATED MANIM WAVE & BELIEF PARTICLES
+      // =====================================================================
+      function initHeroCanvas() {
+        const canvas = document.getElementById('hero-canvas');
+        if (!canvas) return () => {};
+        const particles = Array.from({ length: 28 }, (_, i) => ({
+          x: Math.random(),
+          y: Math.random(),
+          vx: (Math.random() - 0.5) * 0.00025,
+          vy: (Math.random() - 0.5) * 0.00025,
+          r: 1.5 + Math.random() * 2.2,
+          color: i % 3 === 0 ? C.blue : i % 3 === 1 ? C.gold : C.purple
+        }));
+
+        return function renderHero(time) {
+          const { ctx, w, h } = resizeHiDPI(canvas);
+          ctx.clearRect(0, 0, w, h);
+
+          // Subtle coordinate grid
+          ctx.strokeStyle = 'rgba(88, 196, 221, 0.05)';
+          ctx.lineWidth = 1;
+          const step = 48;
+          for (let x = 0; x < w; x += step) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+          }
+          for (let y = 0; y < h; y += step) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+          }
+
+          // Animated subtle PWLC-inspired golden envelope in background
+          const lines = [
+            x => 0.72 - 0.45 * x + 0.03 * Math.sin(time * 0.0006),
+            x => 0.42 + 0.02 * Math.cos(time * 0.0008),
+            x => 0.25 + 0.52 * x - 0.03 * Math.sin(time * 0.0005)
+          ];
+          ctx.save();
+          ctx.strokeStyle = 'rgba(247, 213, 96, 0.18)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          for (let px = 0; px <= w; px += 8) {
+            const nx = px / w;
+            const ny = Math.max(lines[0](nx), lines[1](nx), lines[2](nx));
+            const py = h * (1 - ny * 0.85);
+            if (px === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          // Drifting particles
+          for (const p of particles) {
+            p.x = (p.x + p.vx + 1) % 1;
+            p.y = (p.y + p.vy + 1) % 1;
+            drawGlowingDot(ctx, p.x * w, p.y * h, p.r, p.color, 8);
+          }
+        };
+      }
+
+      // =====================================================================
+      // SECTION 1: BEHIND THE CURTAIN BELIEF SIMULATOR
+      // =====================================================================
+      function initBeliefSim() {
+        const canvas = document.getElementById('canvas-belief');
+        const btnCurtain = document.getElementById('b-toggle-curtain');
+        const btnReset = document.getElementById('b-reset');
+        const btnSense = document.getElementById('b-action-sense');
+        const btnMove = document.getElementById('b-action-move');
+        const accSlider = document.getElementById('b-acc-slider');
+        const accLabel = document.getElementById('b-acc-label');
+        const logEl = document.getElementById('b-log');
+
+        const state = {
+          trueState: Math.random() < 0.5 ? 0 : 1,
+          showCurtain: false, // false = agent's foggy view, true = peek
+          accuracy: 0.85,
+          prior: [0.5, 0.5],
+          predicted: [0.5, 0.5],
+          posterior: [0.5, 0.5],
+          dispBelief: 0.5, // smoothly animated b(s1)
+          prevBelief: 0.5,
+          lastAction: null,
+          lastObs: null,
+          pulseT: 1, // 0 -> 1 animation progress for Bayes stages
+          trail: [0.5]
+        };
+
+        function resetSim() {
+          state.trueState = Math.random() < 0.5 ? 0 : 1;
+          state.prior = [0.5, 0.5];
+          state.predicted = [0.5, 0.5];
+          state.posterior = [0.5, 0.5];
+          state.prevBelief = 0.5;
+          state.lastAction = null;
+          state.lastObs = null;
+          state.pulseT = 1;
+          state.trail = [0.5];
+          logEl.textContent = 'Reset: Uniform prior b = [0.50, 0.50]. Take an action!';
+        }
+
+        function stepPOMDP(actionType) {
+          const acc = state.accuracy;
+          state.prior = [...state.posterior];
+          state.prevBelief = state.posterior[1];
+
+          // 1. True state transition & Transition Prediction: b_bar(s') = sum_s T(s, a, s') b(s)
+          let pred0, pred1;
+          if (actionType === 'sense') {
+            // Identity transition
+            pred0 = state.prior[0];
+            pred1 = state.prior[1];
+          } else {
+            // Move / Swap with 80% success, 20% slip
+            const pSwap = 0.80;
+            if (Math.random() < pSwap) {
+              state.trueState = 1 - state.trueState;
+            }
+            pred0 = state.prior[0] * (1 - pSwap) + state.prior[1] * pSwap;
+            pred1 = state.prior[1] * (1 - pSwap) + state.prior[0] * pSwap;
+          }
+          state.predicted = [pred0, pred1];
+
+          // 2. Sample noisy observation z in {0, 1} from trueState
+          const obs = Math.random() < acc ? state.trueState : (1 - state.trueState);
+          state.lastAction = actionType;
+          state.lastObs = obs;
+
+          // 3. Multiply by Observation Likelihood O(s', z) and renormalize
+          const o0 = obs === 0 ? acc : (1 - acc);
+          const o1 = obs === 1 ? acc : (1 - acc);
+          const unnorm0 = pred0 * o0;
+          const unnorm1 = pred1 * o1;
+          const norm = unnorm0 + unnorm1 || 1;
+          state.posterior = [unnorm0 / norm, unnorm1 / norm];
+
+          state.pulseT = 0;
+          state.trail.push(state.posterior[1]);
+          if (state.trail.length > 10) state.trail.shift();
+
+          const actTxt = actionType === 'sense' ? 'Sense' : 'Move/Swap';
+          const obsTxt = obs === 0 ? 'z₀ ("Left")' : 'z₁ ("Right")';
+          logEl.textContent = `Action: ${actTxt} → Observed ${obsTxt} → New b = [${state.posterior[0].toFixed(2)}, ${state.posterior[1].toFixed(2)}]`;
+        }
+
+        btnCurtain.addEventListener('click', () => {
+          state.showCurtain = !state.showCurtain;
+          btnCurtain.textContent = state.showCurtain ? '🌫 Back to Agent’s Foggy View' : '👁 Peek at True Hidden State';
+        });
+        btnReset.addEventListener('click', resetSim);
+        btnSense.addEventListener('click', () => stepPOMDP('sense'));
+        btnMove.addEventListener('click', () => stepPOMDP('move'));
+        accSlider.addEventListener('input', () => {
+          state.accuracy = parseFloat(accSlider.value);
+          accLabel.textContent = state.accuracy.toFixed(2);
+        });
+
+        return function renderBelief(time) {
+          const { ctx, w, h } = resizeHiDPI(canvas);
+          ctx.clearRect(0, 0, w, h);
+
+          // Smoothly animate belief indicator and stage pulse
+          state.dispBelief = lerp(state.dispBelief, state.posterior[1], 0.12);
+          state.pulseT = Math.min(1, state.pulseT + 0.025);
+
+          const padX = Math.max(20, w * 0.06);
+          const midX = w / 2;
+
+          // --- TOP: TWO CHAMBERS (s0 & s1) ---
+          const boxW = Math.min(185, (w - padX * 2 - 48) / 2);
+          const boxH = 104;
+          const boxY = 24;
+          const leftX = midX - boxW - 24;
+          const rightX = midX + 24;
+
+          const boxes = [
+            { x: leftX, label: 'State s₀ (Left)', prob: 1 - state.dispBelief, idx: 0 },
+            { x: rightX, label: 'State s₁ (Right)', prob: state.dispBelief, idx: 1 }
+          ];
+
+          // Animated swap arrows between chambers if Move was last action
+          ctx.save();
+          const arrowAlpha = state.lastAction === 'move' ? 0.85 : 0.22;
+          ctx.strokeStyle = `rgba(154, 114, 172, ${arrowAlpha})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(leftX + boxW + 6, boxY + boxH * 0.38);
+          ctx.lineTo(rightX - 6, boxY + boxH * 0.38);
+          ctx.moveTo(rightX - 6, boxY + boxH * 0.62);
+          ctx.lineTo(leftX + boxW + 6, boxY + boxH * 0.62);
+          ctx.stroke();
+          ctx.fillStyle = `rgba(154, 114, 172, ${arrowAlpha})`;
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('T(s,a,s′)', midX, boxY + boxH * 0.5 + 3);
+          ctx.restore();
+
+          for (const b of boxes) {
+            ctx.save();
+            // Chamber box
+            drawRoundedRect(ctx, b.x, boxY, boxW, boxH, 12);
+            ctx.fillStyle = '#111622';
+            ctx.fill();
+
+            // Glowing belief probability fog inside chamber
+            const fogAlpha = 0.08 + b.prob * 0.34;
+            ctx.fillStyle = `rgba(88, 196, 221, ${fogAlpha})`;
+            ctx.fill();
+
+            ctx.strokeStyle = b.prob > 0.5 ? C.blue : 'rgba(88, 196, 221, 0.32)';
+            ctx.lineWidth = b.prob > 0.5 ? 2 : 1.2;
+            ctx.stroke();
+
+            // Label
+            ctx.fillStyle = C.white;
+            ctx.font = '600 13px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(b.label, b.x + boxW / 2, boxY + 24);
+
+            // Belief value inside chamber
+            ctx.fillStyle = C.blue;
+            ctx.font = '600 15px "JetBrains Mono", monospace';
+            ctx.fillText(`b(s${b.idx === 0 ? '₀' : '₁'}) = ${(b.prob * 100).toFixed(1)}%`, b.x + boxW / 2, boxY + boxH - 14);
+
+            // True hidden state vs Foggy Curtain
+            if (state.showCurtain) {
+              if (state.trueState === b.idx) {
+                drawGlowingDot(ctx, b.x + boxW / 2, boxY + 54, 11, C.gold, 18);
+                ctx.fillStyle = '#0b0e14';
+                ctx.font = '700 11px "Inter", sans-serif';
+                ctx.fillText('★', b.x + boxW / 2, boxY + 58);
+              } else {
+                ctx.fillStyle = 'rgba(148,163,184,0.35)';
+                ctx.font = '500 11px "Inter", sans-serif';
+                ctx.fillText('(Empty)', b.x + boxW / 2, boxY + 58);
+              }
+            } else {
+              // Foggy veil
+              ctx.fillStyle = 'rgba(236, 239, 244, 0.28)';
+              ctx.font = 'italic 12px "Crimson Pro", Georgia, serif';
+              ctx.fillText('Hidden behind fog', b.x + boxW / 2, boxY + 56);
+            }
+
+            // Sensor observation ping ring
+            if (state.lastObs === b.idx && state.pulseT < 1) {
+              const ringR = 14 + state.pulseT * 34;
+              ctx.strokeStyle = `rgba(131, 193, 103, ${1 - state.pulseT})`;
+              ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              ctx.arc(b.x + boxW / 2, boxY + 54, ringR, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          // --- MIDDLE: 3-STAGE BAYES UPDATE PIPELINE ---
+          const pipeY = boxY + boxH + 34;
+          const stageW = Math.min(160, (w - padX * 2 - 40) / 3);
+          const gap = (w - padX * 2 - stageW * 3) / 2;
+          const stages = [
+            { title: '1. Prior b(s)', vals: state.prior, color: C.blue, active: state.pulseT >= 0 },
+            { title: '2. Predict Σ T·b', vals: state.predicted, color: C.purple, active: state.pulseT >= 0.25 },
+            { title: '3. Update × O(s′,z)', vals: state.posterior, color: C.green, active: state.pulseT >= 0.55 }
+          ];
+
+          stages.forEach((st, idx) => {
+            const sx = padX + idx * (stageW + gap);
+            ctx.save();
+            drawRoundedRect(ctx, sx, pipeY, stageW, 74, 10);
+            ctx.fillStyle = 'rgba(17, 22, 34, 0.9)';
+            ctx.fill();
+            ctx.strokeStyle = st.active ? st.color : 'rgba(148,163,184,0.2)';
+            ctx.lineWidth = st.active ? 1.5 : 1;
+            ctx.stroke();
+
+            ctx.fillStyle = st.color;
+            ctx.font = '600 11px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(st.title, sx + stageW / 2, pipeY + 18);
+
+            // Mini dual bar for s0 & s1
+            const barMaxW = stageW - 28;
+            const bx = sx + 14;
+            const by = pipeY + 32;
+            const hBar = 14;
+            const p0 = st.vals[0];
+            const p1 = st.vals[1];
+
+            ctx.fillStyle = 'rgba(88, 196, 221, 0.35)';
+            ctx.fillRect(bx, by, barMaxW * p0, hBar);
+            ctx.fillStyle = st.color;
+            ctx.fillRect(bx + barMaxW * p0, by, barMaxW * p1, hBar);
+            ctx.strokeStyle = 'rgba(236,239,244,0.25)';
+            ctx.strokeRect(bx, by, barMaxW, hBar);
+
+            ctx.fillStyle = C.muted;
+            ctx.font = '500 10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(`s₀:${p0.toFixed(2)}`, bx, by + 28);
+            ctx.textAlign = 'right';
+            ctx.fillText(`s₁:${p1.toFixed(2)}`, bx + barMaxW, by + 28);
+
+            // Connecting arrow to next stage
+            if (idx < 2) {
+              const ax1 = sx + stageW + 4;
+              const ax2 = sx + stageW + gap - 4;
+              const ay = pipeY + 37;
+              drawGlowingLine(ctx, ax1, ay, ax2, ay, 'rgba(236,239,244,0.35)', 1.5, 0);
+            }
+            ctx.restore();
+          });
+
+          // --- BOTTOM: 1D BELIEF SIMPLEX [0, 1] ---
+          const simY = h - 54;
+          const simL = padX + 26;
+          const simR = w - padX - 26;
+          const simLen = simR - simL;
+
+          // Simplex axis
+          drawGlowingLine(ctx, simL, simY, simR, simY, 'rgba(236, 239, 244, 0.45)', 2.5, 4);
+
+          // Tick marks & labels
+          [0, 0.25, 0.5, 0.75, 1].forEach(tk => {
+            const tx = simL + tk * simLen;
+            ctx.strokeStyle = 'rgba(236,239,244,0.4)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(tx, simY - 6); ctx.lineTo(tx, simY + 6); ctx.stroke();
+            ctx.fillStyle = C.muted;
+            ctx.font = '500 11px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(tk.toFixed(2), tx, simY + 22);
+          });
+
+          ctx.fillStyle = C.white;
+          ctx.font = '600 11px "Inter", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('Certain s₀', simL, simY - 14);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = C.blue;
+          ctx.fillText('1D Belief Simplex  b(s₁) ∈ [0, 1]', midX, simY - 22);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = C.white;
+          ctx.fillText('Certain s₁', simR, simY - 14);
+
+          // Breadcrumb trail along simplex
+          for (let i = 0; i < state.trail.length - 1; i++) {
+            const tx = simL + state.trail[i] * simLen;
+            const alpha = ((i + 1) / state.trail.length) * 0.45;
+            drawGlowingDot(ctx, tx, simY, 3.5, `rgba(88, 196, 221, ${alpha})`, 4);
+          }
+
+          // Previous -> Current glowing glide vector
+          const prevX = simL + state.prevBelief * simLen;
+          const curX = simL + state.dispBelief * simLen;
+          if (Math.abs(curX - prevX) > 2) {
+            drawGlowingLine(ctx, prevX, simY, curX, simY, C.gold, 3, 10);
+          }
+
+          // Current animated belief dot
+          drawGlowingDot(ctx, curX, simY, 8, C.blue, 18);
+          ctx.fillStyle = C.white;
+          ctx.beginPath(); ctx.arc(curX, simY, 3, 0, Math.PI * 2); ctx.fill();
+        };
+      }
+
+      // =====================================================================
+      // SECTION 2: ALPHA-VECTORS & PWLC GEOMETRY
+      // =====================================================================
+      function initPWLC() {
+        const canvas = document.getElementById('canvas-pwlc');
+        const bSlider = document.getElementById('pwlc-b-slider');
+        const bReadout = document.getElementById('pwlc-b-readout');
+        const winAlphaEl = document.getElementById('pwlc-win-alpha');
+        const valReadoutEl = document.getElementById('pwlc-val-readout');
+        const countInfoEl = document.getElementById('pwlc-count-info');
+        const policyLabelEl = document.getElementById('pwlc-policy-label');
+        const horizonBtns = document.querySelectorAll('.horizon-btn');
+        const addBtn = document.getElementById('pwlc-add-btn');
+        const purgeBtn = document.getElementById('pwlc-purge-btn');
+
+        // Carefully curated POMDP horizons (Tiger-like rewards)
+        const PRESETS = {
+          1: [
+            { a0: 10.0, a1: -8.0, label: 'Open Left' },
+            { a0: -1.0, a1: -1.0, label: 'Listen' },
+            { a0: -8.0, a1: 10.0, label: 'Open Right' }
+          ],
+          2: [
+            { a0: 11.0, a1: -6.0, label: 'Open Left → Reset' },
+            { a0: 6.2, a1: 0.4, label: 'Listen → Left/Listen' },
+            { a0: 3.1, a1: 3.1, label: 'Listen → Decide' },
+            { a0: 0.4, a1: 6.2, label: 'Listen → Right/Listen' },
+            { a0: -6.0, a1: 11.0, label: 'Open Right → Reset' },
+            // Dominated vectors from combinatorial expansion
+            { a0: 3.5, a1: -1.5, label: 'Dominated (Bad Tree A)' },
+            { a0: -2.0, a1: 4.0, label: 'Dominated (Bad Tree B)' },
+            { a0: 1.0, a1: 1.2, label: 'Dominated (Always Listen)' }
+          ],
+          3: [
+            { a0: 12.2, a1: -4.5, label: 'Act Left immediately' },
+            { a0: 8.6, a1: 1.2, label: 'Sense → Bias Left' },
+            { a0: 5.5, a1: 5.5, label: 'Sense → Wait & Branch' },
+            { a0: 1.2, a1: 8.6, label: 'Sense → Bias Right' },
+            { a0: -4.5, a1: 12.2, label: 'Act Right immediately' },
+            // Explosion of dominated vectors
+            { a0: 7.0, a1: -3.0, label: 'Dominated Tree #1' },
+            { a0: 4.2, a1: 2.0, label: 'Dominated Tree #2' },
+            { a0: 2.0, a1: 4.2, label: 'Dominated Tree #3' },
+            { a0: -3.0, a1: 7.0, label: 'Dominated Tree #4' },
+            { a0: 3.0, a1: 3.0, label: 'Dominated Tree #5' },
+            { a0: 5.8, a1: -1.0, label: 'Dominated Tree #6' },
+            { a0: -1.2, a1: 6.1, label: 'Dominated Tree #7' },
+            { a0: 0.5, a1: 2.8, label: 'Dominated Tree #8' }
+          ]
+        };
+
+        const state = {
+          horizon: 2,
+          belief: 0.35,
+          vectors: [],
+          envelope: [], // [{ vec, xStart, xEnd }]
+          purged: false,
+          isDragging: false
+        };
+
+        /**
+         * Exact Upper Envelope on x in [0, 1] using Convex Hull Trick.
+         * Each line is f(x) = a0 + (a1 - a0) * x = intercept + slope * x.
+         */
+        function computeUpperEnvelope(vectors) {
+          vectors.forEach(v => { v.dominated = true; });
+          const eps = 1e-9;
+
+          // Sort by slope ascending; for identical slopes, keep highest intercept last
+          const sorted = vectors
+            .map((v, idx) => ({ v, slope: v.a1 - v.a0, intercept: v.a0, idx }))
+            .sort((p, q) => Math.abs(p.slope - q.slope) > eps ? p.slope - q.slope : p.intercept - q.intercept);
+
+          // Deduplicate equal slopes (keep the highest intercept)
+          const unique = [];
+          for (const item of sorted) {
+            if (unique.length && Math.abs(unique[unique.length - 1].slope - item.slope) <= eps) {
+              unique[unique.length - 1] = item;
+            } else {
+              unique.push(item);
+            }
+          }
+
+          // Build upper hull over (-inf, +inf)
+          const hull = []; // { item, xStart }
+          for (const item of unique) {
+            while (hull.length > 0) {
+              const top = hull[hull.length - 1];
+              const xInt = (top.item.intercept - item.intercept) / (item.slope - top.item.slope);
+              if (xInt <= top.xStart + eps) {
+                hull.pop();
+              } else {
+                hull.push({ item, xStart: xInt });
+                break;
+              }
+            }
+            if (hull.length === 0) {
+              hull.push({ item, xStart: -Infinity });
+            }
+          }
+
+          // Clip hull to [0, 1]
+          const env = [];
+          for (let i = 0; i < hull.length; i++) {
+            const segStart = Math.max(0, hull[i].xStart);
+            const nextStart = i + 1 < hull.length ? hull[i + 1].xStart : Infinity;
+            const segEnd = Math.min(1, nextStart);
+            if (segEnd - segStart > 1e-6) {
+              hull[i].item.v.dominated = false;
+              env.push({ vec: hull[i].item.v, xStart: segStart, xEnd: segEnd });
+            }
+          }
+          return env;
+        }
+
+        function loadHorizon(h) {
+          state.horizon = h;
+          state.purged = false;
+          state.vectors = PRESETS[h].map(v => ({
+            ...v,
+            alphaOpacity: 1,
+            dominated: false
+          }));
+          state.envelope = computeUpperEnvelope(state.vectors);
+          updatePurgeButtonUI();
+          horizonBtns.forEach(btn => {
+            const active = parseInt(btn.dataset.horizon, 10) === h;
+            btn.className = active
+              ? 'horizon-btn px-3 py-1.5 rounded-lg font-semibold bg-manimBlue/20 text-manimBlue transition'
+              : 'horizon-btn px-3 py-1.5 rounded-lg font-semibold text-manimMuted hover:text-manimWhite transition';
+          });
+          updateReadouts();
+        }
+
+        function updatePurgeButtonUI() {
+          if (state.purged) {
+            purgeBtn.textContent = '↺ Restore Dominated Vectors';
+            purgeBtn.className = 'px-3.5 py-2 rounded-xl bg-manimGreen/15 border border-manimGreen/60 text-manimGreen font-semibold hover:bg-manimGreen/25 transition shadow-sm';
+          } else {
+            purgeBtn.textContent = '✂ Purge Dominated (LP)';
+            purgeBtn.className = 'px-3.5 py-2 rounded-xl bg-manimRed/15 border border-manimRed/60 text-manimRed font-semibold hover:bg-manimRed/25 transition shadow-sm';
+          }
+        }
+
+        function evalVec(v, b) {
+          return (1 - b) * v.a0 + b * v.a1;
+        }
+
+        function updateReadouts() {
+          const b = state.belief;
+          bReadout.textContent = `b(s₁) = ${b.toFixed(2)}`;
+          let bestV = state.vectors[0];
+          let bestVal = -Infinity;
+          for (const v of state.vectors) {
+            if (!v.dominated || !state.purged) {
+              const val = evalVec(v, b);
+              if (val > bestVal) { bestVal = val; bestV = v; }
+            }
+          }
+          if (bestV) {
+            winAlphaEl.textContent = `α* = [${bestV.a0.toFixed(1)}, ${bestV.a1.toFixed(1)}]`;
+            valReadoutEl.textContent = bestVal.toFixed(2);
+            policyLabelEl.textContent = `Optimal: ${bestV.label}`;
+          }
+          const undom = state.vectors.filter(v => !v.dominated).length;
+          const dom = state.vectors.length - undom;
+          countInfoEl.textContent = `Total: ${state.vectors.length} • Surviving: ${undom} • Dominated: ${dom}`;
+        }
+
+        horizonBtns.forEach(btn => {
+          btn.addEventListener('click', () => loadHorizon(parseInt(btn.dataset.horizon, 10)));
+        });
+
+        addBtn.addEventListener('click', () => {
+          // Add an interesting candidate vector (either dominated or slicing the envelope)
+          const a0 = Number((-5 + Math.random() * 16).toFixed(1));
+          const a1 = Number((-5 + Math.random() * 16).toFixed(1));
+          state.vectors.push({
+            a0, a1,
+            label: `Candidate #${state.vectors.length + 1}`,
+            alphaOpacity: 1,
+            dominated: false
+          });
+          state.purged = false;
+          state.envelope = computeUpperEnvelope(state.vectors);
+          updatePurgeButtonUI();
+          updateReadouts();
+        });
+
+        purgeBtn.addEventListener('click', () => {
+          state.purged = !state.purged;
+          updatePurgeButtonUI();
+          updateReadouts();
+        });
+
+        bSlider.addEventListener('input', () => {
+          state.belief = parseFloat(bSlider.value);
+          updateReadouts();
+        });
+
+        // Direct canvas pointer dragging for belief handle
+        function updateBeliefFromClientX(clientX) {
+          const rect = canvas.getBoundingClientRect();
+          const padL = 58, padR = 34;
+          const plotW = Math.max(10, rect.width - padL - padR);
+          const b = clamp((clientX - rect.left - padL) / plotW, 0, 1);
+          state.belief = b;
+          bSlider.value = b.toFixed(3);
+          updateReadouts();
+        }
+
+        canvas.addEventListener('pointerdown', e => {
+          state.isDragging = true;
+          canvas.setPointerCapture(e.pointerId);
+          updateBeliefFromClientX(e.clientX);
+        });
+        canvas.addEventListener('pointermove', e => {
+          if (state.isDragging) updateBeliefFromClientX(e.clientX);
+        });
+        canvas.addEventListener('pointerup', () => { state.isDragging = false; });
+        canvas.addEventListener('pointercancel', () => { state.isDragging = false; });
+
+        loadHorizon(2);
+
+        return function renderPWLC(time) {
+          const { ctx, w, h } = resizeHiDPI(canvas);
+          ctx.clearRect(0, 0, w, h);
+
+          const padL = 58, padR = 34, padT = 36, padB = 56;
+          const plotW = w - padL - padR;
+          const plotH = h - padT - padB;
+          const yMin = -9, yMax = 14;
+
+          const toX = b => padL + b * plotW;
+          const toY = v => padT + (1 - (v - yMin) / (yMax - yMin)) * plotH;
+
+          // --- Manim NumberPlane Grid ---
+          ctx.save();
+          ctx.strokeStyle = C.grid;
+          ctx.lineWidth = 1;
+          for (let b = 0; b <= 1.001; b += 0.1) {
+            const x = toX(b);
+            ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+          }
+          for (let v = -8; v <= 14; v += 2) {
+            const y = toY(v);
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+          }
+
+          // Zero horizontal baseline
+          const yZero = toY(0);
+          ctx.strokeStyle = 'rgba(236,239,244,0.22)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(padL, yZero); ctx.lineTo(padL + plotW, yZero); ctx.stroke();
+
+          // Left & Right simplex walls (b=0 and b=1)
+          ctx.strokeStyle = 'rgba(236,239,244,0.45)';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH);
+          ctx.moveTo(padL + plotW, padT); ctx.lineTo(padL + plotW, padT + plotH);
+          ctx.moveTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH);
+          ctx.stroke();
+
+          // Axis labels
+          ctx.fillStyle = C.muted;
+          ctx.font = '500 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'right';
+          for (let v = -8; v <= 12; v += 4) {
+            ctx.fillText(v.toString(), padL - 10, toY(v) + 4);
+          }
+          ctx.textAlign = 'center';
+          [0, 0.25, 0.5, 0.75, 1].forEach(b => {
+            ctx.fillText(b.toFixed(2), toX(b), padT + plotH + 18);
+          });
+          ctx.fillStyle = C.white;
+          ctx.font = '600 11px "Inter", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('100% Certain s₀', padL, padT + plotH + 36);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = C.muted;
+          ctx.fillText('Max Uncertainty (b = 0.5)', toX(0.5), padT + plotH + 36);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = C.white;
+          ctx.fillText('100% Certain s₁', padL + plotW, padT + plotH + 36);
+
+          // Y-axis title
+          ctx.save();
+          ctx.translate(16, padT + plotH / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillStyle = C.white;
+          ctx.font = '600 12px "Inter", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Expected Value V(b)', 0, 0);
+          ctx.restore();
+          ctx.restore();
+
+          // Find current winning vector at belief b
+          let winVec = null;
+          let winVal = -Infinity;
+          for (const v of state.vectors) {
+            const val = evalVec(v, state.belief);
+            if (val > winVal) { winVal = val; winVec = v; }
+          }
+
+          // --- Draw all alpha-vectors (clip to plot box) ---
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(padL, padT, plotW, plotH);
+          ctx.clip();
+
+          for (const v of state.vectors) {
+            const targetOp = (state.purged && v.dominated) ? 0.0 : 1.0;
+            v.alphaOpacity = lerp(v.alphaOpacity, targetOp, 0.12);
+            if (v.alphaOpacity < 0.015) continue;
+
+            const isWinner = v === winVec;
+            const y0 = toY(v.a0);
+            const y1 = toY(v.a1);
+
+            if (v.dominated) {
+              ctx.strokeStyle = `rgba(252, 98, 85, ${0.52 * v.alphaOpacity})`;
+              ctx.lineWidth = 1.6;
+              ctx.setLineDash([5, 5]);
+              ctx.beginPath(); ctx.moveTo(toX(0), y0); ctx.lineTo(toX(1), y1); ctx.stroke();
+              ctx.setLineDash([]);
+            } else {
+              const col = isWinner ? C.green : 'rgba(88, 196, 221, 0.55)';
+              drawGlowingLine(ctx, toX(0), y0, toX(1), y1, col, isWinner ? 2.6 : 1.6, isWinner ? 10 : 0);
+            }
+          }
+
+          // --- Draw Glowing Golden PWLC Upper Envelope ---
+          if (state.envelope.length > 0) {
+            // Subtle golden fill beneath envelope
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(toX(0), padT + plotH);
+            for (const seg of state.envelope) {
+              ctx.lineTo(toX(seg.xStart), toY(evalVec(seg.vec, seg.xStart)));
+              ctx.lineTo(toX(seg.xEnd), toY(evalVec(seg.vec, seg.xEnd)));
+            }
+            ctx.lineTo(toX(1), padT + plotH);
+            ctx.closePath();
+            const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+            grad.addColorStop(0, 'rgba(247, 213, 96, 0.14)');
+            grad.addColorStop(1, 'rgba(247, 213, 96, 0.0)');
+            ctx.fillStyle = grad;
+            ctx.fill();
+            ctx.restore();
+
+            // Thick glowing envelope segments + vertex dots
+            for (let i = 0; i < state.envelope.length; i++) {
+              const seg = state.envelope[i];
+              const xA = toX(seg.xStart), yA = toY(evalVec(seg.vec, seg.xStart));
+              const xB = toX(seg.xEnd), yB = toY(evalVec(seg.vec, seg.xEnd));
+              drawGlowingLine(ctx, xA, yA, xB, yB, C.gold, 3.6, 14);
+              if (i > 0) {
+                drawGlowingDot(ctx, xA, yA, 4, C.gold, 10);
+              }
+            }
+          }
+
+          // Convexity insight annotation (bowl dip in middle vs high corners)
+          const midVal = state.envelope.length ? Math.max(...state.vectors.map(v => evalVec(v, 0.5))) : 0;
+          const midY = toY(midVal);
+          if (midY > padT + 42) {
+            ctx.fillStyle = 'rgba(247, 213, 96, 0.85)';
+            ctx.font = 'italic 13px "Crimson Pro", Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Convex bowl: Uncertainty lowers expected value', toX(0.5), padT + 20);
+          }
+
+          ctx.restore(); // end plot clip
+
+          // --- Vertical Belief Projection Line & Interactive Handle ---
+          const bx = toX(state.belief);
+          const by = toY(clamp(winVal, yMin, yMax));
+          drawGlowingLine(ctx, bx, padT + plotH, bx, by, C.blue, 2, 8, [4, 4]);
+          drawGlowingDot(ctx, bx, by, 7, C.gold, 16);
+          ctx.fillStyle = '#0b0e14';
+          ctx.beginPath(); ctx.arc(bx, by, 2.8, 0, Math.PI * 2); ctx.fill();
+
+          // Draggable handle on x-axis
+          drawGlowingDot(ctx, bx, padT + plotH, 8, C.blue, 14);
+          ctx.fillStyle = '#0b0e14';
+          ctx.beginPath(); ctx.arc(bx, padT + plotH, 3.2, 0, Math.PI * 2); ctx.fill();
+
+          // Floating value badge next to intersection point
+          const badgeW = 92, badgeH = 24;
+          const badgeX = clamp(bx + 12, padL + 6, padL + plotW - badgeW - 6);
+          const badgeY = clamp(by - 30, padT + 6, padT + plotH - badgeH - 6);
+          ctx.save();
+          drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 6);
+          ctx.fillStyle = 'rgba(11, 14, 20, 0.92)';
+          ctx.fill();
+          ctx.strokeStyle = C.gold;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.fillStyle = C.gold;
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`V(b) = ${winVal.toFixed(2)}`, badgeX + badgeW / 2, badgeY + 16);
+          ctx.restore();
+        };
+      }
+
+      // =====================================================================
+      // SECTION 3A: 2x2 MATRIX & ANIMATED EM / BAUM-WELCH LOOP
+      // =====================================================================
+      function initTaxonomyAndEM() {
+        const detailBox = document.getElementById('tax-detail');
+        const cells = document.querySelectorAll('.tax-cell');
+
+        const INFO = {
+          mc: {
+            title: 'Markov Chain — Fully Observed & Uncontrolled',
+            color: 'text-manimWhite',
+            desc: 'You passively watch exact states evolve without taking actions. Learning the transition matrix T(s, s′) is as simple as counting observed transitions.'
+          },
+          mdp: {
+            title: 'MDP — Fully Observed & Controlled',
+            color: 'text-manimGreen',
+            desc: 'You choose actions and observe exact states. Model-based RL counts (s, a, s′) transitions; an optimal stationary deterministic policy π*(s) always exists.'
+          },
+          hmm: {
+            title: 'Hidden Markov Model (HMM) — Partially Observed & Uncontrolled',
+            color: 'text-manimPurple',
+            desc: 'No actions, but states are hidden behind noisy emissions. We learn T and O using the Baum-Welch algorithm—a special case of Expectation-Maximization (EM).'
+          },
+          pomdp: {
+            title: 'POMDP — Partially Observed & Controlled',
+            color: 'text-manimBlue',
+            desc: 'Hidden states + actions! Model-based RL uses action-conditioned EM (extending Baum-Welch) to learn T(s, a, s′) and O(s, z), then plans in belief space.'
+          }
+        };
+
+        cells.forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.cell;
+            cells.forEach(c => {
+              c.classList.remove('border-manimBlue', 'bg-manimBlue/12', 'shadow-md');
+              c.classList.add('border-manimBorder', 'bg-manimBg/70');
+            });
+            btn.classList.remove('border-manimBorder', 'bg-manimBg/70');
+            btn.classList.add('border-manimBlue', 'bg-manimBlue/12', 'shadow-md');
+            const info = INFO[key];
+            detailBox.innerHTML = `<div class="font-bold ${info.color}">${info.title}</div><p class="text-manimMuted leading-relaxed">${info.desc}</p>`;
+          });
+        });
+
+        // Animated EM Loop Canvas
+        const canvas = document.getElementById('canvas-em');
+        const stepBtn = document.getElementById('em-step-btn');
+        const emState = {
+          iter: 1,
+          phase: 0, // 0..1 continuous cycle
+          llHistory: [-42, -31, -24.5, -20.8, -18.6, -17.5, -17.0]
+        };
+
+        stepBtn.addEventListener('click', () => {
+          emState.iter = (emState.iter % 6) + 1;
+          emState.phase = 0;
+        });
+
+        return function renderEM(time) {
+          const { ctx, w, h } = resizeHiDPI(canvas);
+          ctx.clearRect(0, 0, w, h);
+
+          emState.phase = (time * 0.00035) % 1;
+          const cx = w * 0.5;
+          const cy = h * 0.40;
+          const rx = Math.min(w * 0.31, 108);
+          const ry = 44;
+
+          // Orbit track
+          ctx.save();
+          ctx.strokeStyle = 'rgba(154, 114, 172, 0.25)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Orbiting glowing particle
+          const ang = emState.phase * Math.PI * 2;
+          const px = cx + Math.cos(ang) * rx;
+          const py = cy + Math.sin(ang) * ry;
+          const pColor = Math.cos(ang) < 0 ? C.blue : C.gold;
+          drawGlowingDot(ctx, px, py, 5.5, pColor, 14);
+
+          // E-Step Node (Left) & M-Step Node (Right)
+          const nodes = [
+            { x: cx - rx, y: cy, title: 'E-Step', sub: 'Expect hidden s', color: C.blue, active: Math.cos(ang) < 0 },
+            { x: cx + rx, y: cy, title: 'M-Step', sub: 'Update T & O', color: C.gold, active: Math.cos(ang) >= 0 }
+          ];
+          nodes.forEach(n => {
+            const nw = 96, nh = 46;
+            drawRoundedRect(ctx, n.x - nw / 2, n.y - nh / 2, nw, nh, 10);
+            ctx.fillStyle = '#111622';
+            ctx.fill();
+            ctx.strokeStyle = n.active ? n.color : 'rgba(148,163,184,0.35)';
+            ctx.lineWidth = n.active ? 2 : 1.2;
+            ctx.stroke();
+
+            ctx.fillStyle = n.color;
+            ctx.font = '700 12px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(n.title, n.x, n.y - 3);
+            ctx.fillStyle = C.muted;
+            ctx.font = '500 10px "Inter", sans-serif';
+            ctx.fillText(n.sub, n.x, n.y + 13);
+          });
+
+          // Mini Monotonic Log-Likelihood Curve at bottom
+          const gx = 28, gy = h - 72, gw = w - 56, gh = 50;
+          ctx.strokeStyle = 'rgba(236,239,244,0.22)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(gx, gy); ctx.lineTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh);
+          ctx.stroke();
+
+          ctx.fillStyle = C.muted;
+          ctx.font = '500 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`Log-Likelihood (Iter ${emState.iter}/6)`, gx + 6, gy + 10);
+
+          const pts = emState.llHistory.slice(0, emState.iter + 1);
+          const minLL = -45, maxLL = -14;
+          ctx.beginPath();
+          pts.forEach((v, i) => {
+            const x = gx + (i / 6) * gw;
+            const y = gy + gh - ((v - minLL) / (maxLL - minLL)) * (gh - 12);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.strokeStyle = C.green;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+          pts.forEach((v, i) => {
+            const x = gx + (i / 6) * gw;
+            const y = gy + gh - ((v - minLL) / (maxLL - minLL)) * (gh - 12);
+            drawGlowingDot(ctx, x, y, i === pts.length - 1 ? 4.5 : 3, C.green, 8);
+          });
+          ctx.restore();
+        };
+      }
+
+      // =====================================================================
+      // SECTION 3B: THE SYMMETRY TRAP (MEMORYLESS STOCHASTIC POLICY)
+      // =====================================================================
+      function initSymmetryTrap() {
+        const canvas = document.getElementById('canvas-trap');
+        const pSlider = document.getElementById('trap-p-slider');
+        const pLabel = document.getElementById('trap-p-label');
+        const theoValEl = document.getElementById('trap-theo-val');
+        const empValEl = document.getElementById('trap-emp-val');
+        const statusEl = document.getElementById('trap-status');
+        const epCountEl = document.getElementById('trap-ep-count');
+        const runBtn = document.getElementById('trap-run-btn');
+        const batchBtn = document.getElementById('trap-batch-btn');
+        const presetBtns = document.querySelectorAll('.trap-preset');
+
+        // 4-cell corridor: 0=S1 (Aliased), 1=S2 (Aliased), 2=GOAL ★, 3=S4 (Aliased)
+        const ALIASED_STARTS = [0, 1, 3];
+        const GOAL_CELL = 2;
+        const MAX_STEPS = 45;
+
+        const state = {
+          p: 2 / 3,
+          agentPos: 0,
+          dispPos: 0,
+          running: false,
+          trapped: false,
+          reachedGoal: false,
+          steps: 0,
+          stepTimer: 0,
+          wallBump: 0,
+          lastDir: 0,
+          trials: 0,
+          totalSteps: 0,
+          trappedCount: 0
+        };
+
+        // Exact analytical expected steps from uniform aliased start {S1, S2, S4}:
+        // E(S1) = 1/p + 1/p^2, E(S2) = 1/p^2, E(S4) = 1/(1-p)
+        // Average = (1/3) * (1/p^2 + 1/p + 1/(1-p)), minimized uniquely at p = 2/3 -> 3.00!
+        function theoreticalExpectedSteps(p) {
+          if (p <= 0.001 || p >= 0.999) return Infinity;
+          return (1 / (p * p) + 1 / p + 1 / (1 - p)) / 3;
+        }
+
+        function setPolicyP(val) {
+          state.p = clamp(val, 0, 1);
+          pSlider.value = state.p.toFixed(2);
+          const frac = Math.abs(state.p - 2 / 3) < 0.015 ? ' (2/3 Optimal ★)' :
+                       Math.abs(state.p - 0.5) < 0.01 ? ' (1/2)' :
+                       state.p <= 0.005 ? ' (Det. Left)' :
+                       state.p >= 0.995 ? ' (Det. Right)' : '';
+          pLabel.textContent = `p = ${state.p.toFixed(2)}${frac}`;
+          const theo = theoreticalExpectedSteps(state.p);
+          theoValEl.textContent = Number.isFinite(theo) ? theo.toFixed(2) : '∞ (Trap!)';
+          theoValEl.className = Number.isFinite(theo) ? 'text-lg font-bold text-manimGold' : 'text-lg font-bold text-manimRed';
+
+          // Reset empirical stats when policy changes
+          state.trials = 0;
+          state.totalSteps = 0;
+          state.trappedCount = 0;
+          empValEl.textContent = '—';
+          epCountEl.textContent = 'Trials: 0';
+          state.running = false;
+          state.trapped = false;
+          state.reachedGoal = false;
+        }
+
+        function startEpisode() {
+          const start = ALIASED_STARTS[Math.floor(Math.random() * ALIASED_STARTS.length)];
+          state.agentPos = start;
+          state.dispPos = start;
+          state.steps = 0;
+          state.running = true;
+          state.trapped = false;
+          state.reachedGoal = false;
+          state.stepTimer = 0;
+          state.lastDir = 0;
+          statusEl.textContent = `Started in Aliased State ${start === 3 ? 'S₄' : 'S' + (start + 1)}…`;
+        }
+
+        function stepAgentOnce() {
+          const moveRight = Math.random() < state.p;
+          state.lastDir = moveRight ? 1 : -1;
+          state.steps += 1;
+
+          const next = state.agentPos + (moveRight ? 1 : -1);
+          if (next < 0 || next > 3) {
+            state.wallBump = 1;
+          } else {
+            state.agentPos = next;
+          }
+
+          if (state.agentPos === GOAL_CELL) {
+            state.running = false;
+            state.reachedGoal = true;
+            state.trials += 1;
+            state.totalSteps += state.steps;
+            updateEmpiricalUI();
+            statusEl.textContent = `Goal ★ reached in ${state.steps} step${state.steps > 1 ? 's' : ''}!`;
+          } else if (state.steps >= MAX_STEPS) {
+            state.running = false;
+            state.trapped = true;
+            state.trials += 1;
+            state.trappedCount += 1;
+            updateEmpiricalUI();
+            statusEl.textContent = 'TRAPPED IN INFINITE LOOP! (Max steps hit)';
+          }
+        }
+
+        function runBatch300() {
+          state.running = false;
+          for (let t = 0; t < 300; t++) {
+            let pos = ALIASED_STARTS[Math.floor(Math.random() * ALIASED_STARTS.length)];
+            let steps = 0;
+            while (pos !== GOAL_CELL && steps < 250) {
+              const dir = Math.random() < state.p ? 1 : -1;
+              pos = clamp(pos + dir, 0, 3);
+              steps++;
+            }
+            state.trials += 1;
+            if (pos === GOAL_CELL) {
+              state.totalSteps += steps;
+            } else {
+              state.trappedCount += 1;
+            }
+          }
+          updateEmpiricalUI();
+          if (state.trappedCount > 0) {
+            statusEl.textContent = `${state.trappedCount}/${state.trials} episodes trapped forever!`;
+          } else {
+            statusEl.textContent = `All ${state.trials} episodes escaped to Goal ★!`;
+          }
+        }
+
+        function updateEmpiricalUI() {
+          epCountEl.textContent = `Trials: ${state.trials}`;
+          if (state.trappedCount > 0) {
+            empValEl.textContent = '∞ (Trapped)';
+            empValEl.className = 'text-lg font-bold text-manimRed';
+          } else if (state.trials > 0) {
+            empValEl.textContent = (state.totalSteps / state.trials).toFixed(2);
+            empValEl.className = 'text-lg font-bold text-manimBlue';
+          }
+        }
+
+        pSlider.addEventListener('input', () => setPolicyP(parseFloat(pSlider.value)));
+        presetBtns.forEach(b => b.addEventListener('click', () => setPolicyP(parseFloat(b.dataset.p))));
+        runBtn.addEventListener('click', startEpisode);
+        batchBtn.addEventListener('click', runBatch300);
+
+        setPolicyP(2 / 3);
+
+        return function renderTrap(time) {
+          const { ctx, w, h } = resizeHiDPI(canvas);
+          ctx.clearRect(0, 0, w, h);
+
+          // Advance live animation step every ~220ms
+          if (state.running) {
+            state.stepTimer += 1;
+            if (state.stepTimer >= 15) {
+              state.stepTimer = 0;
+              stepAgentOnce();
+            }
+          }
+          state.dispPos = lerp(state.dispPos, state.agentPos, 0.2);
+          state.wallBump = Math.max(0, state.wallBump - 0.08);
+
+          // --- TOP HALF: 4-STATE CORRIDOR ---
+          const corrPad = Math.max(24, w * 0.08);
+          const cellGap = 12;
+          const cellW = Math.min(130, (w - corrPad * 2 - cellGap * 3) / 4);
+          const totalW = cellW * 4 + cellGap * 3;
+          const startX = (w - totalW) / 2;
+          const cellY = 34;
+          const cellH = 82;
+
+          const labels = [
+            { title: 'S₁', obs: 'Obs: Blue', goal: false, hint: 'Needs →' },
+            { title: 'S₂', obs: 'Obs: Blue', goal: false, hint: 'Needs →' },
+            { title: 'S₃ (Goal)', obs: 'Reward ★', goal: true, hint: 'Terminal' },
+            { title: 'S₄', obs: 'Obs: Blue', goal: false, hint: 'Needs ←' }
+          ];
+
+          // Left & Right solid walls
+          ctx.save();
+          ctx.strokeStyle = state.wallBump > 0.1 ? C.red : 'rgba(252, 98, 85, 0.45)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(startX - 8, cellY - 4); ctx.lineTo(startX - 8, cellY + cellH + 4);
+          ctx.moveTo(startX + totalW + 8, cellY - 4); ctx.lineTo(startX + totalW + 8, cellY + cellH + 4);
+          ctx.stroke();
+          ctx.restore();
+
+          labels.forEach((cell, i) => {
+            const cx = startX + i * (cellW + cellGap);
+            ctx.save();
+            drawRoundedRect(ctx, cx, cellY, cellW, cellH, 12);
+            ctx.fillStyle = cell.goal ? 'rgba(247, 213, 96, 0.14)' : 'rgba(88, 196, 221, 0.10)';
+            ctx.fill();
+            ctx.strokeStyle = cell.goal ? C.gold : C.blue;
+            ctx.lineWidth = cell.goal ? 2.2 : 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = cell.goal ? C.gold : C.white;
+            ctx.font = '700 13px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(cell.title, cx + cellW / 2, cellY + 22);
+
+            ctx.fillStyle = cell.goal ? C.gold : C.blue;
+            ctx.font = '500 11px "JetBrains Mono", monospace';
+            ctx.fillText(cell.obs, cx + cellW / 2, cellY + 42);
+
+            ctx.fillStyle = C.muted;
+            ctx.font = '500 10px "Inter", sans-serif';
+            ctx.fillText(cell.hint, cx + cellW / 2, cellY + cellH - 10);
+            ctx.restore();
+          });
+
+          // Draw Agent glowing marker
+          const bumpShift = state.wallBump * (state.lastDir * 10);
+          const ax = startX + state.dispPos * (cellW + cellGap) + cellW / 2 + bumpShift;
+          const ay = cellY + cellH / 2 + 8;
+          const agentColor = state.trapped ? C.red : state.reachedGoal ? C.gold : C.green;
+          drawGlowingDot(ctx, ax, ay, 13, agentColor, 18);
+          ctx.fillStyle = '#0b0e14';
+          ctx.font = '700 12px "Inter", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(state.trapped ? '!' : state.reachedGoal ? '★' : 'A', ax, ay + 4);
+
+          // Step counter pill above corridor
+          ctx.fillStyle = state.trapped ? C.red : C.muted;
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          const banner = state.trapped
+            ? 'INFINITE WALL LOOP! Deterministic memoryless policies cannot resolve aliasing.'
+            : `Episode Steps: ${state.steps}   •   Policy: ← ${((1 - state.p) * 100).toFixed(0)}%  |  → ${(state.p * 100).toFixed(0)}%`;
+          ctx.fillText(banner, w / 2, 19);
+
+          // --- BOTTOM HALF: THEORETICAL EXPECTED STEPS CURVE E[T](p) ---
+          const gL = 62, gR = w - 34, gT = cellY + cellH + 44, gB = h - 38;
+          const gW = gR - gL, gH = gB - gT;
+          const maxE = 12;
+
+          ctx.save();
+          // Grid & axes
+          ctx.strokeStyle = C.grid;
+          ctx.lineWidth = 1;
+          for (let p = 0; p <= 1.001; p += 0.2) {
+            const x = gL + p * gW;
+            ctx.beginPath(); ctx.moveTo(x, gT); ctx.lineTo(x, gB); ctx.stroke();
+          }
+          ctx.strokeStyle = 'rgba(236,239,244,0.35)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(gL, gT); ctx.lineTo(gL, gB); ctx.lineTo(gR, gB);
+          ctx.stroke();
+
+          // Plot exact curve E(p) = (1/3)(1/p^2 + 1/p + 1/(1-p))
+          ctx.beginPath();
+          let started = false;
+          for (let i = 1; i < 200; i++) {
+            const pv = i / 200;
+            const ev = theoreticalExpectedSteps(pv);
+            if (ev <= maxE) {
+              const x = gL + pv * gW;
+              const y = gB - (ev / maxE) * gH;
+              if (!started) { ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
+            }
+          }
+          ctx.strokeStyle = C.blue;
+          ctx.lineWidth = 2.6;
+          ctx.shadowColor = C.blue;
+          ctx.shadowBlur = 10;
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          // Highlight Global Minimum at p = 2/3, E = 3.00
+          const optX = gL + (2 / 3) * gW;
+          const optY = gB - (3 / maxE) * gH;
+          drawGlowingLine(ctx, optX, gB, optX, optY, 'rgba(247, 213, 96, 0.5)', 1.5, 0, [3, 3]);
+          drawGlowingDot(ctx, optX, optY, 5.5, C.gold, 12);
+          ctx.fillStyle = C.gold;
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('Global Min: p = 2/3 (3.00 steps)', optX, optY - 11);
+
+          // Highlight current selected p
+          const curE = theoreticalExpectedSteps(state.p);
+          const curX = gL + state.p * gW;
+          if (curE <= maxE) {
+            const curY = gB - (curE / maxE) * gH;
+            drawGlowingDot(ctx, curX, curY, 6.5, C.green, 14);
+          } else {
+            drawGlowingDot(ctx, curX, gT + 6, 6.5, C.red, 14);
+            ctx.fillStyle = C.red;
+            ctx.font = '700 11px "JetBrains Mono", monospace';
+            ctx.textAlign = state.p < 0.5 ? 'left' : 'right';
+            ctx.fillText('E[T] → ∞', curX + (state.p < 0.5 ? 10 : -10), gT + 12);
+          }
+
+          // Axis labels
+          ctx.fillStyle = C.muted;
+          ctx.font = '500 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          [0, 0.25, 0.5, 0.67, 1].forEach(pv => {
+            ctx.fillText(pv === 0.67 ? '2/3' : pv.toFixed(2), gL + pv * gW, gB + 16);
+          });
+          ctx.fillStyle = C.white;
+          ctx.font = '600 11px "Inter", sans-serif';
+          ctx.fillText('Policy Probability  p = Pr(Right | Blue)', gL + gW / 2, h - 6);
+
+          ctx.textAlign = 'right';
+          ctx.fillStyle = C.muted;
+          ctx.font = '500 10px "JetBrains Mono", monospace';
+          [0, 3, 6, 9, 12].forEach(v => {
+            ctx.fillText(v.toString(), gL - 8, gB - (v / maxE) * gH + 3);
+          });
+          ctx.restore();
+        };
+      }
+
+      // =====================================================================
+      // SECTION 4: BAYESIAN RL — 2D PROBABILITY SIMPLEX
+      // =====================================================================
+      function initBayesianSimplex() {
+        const canvas = document.getElementById('canvas-bayes');
+        const btnExplore = document.getElementById('bayes-explore-btn');
+        const btnExploit = document.getElementById('bayes-exploit-btn');
+        const btnAuto = document.getElementById('bayes-auto-btn');
+        const btnPeek = document.getElementById('bayes-peek-btn');
+        const btnRand = document.getElementById('bayes-randomize-btn');
+        const vecLabel = document.getElementById('bayes-vec-label');
+        const entLabel = document.getElementById('bayes-entropy-label');
+        const rewLabel = document.getElementById('bayes-reward-label');
+
+        // 3 Candidate MDPs:
+        // M_A: Risky Jackpot (+10 w.p. 0.8), Probe flashes Blue w.p. 0.80
+        // M_B: Trap World (Risky gives -6 w.p. 0.8; Safe gives +2), Probe flashes Red w.p. 0.80
+        // M_C: Balanced World (Risky gives +5 w.p. 0.6), Probe flashes Green w.p. 0.80
+        const MODELS = [
+          { name: 'MDP A', subtitle: 'Jackpot Arm (+8 avg)', color: C.gold, probeLikes: [0.80, 0.10, 0.10], riskyWinP: 0.82, riskyWinR: 10, riskyLoseR: 0 },
+          { name: 'MDP B', subtitle: 'Trap Arm (-4 avg)', color: C.red, probeLikes: [0.10, 0.80, 0.10], riskyWinP: 0.20, riskyWinR: 4, riskyLoseR: -6 },
+          { name: 'MDP C', subtitle: 'Steady Arm (+4 avg)', color: C.green, probeLikes: [0.10, 0.10, 0.80], riskyWinP: 0.55, riskyWinR: 7, riskyLoseR: 1 }
+        ];
+        const PROBE_OBS_NAMES = ['Blue Pulse', 'Red Pulse', 'Green Pulse'];
+
+        const state = {
+          trueModel: Math.floor(Math.random() * 3),
+          revealTrue: false,
+          belief: [1 / 3, 1 / 3, 1 / 3],
+          dispBelief: [1 / 3, 1 / 3, 1 / 3],
+          trail: [[1 / 3, 1 / 3, 1 / 3]],
+          steps: 0,
+          totalReward: 0,
+          lastMsg: 'Uniform prior over {MDP A, MDP B, MDP C}.',
+          autoPlaying: false,
+          autoTimer: 0
+        };
+
+        function entropy(b) {
+          return -b.reduce((acc, p) => acc + (p > 1e-9 ? p * Math.log2(p) : 0), 0);
+        }
+
+        function updateReadouts() {
+          vecLabel.textContent = `[${state.belief.map(v => v.toFixed(2)).join(', ')}]`;
+          entLabel.textContent = `${entropy(state.belief).toFixed(2)} bits`;
+          const sign = state.totalReward >= 0 ? '+' : '';
+          rewLabel.textContent = `${state.steps} steps • ${sign}${state.totalReward.toFixed(1)}`;
+        }
+
+        function resetBayesian(newRandom = true) {
+          if (newRandom) state.trueModel = Math.floor(Math.random() * 3);
+          state.belief = [1 / 3, 1 / 3, 1 / 3];
+          state.trail = [[1 / 3, 1 / 3, 1 / 3]];
+          state.steps = 0;
+          state.totalReward = 0;
+          state.autoPlaying = false;
+          btnAuto.textContent = '🤖 Auto-Play Optimal';
+          state.lastMsg = 'New hidden MDP sampled! Prior reset to center [0.33, 0.33, 0.33].';
+          updateReadouts();
+        }
+
+        function takeAction(kind) {
+          const m = MODELS[state.trueModel];
+          let likes = [1, 1, 1];
+          let rew = 0;
+
+          if (kind === 'explore') {
+            // Sample probe observation from true model
+            const r = Math.random();
+            let obsIdx = 2;
+            if (r < m.probeLikes[0]) obsIdx = 0;
+            else if (r < m.probeLikes[0] + m.probeLikes[1]) obsIdx = 1;
+            likes = MODELS.map(mod => mod.probeLikes[obsIdx]);
+            rew = -1;
+            state.lastMsg = `Explore → Saw ${PROBE_OBS_NAMES[obsIdx]} (r = -1) → Belief sharpened!`;
+          } else {
+            // Exploit: pick highest expected immediate reward given current belief
+            // Safe arm always gives +2 (zero information gain!)
+            // Risky arm expected reward under belief b:
+            const expRisky = state.belief.reduce((acc, bi, idx) => {
+              const mod = MODELS[idx];
+              const er = mod.riskyWinP * mod.riskyWinR + (1 - mod.riskyWinP) * mod.riskyLoseR;
+              return acc + bi * er;
+            }, 0);
+
+            if (expRisky >= 2.0) {
+              // Pull Risky arm -> observe High vs Low outcome (moderate info gain)
+              const win = Math.random() < m.riskyWinP;
+              rew = win ? m.riskyWinR : m.riskyLoseR;
+              likes = MODELS.map(mod => win ? mod.riskyWinP : (1 - mod.riskyWinP));
+              state.lastMsg = `Exploit (Risky Arm) → Outcome ${win ? 'WIN' : 'LOSS'} (r = ${rew >= 0 ? '+' : ''}${rew})`;
+            } else {
+              // Pull Safe arm (+2 guaranteed in all MDPs -> uninformative!)
+              rew = 2;
+              likes = [1, 1, 1];
+              state.lastMsg = 'Exploit (Safe Arm) → Guaranteed r = +2 (No information gained!)';
+            }
+          }
+
+          // Bayes update
+          const unnorm = state.belief.map((bi, i) => bi * likes[i]);
+          const sum = unnorm.reduce((a, b) => a + b, 0) || 1;
+          state.belief = unnorm.map(v => v / sum);
+          state.trail.push([...state.belief]);
+          if (state.trail.length > 24) state.trail.shift();
+
+          state.steps += 1;
+          state.totalReward += rew;
+          updateReadouts();
+        }
+
+        btnExplore.addEventListener('click', () => { state.autoPlaying = false; takeAction('explore'); });
+        btnExploit.addEventListener('click', () => { state.autoPlaying = false; takeAction('exploit'); });
+        btnAuto.addEventListener('click', () => {
+          state.autoPlaying = !state.autoPlaying;
+          state.autoTimer = 0;
+          btnAuto.innerHTML = state.autoPlaying
+            ? '⏸ Pause Auto-Play<span class="block text-[11px] font-normal text-manimMuted">Running Bayesian policy…</span>'
+            : '🤖 Auto-Play Optimal<span class="block text-[11px] font-normal text-manimMuted">Explores then exploits!</span>';
+        });
+        btnPeek.addEventListener('click', () => {
+          state.revealTrue = !state.revealTrue;
+          btnPeek.textContent = state.revealTrue ? '🙈 Hide True MDP' : '👁 Reveal True MDP';
+        });
+        btnRand.addEventListener('click', () => resetBayesian(true));
+
+        updateReadouts();
+
+        return function renderBayes(time) {
+          const { ctx, w, h } = resizeHiDPI(canvas);
+          ctx.clearRect(0, 0, w, h);
+
+          // Auto-play optimal Bayesian agent: explore while entropy > 0.45 bits, then exploit!
+          if (state.autoPlaying) {
+            state.autoTimer++;
+            if (state.autoTimer >= 26) {
+              state.autoTimer = 0;
+              if (entropy(state.belief) > 0.48 && state.steps < 12) {
+                takeAction('explore');
+              } else {
+                takeAction('exploit');
+              }
+              if (state.steps >= 14) {
+                state.autoPlaying = false;
+                btnAuto.innerHTML = '🤖 Auto-Play Optimal<span class="block text-[11px] font-normal text-manimMuted">Explores then exploits!</span>';
+              }
+            }
+          }
+
+          for (let i = 0; i < 3; i++) {
+            state.dispBelief[i] = lerp(state.dispBelief[i], state.belief[i], 0.14);
+          }
+
+          // Equilateral triangle geometry centered nicely
+          const triH = Math.min(h - 125, w * 0.62);
+          const side = triH / (Math.sqrt(3) / 2);
+          const cx = w / 2;
+          const topY = 56;
+          const V = [
+            { x: cx, y: topY }, // MDP A (Top)
+            { x: cx - side / 2, y: topY + triH }, // MDP B (Bottom Left)
+            { x: cx + side / 2, y: topY + triH }  // MDP C (Bottom Right)
+          ];
+
+          const baryToXY = b => ({
+            x: b[0] * V[0].x + b[1] * V[1].x + b[2] * V[2].x,
+            y: b[0] * V[0].y + b[1] * V[1].y + b[2] * V[2].y
+          });
+
+          // Triangle fill & barycentric grid lines
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(V[0].x, V[0].y);
+          ctx.lineTo(V[1].x, V[1].y);
+          ctx.lineTo(V[2].x, V[2].y);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(17, 22, 34, 0.72)';
+          ctx.fill();
+
+          // Subtle internal barycentric gridlines (20% increments)
+          ctx.strokeStyle = 'rgba(88, 196, 221, 0.11)';
+          ctx.lineWidth = 1;
+          for (let t = 0.2; t <= 0.81; t += 0.2) {
+            const p1 = baryToXY([t, 1 - t, 0]), p2 = baryToXY([t, 0, 1 - t]);
+            const q1 = baryToXY([0, t, 1 - t]), q2 = baryToXY([1 - t, t, 0]);
+            const r1 = baryToXY([1 - t, 0, t]), r2 = baryToXY([0, 1 - t, t]);
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+            ctx.moveTo(q1.x, q1.y); ctx.lineTo(q2.x, q2.y);
+            ctx.moveTo(r1.x, r1.y); ctx.lineTo(r2.x, r2.y);
+            ctx.stroke();
+          }
+
+          // Glowing triangle edges
+          drawGlowingLine(ctx, V[0].x, V[0].y, V[1].x, V[1].y, 'rgba(236,239,244,0.45)', 2, 6);
+          drawGlowingLine(ctx, V[1].x, V[1].y, V[2].x, V[2].y, 'rgba(236,239,244,0.45)', 2, 6);
+          drawGlowingLine(ctx, V[2].x, V[2].y, V[0].x, V[0].y, 'rgba(236,239,244,0.45)', 2, 6);
+
+          // Vertices & Model Cards
+          MODELS.forEach((mod, i) => {
+            const isTrue = state.revealTrue && state.trueModel === i;
+            if (isTrue) {
+              const pulse = 15 + Math.sin(time * 0.006) * 4;
+              ctx.strokeStyle = mod.color;
+              ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.arc(V[i].x, V[i].y, pulse, 0, Math.PI * 2); ctx.stroke();
+            }
+            drawGlowingDot(ctx, V[i].x, V[i].y, 7, mod.color, 14);
+
+            ctx.fillStyle = mod.color;
+            ctx.font = '700 13px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            const ly = i === 0 ? V[i].y - 28 : V[i].y + 24;
+            const lx = i === 0 ? V[i].x : (i === 1 ? V[i].x - 10 : V[i].x + 10);
+            ctx.fillText(mod.name + (isTrue ? ' ★ TRUE' : ''), lx, ly);
+            ctx.fillStyle = C.muted;
+            ctx.font = '500 10.5px "JetBrains Mono", monospace';
+            ctx.fillText(`${mod.subtitle} (${(state.dispBelief[i] * 100).toFixed(0)}%)`, lx, ly + 15);
+          });
+
+          // Uniform Prior centroid crosshair
+          const centerPt = baryToXY([1 / 3, 1 / 3, 1 / 3]);
+          ctx.strokeStyle = 'rgba(154, 114, 172, 0.45)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(centerPt.x - 6, centerPt.y); ctx.lineTo(centerPt.x + 6, centerPt.y);
+          ctx.moveTo(centerPt.x, centerPt.y - 6); ctx.lineTo(centerPt.x, centerPt.y + 6);
+          ctx.stroke();
+
+          // Glowing breadcrumb trail
+          if (state.trail.length > 1) {
+            for (let i = 1; i < state.trail.length; i++) {
+              const pA = baryToXY(state.trail[i - 1]);
+              const pB = baryToXY(state.trail[i]);
+              const alpha = (i / state.trail.length) * 0.85;
+              drawGlowingLine(ctx, pA.x, pA.y, pB.x, pB.y, `rgba(88, 196, 221, ${alpha})`, 2.4, 8);
+              drawGlowingDot(ctx, pA.x, pA.y, 2.5, `rgba(247, 213, 96, ${alpha * 0.8})`, 4);
+            }
+          }
+
+          // Current Glowing Belief Dot
+          const curPt = baryToXY(state.dispBelief);
+          drawGlowingDot(ctx, curPt.x, curPt.y, 9, C.blue, 20);
+          ctx.fillStyle = C.white;
+          ctx.beginPath(); ctx.arc(curPt.x, curPt.y, 3.5, 0, Math.PI * 2); ctx.fill();
+
+          // Status log banner at bottom
+          ctx.fillStyle = C.white;
+          ctx.font = '500 12px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(state.lastMsg, w / 2, h - 14);
+          ctx.restore();
+        };
+      }
+
+      // =====================================================================
+      // SECTION 5: PREDICTIVE STATE REPRESENTATIONS (PSRs)
+      // =====================================================================
+      function initPSR() {
+        const canvas = document.getElementById('canvas-psr');
+        const btnModePomdp = document.getElementById('psr-mode-pomdp');
+        const btnModePsr = document.getElementById('psr-mode-psr');
+        const actBtns = document.querySelectorAll('.psr-act-btn');
+        const testBtns = document.querySelectorAll('.psr-test-btn');
+        const histLog = document.getElementById('psr-history-log');
+        const testLog = document.getElementById('psr-test-log');
+
+        // Exact 3-state dynamical system under the hood with linearly independent test matrix U
+        // (Guarantees mathematically exact correspondence between latent belief b and PSR vector p = b * U!)
+        const T = {
+          Up:    [[0.7, 0.2, 0.1], [0.1, 0.7, 0.2], [0.2, 0.1, 0.7]],
+          Right: [[0.2, 0.7, 0.1], [0.1, 0.2, 0.7], [0.7, 0.1, 0.2]],
+          Left:  [[0.2, 0.1, 0.7], [0.7, 0.2, 0.1], [0.1, 0.7, 0.2]]
+        };
+        // Observations: 0=Blue, 1=Gold, 2=Green
+        const OBS_NAMES = ['Blue', 'Gold', 'Green'];
+        const O = [
+          [0.75, 0.15, 0.10], // s0 favors Blue
+          [0.15, 0.75, 0.10], // s1 favors Gold
+          [0.10, 0.15, 0.75]  // s2 favors Green
+        ];
+
+        // Core Test 1: Up -> Blue
+        // Core Test 2: Right -> Gold
+        // Core Test 3: Up, Left -> Green (2-step test!)
+        function computeTestSuccessGivenState(testIdx) {
+          // Returns 3-vector [P(t | s0), P(t | s1), P(t | s2)]
+          if (testIdx === 0) {
+            return [0, 1, 2].map(s => [0, 1, 2].reduce((acc, s1) => acc + T.Up[s][s1] * O[s1][0], 0));
+          }
+          if (testIdx === 1) {
+            return [0, 1, 2].map(s => [0, 1, 2].reduce((acc, s1) => acc + T.Right[s][s1] * O[s1][1], 0));
+          }
+          // 2-step test: Up -> any obs -> Left -> Green
+          return [0, 1, 2].map(s => {
+            let total = 0;
+            for (let s1 = 0; s1 < 3; s1++) {
+              for (let s2 = 0; s2 < 3; s2++) {
+                total += T.Up[s][s1] * T.Left[s1][s2] * O[s2][2];
+              }
+            }
+            return total;
+          });
+        }
+
+        const CORE_TESTS = [
+          { name: 't₁: Up → Blue?', color: C.blue, vec: computeTestSuccessGivenState(0) },
+          { name: 't₂: Right → Gold?', color: C.gold, vec: computeTestSuccessGivenState(1) },
+          { name: 't₃: Up,Left → Green?', color: C.green, vec: computeTestSuccessGivenState(2) }
+        ];
+
+        // Non-core derived test q: Left -> Blue (predicted linearly from core tests!)
+        const DERIVED_Q = [0, 1, 2].map(s => [0, 1, 2].reduce((acc, s1) => acc + T.Left[s][s1] * O[s1][0], 0));
+
+        const state = {
+          mode: 'psr', // 'pomdp' or 'psr'
+          morph: 1, // 0 = POMDP latent view, 1 = PSR observable view
+          belief: [0.6, 0.25, 0.15],
+          psrVec: [0, 0, 0],
+          dispPsr: [0, 0, 0],
+          history: [],
+          activePulseTest: -1,
+          pulseTimer: 0,
+          lastSampleResult: null
+        };
+
+        function recomputePSR() {
+          state.psrVec = CORE_TESTS.map(ct =>
+            state.belief[0] * ct.vec[0] + state.belief[1] * ct.vec[1] + state.belief[2] * ct.vec[2]
+          );
+        }
+        recomputePSR();
+        state.dispPsr = [...state.psrVec];
+
+        function takeWorldAction(actName) {
+          // Predict next latent distribution
+          const Tmat = T[actName];
+          const pred = [0, 1, 2].map(sNext =>
+            [0, 1, 2].reduce((acc, s) => acc + state.belief[s] * Tmat[s][sNext], 0)
+          );
+          // Sample observation
+          const obsProbs = [0, 1, 2].map(o =>
+            [0, 1, 2].reduce((acc, s) => acc + pred[s] * O[s][o], 0)
+          );
+          const r = Math.random();
+          let obs = 2;
+          if (r < obsProbs[0]) obs = 0;
+          else if (r < obsProbs[0] + obsProbs[1]) obs = 1;
+
+          // Update state
+          const unnorm = [0, 1, 2].map(s => pred[s] * O[s][obs]);
+          const sum = unnorm.reduce((a, b) => a + b, 0) || 1;
+          state.belief = unnorm.map(v => v / sum);
+          recomputePSR();
+
+          state.history.push(`${actName}→${OBS_NAMES[obs]}`);
+          if (state.history.length > 5) state.history.shift();
+          histLog.textContent = `History h: [… ${state.history.join(', ')}]`;
+        }
+
+        function sampleCoreTest(idx) {
+          const p = state.psrVec[idx];
+          const pass = Math.random() < p;
+          state.activePulseTest = idx;
+          state.pulseTimer = 1;
+          state.lastSampleResult = pass;
+          testLog.textContent = `Sampled ${CORE_TESTS[idx].name} (p = ${(p * 100).toFixed(1)}%) → ${pass ? 'PASS ✓ (Observed!)' : 'FAIL ✕'}`;
+        }
+
+        function setMode(m) {
+          state.mode = m;
+          if (m === 'psr') {
+            btnModePsr.className = 'px-3.5 py-1.5 rounded-lg font-semibold bg-manimBlue/20 text-manimBlue transition';
+            btnModePomdp.className = 'px-3.5 py-1.5 rounded-lg font-semibold text-manimMuted hover:text-manimWhite transition';
+          } else {
+            btnModePomdp.className = 'px-3.5 py-1.5 rounded-lg font-semibold bg-manimPurple/20 text-manimPurple transition';
+            btnModePsr.className = 'px-3.5 py-1.5 rounded-lg font-semibold text-manimMuted hover:text-manimWhite transition';
+          }
+        }
+
+        btnModePomdp.addEventListener('click', () => setMode('pomdp'));
+        btnModePsr.addEventListener('click', () => setMode('psr'));
+        actBtns.forEach(b => b.addEventListener('click', () => takeWorldAction(b.dataset.act)));
+        testBtns.forEach(b => b.addEventListener('click', () => sampleCoreTest(parseInt(b.dataset.test, 10))));
+
+        return function renderPSR(time) {
+          const { ctx, w, h } = resizeHiDPI(canvas);
+          ctx.clearRect(0, 0, w, h);
+
+          const targetMorph = state.mode === 'psr' ? 1 : 0;
+          state.morph = lerp(state.morph, targetMorph, 0.08);
+          for (let i = 0; i < 3; i++) {
+            state.dispPsr[i] = lerp(state.dispPsr[i], state.psrVec[i], 0.14);
+          }
+          state.pulseTimer = Math.max(0, state.pulseTimer - 0.03);
+
+          const leftCX = w * 0.27;
+          const rightCX = w * 0.69;
+          const cy = h * 0.46;
+
+          // --- LEFT PANEL: LATENT HIDDEN STATES (dissolves as morph -> 1) ---
+          const latentAlpha = 1 - state.morph * 0.82;
+          ctx.save();
+          ctx.globalAlpha = latentAlpha;
+
+          ctx.fillStyle = C.purple;
+          ctx.font = '600 12px "Inter", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(state.morph > 0.5 ? 'Latent States (Dissolved!)' : 'POMDP Latent States (Unobservable)', leftCX, 28);
+
+          const nodes = [
+            { x: leftCX, y: cy - 68, label: 's₀', b: state.belief[0] },
+            { x: leftCX - 66, y: cy + 48, label: 's₁', b: state.belief[1] },
+            { x: leftCX + 66, y: cy + 48, label: 's₂', b: state.belief[2] }
+          ];
+
+          // Latent transition links
+          ctx.strokeStyle = 'rgba(154, 114, 172, 0.45)';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(nodes[0].x, nodes[0].y); ctx.lineTo(nodes[1].x, nodes[1].y);
+          ctx.lineTo(nodes[2].x, nodes[2].y); ctx.lineTo(nodes[0].x, nodes[0].y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          nodes.forEach(n => {
+            const rad = 24 + n.b * 10;
+            ctx.beginPath(); ctx.arc(n.x, n.y, rad, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(154, 114, 172, 0.18)';
+            ctx.fill();
+            ctx.strokeStyle = C.purple;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 3]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = C.white;
+            ctx.font = '700 13px "Inter", sans-serif';
+            ctx.fillText(n.label, n.x, n.y - 2);
+            ctx.fillStyle = C.purple;
+            ctx.font = '500 11px "JetBrains Mono", monospace';
+            ctx.fillText((n.b * 100).toFixed(0) + '%', n.x, n.y + 13);
+          });
+
+          if (state.morph > 0.55) {
+            ctx.globalAlpha = (state.morph - 0.55) * 2.2;
+            ctx.fillStyle = C.red;
+            ctx.font = 'italic 14px "Crimson Pro", Georgia, serif';
+            ctx.fillText('“Do hidden states even exist?”', leftCX, cy + 104);
+          }
+          ctx.restore();
+
+          // Center Morph Arrow
+          const arrowX1 = w * 0.43;
+          const arrowX2 = w * 0.49;
+          drawGlowingLine(ctx, arrowX1, cy, arrowX2, cy, state.morph > 0.5 ? C.blue : C.purple, 2.2, 8);
+          ctx.fillStyle = C.muted;
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('p = b·U', (arrowX1 + arrowX2) / 2, cy - 10);
+
+          // --- RIGHT PANEL: OBSERVABLE CORE TEST TREE & PREDICTIVE VECTOR ---
+          const psrAlpha = 0.25 + state.morph * 0.75;
+          ctx.save();
+          ctx.globalAlpha = psrAlpha;
+
+          ctx.fillStyle = C.blue;
+          ctx.font = '600 12px "Inter", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('PSR Core Tests — Predictive State Vector p(Q | h)', rightCX, 28);
+
+          // Root "History h" node
+          const rootX = w * 0.54;
+          drawGlowingDot(ctx, rootX, cy, 14, C.white, 10);
+          ctx.fillStyle = '#0b0e14';
+          ctx.font = '700 13px "Crimson Pro", Georgia, serif';
+          ctx.fillText('h', rootX, cy + 4);
+
+          // 3 Core test branches + probability bars
+          const branchX = w * 0.64;
+          const barW = Math.min(130, w * 0.24);
+          const ys = [cy - 82, cy, cy + 82];
+
+          CORE_TESTS.forEach((ct, idx) => {
+            const by = ys[idx];
+            const prob = state.dispPsr[idx];
+            const isPulsing = state.activePulseTest === idx && state.pulseTimer > 0;
+
+            // Curved Manim branch from history h
+            ctx.save();
+            ctx.strokeStyle = ct.color;
+            ctx.lineWidth = isPulsing ? 3.5 : 2;
+            if (isPulsing) { ctx.shadowColor = ct.color; ctx.shadowBlur = 14; }
+            ctx.beginPath();
+            ctx.moveTo(rootX + 14, cy);
+            ctx.bezierCurveTo(rootX + 42, cy, branchX - 32, by, branchX - 8, by);
+            ctx.stroke();
+            ctx.restore();
+
+            // Test Box
+            const cardW = Math.max(155, w - branchX - 20);
+            const cardH = 54;
+            drawRoundedRect(ctx, branchX, by - cardH / 2, cardW, cardH, 10);
+            ctx.fillStyle = '#111622';
+            ctx.fill();
+            ctx.strokeStyle = isPulsing ? (state.lastSampleResult ? C.green : C.red) : ct.color;
+            ctx.lineWidth = isPulsing ? 2.4 : 1.4;
+            ctx.stroke();
+
+            ctx.fillStyle = C.white;
+            ctx.font = '600 11.5px "Inter", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(ct.name, branchX + 12, by - 7);
+
+            // Live probability bar
+            const bx = branchX + 12;
+            const bW = Math.min(cardW - 76, barW);
+            ctx.fillStyle = 'rgba(236, 239, 244, 0.1)';
+            ctx.fillRect(bx, by + 6, bW, 10);
+            ctx.fillStyle = ct.color;
+            ctx.fillRect(bx, by + 6, bW * prob, 10);
+
+            ctx.fillStyle = ct.color;
+            ctx.font = '700 12px "JetBrains Mono", monospace';
+            ctx.textAlign = 'right';
+            ctx.fillText(`${(prob * 100).toFixed(1)}%`, branchX + cardW - 10, by + 15);
+          });
+
+          // Derived linear prediction footer (p(q|h) = m_q^T p(Q|h))
+          const qProb = state.belief[0] * DERIVED_Q[0] + state.belief[1] * DERIVED_Q[1] + state.belief[2] * DERIVED_Q[2];
+          ctx.fillStyle = C.muted;
+          ctx.font = '500 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`Linear Prediction for New Test q (Left → Blue?):  m_qᵀ · p(Q|h) = ${(qProb * 100).toFixed(1)}%`, w / 2, h - 16);
+          ctx.restore();
+        };
+      }
+
+      // =====================================================================
+      // MASTER ANIMATION LOOP & BOOTSTRAP
+      // =====================================================================
+      window.addEventListener('DOMContentLoaded', () => {
+        initKaTeX();
+        initNavigation();
+
+        const renderers = [
+          initHeroCanvas(),
+          initBeliefSim(),
+          initPWLC(),
+          initTaxonomyAndEM(),
+          initSymmetryTrap(),
+          initBayesianSimplex(),
+          initPSR()
+        ];
+
+        function animate(time) {
+          for (const fn of renderers) {
+            try {
+              fn(time);
+            } catch (err) {
+              console.error('Canvas render error:', err);
+            }
+          }
+          requestAnimationFrame(animate);
+        }
+
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>
