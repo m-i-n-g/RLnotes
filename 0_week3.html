@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OMSCS RL Week 3 — TD(λ) &amp; Bellman Dynamics (3b1b Visual Explainer)</title>
+  <title>OMSCS RL Week 3 — TD(λ) &amp; Bellman Dynamics (Visual Explainer)</title>
 
   <!-- Tailwind CSS for responsive layout utilities -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 
-  <!-- KaTeX for crisp 3Blue1Brown-style LaTeX typesetting -->
+  <!-- KaTeX for crisp LaTeX typesetting -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 
@@ -28,7 +28,7 @@
       --text-muted: #94A3B8;
       --text-dim: #64748B;
 
-      /* Classic 3Blue1Brown / Manim Palette */
+      /* Classic Manim Palette */
       --manim-blue: #58C4DD;    /* States / Value V(s) */
       --manim-gold: #F7DC6F;    /* Rewards r / Returns G_t */
       --manim-teal: #5CD0B3;    /* Transitions / Probabilities / Next States s' */
@@ -81,7 +81,7 @@
       border-radius: 12px;
     }
 
-    /* 3b1b narrator insight box */
+    /* Narrator insight box */
     .narrator-box {
       background: linear-gradient(90deg, rgba(88, 196, 221, 0.08) 0%, rgba(17, 21, 32, 0.4) 100%);
       border-left: 3px solid var(--manim-blue);
@@ -392,7 +392,7 @@
     </div>
   </header>
 
-  <!-- ==================== HERO SECTION (3B1B INTRO) ==================== -->
+  <!-- ==================== HERO SECTION (INTRO) ==================== -->
   <section id="hero" class="relative overflow-hidden border-b border-[#1f2638] manim-grid-bg">
     <canvas id="heroCanvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-65"></canvas>
     <div class="relative max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
@@ -1330,7 +1330,7 @@
   </main>
 
   <footer class="border-t border-[#1f2638] py-8 mt-12 text-center text-xs text-[#64748B] font-mono-code">
-    OMSCS CS7642 Reinforcement Learning · Week 3 Interactive Visual Explainer · Inspired by 3Blue1Brown / Manim
+    OMSCS CS7642 Reinforcement Learning · Week 3 Interactive Visual Explainer
   </footer>
 
   <!-- ==================== COMPLETE SELF-CONTAINED JAVASCRIPT ==================== -->

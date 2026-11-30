@@ -37,7 +37,7 @@
     };
   </script>
 
-  <!-- Google Fonts: EB Garamond (3B1B editorial), Inter (UI), JetBrains Mono (math readouts) -->
+  <!-- Google Fonts: EB Garamond (editorial serif), Inter (UI), JetBrains Mono (math readouts) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -72,18 +72,18 @@
       overflow-x: hidden;
     }
 
-    /* Editorial 3B1B prose styling */
-    .prose-3b1b {
+    /* Editorial prose styling */
+    .prose-editorial {
       font-family: 'EB Garamond', Georgia, serif;
       font-size: 1.24rem;
       line-height: 1.72;
       color: #dce2ec;
     }
-    .prose-3b1b strong {
+    .prose-editorial strong {
       color: #ffffff;
       font-weight: 600;
     }
-    .prose-3b1b em {
+    .prose-editorial em {
       color: #f0f4fa;
     }
 
@@ -100,7 +100,7 @@
       backdrop-filter: blur(10px);
     }
 
-    /* Custom 3B1B Range Sliders */
+    /* Custom Range Sliders */
     input[type="range"].manim-slider {
       -webkit-appearance: none;
       appearance: none;
@@ -237,7 +237,7 @@
             Multi-Agent &amp; Human-in-the-Loop Reinforcement Learning
           </p>
 
-          <p class="prose-3b1b">
+          <p class="prose-editorial">
             Up until now, reinforcement learning has been a solitary affair: one agent, one reward signal, one mind optimizing in isolation. This week, we widen the lens to worlds populated by <strong>teams of agents</strong> and <strong>human teachers</strong>.
           </p>
 
@@ -306,10 +306,10 @@
         <h2 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white">
           Coordinating &amp; Communicating: <span class="text-manim-blue">DEC-POMDPs</span>
         </h2>
-        <p class="prose-3b1b">
+        <p class="prose-editorial">
           Start with what you already know: a standard <strong>MDP</strong> has a single agent who sees the entire state $S$ clearly. Now dim the lights. In a <strong>POMDP</strong>, the agent only receives partial observations $Z$, so it sometimes takes actions purely to <em>gather information</em> that pays off later.
         </p>
-        <p class="prose-3b1b">
+        <p class="prose-editorial">
           Now add a teammate—without wiring their brains together. In a <strong>DEC-POMDP</strong> (Decentralized Partially Observable Markov Decision Process), a finite team of agents $I$ shares a single team reward $R$, yet each agent sees only its own local observation $Z_i$ and picks its own action $A_i$. The world responds to the <strong>joint action vector</strong> $\vec{a}$ through $T(s, \vec{a})$.
         </p>
       </div>
@@ -389,7 +389,7 @@
           <div class="max-w-2xl space-y-2">
             <div class="text-xs font-mono uppercase tracking-widest text-manim-teal">Interactive Simulation · Value of Communication</div>
             <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-white">The “Meeting in a Room” Problem</h3>
-            <p class="prose-3b1b text-lg">
+            <p class="prose-editorial text-lg">
               Pause and imagine two teammates (<span class="text-manim-blue font-semibold">Agent 1</span> and <span class="text-manim-gold font-semibold">Agent 2</span>) dropped into a 4-room blueprint. Each can only see inside its own room ($Z_i$). Their goal: end up in the same room as quickly as possible. Adjust the <strong>communication cost</strong> and compare three strategies to see when shouting <em>“I'm in Room X!”</em> is worth the price.
             </p>
           </div>
@@ -505,7 +505,7 @@
         <h2 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white">
           Flipping the Arrow: <span class="text-manim-green">Inverse RL &amp; MLIRL</span>
         </h2>
-        <p class="prose-3b1b">
+        <p class="prose-editorial">
           Suppose a human teacher wants to coach an agent—say, to navigate across a room and pick up an apple—without painstakingly hand-coding numerical rewards for every single square. Instead of writing down a reward function, the human simply <em>demonstrates</em> the task.
         </p>
       </div>
@@ -557,7 +557,7 @@
           <div class="max-w-2xl space-y-1.5">
             <div class="text-xs font-mono uppercase tracking-widest text-manim-green">Interactive Lab · Maximum Likelihood IRL (MLIRL)</div>
             <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-white">Reverse-Engineering Rewards from a Gridworld Replay</h3>
-            <p class="prose-3b1b text-lg">
+            <p class="prose-editorial text-lg">
               Watch the glowing expert trajectories $D$ navigate from top-left to the <span class="text-manim-green font-semibold">green goal</span> while carefully dodging the <span class="text-manim-blue font-semibold">blue hazard tiles</span> and crossing the <span class="text-manim-red font-semibold">orange/red tiles</span>. Step through the 4-stage MLIRL loop to see the agent infer the hidden rewards mathematically.
             </p>
           </div>
@@ -681,7 +681,7 @@
         <h2 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white">
           Clicking Green &amp; Red: <span class="text-manim-gold">Policy Shaping</span>
         </h2>
-        <p class="prose-3b1b">
+        <p class="prose-editorial">
           Demonstrating an entire task can be tedious—or impossible if the human isn't dexterous enough. Instead, picture watching an agent play Pac-Man while holding two buttons: a <span class="text-manim-green font-semibold">Green button</span> when it makes a great move, and a <span class="text-manim-red font-semibold">Red button</span> when it blunders.
         </p>
       </div>
@@ -693,7 +693,7 @@
             <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-manim-red">
               <span>⚠</span> Why Naive Reward Shaping Fails Here
             </div>
-            <p class="prose-3b1b text-lg">
+            <p class="prose-editorial text-lg">
               At first glance, Green = $+1$ and Red = $-1$ looks like adding extra rewards. <em>Pause and see the trap:</em> humans don't think in additive discounted returns! Adding unbalanced $+1$ rewards creates positive-reward loops (the agent circles endlessly to farm your praise instead of finishing the game—violating potential-based shaping $\Phi(s')-\Phi(s)$).
             </p>
           </div>
@@ -834,10 +834,10 @@
           <span class="px-3 py-1 rounded-full bg-manim-purple/20 border border-manim-purple/50 text-xs font-mono text-manim-purple font-semibold">+4. Trajectories (TTD-MDP)</span>
         </div>
 
-        <p class="prose-3b1b">
+        <p class="prose-editorial">
           Now consider a wonderful twist: <strong>Drama Management</strong>. Here, an <strong>Author</strong> coaches an AI <strong>Drama Manager</strong> to subtly guide a <strong>Player</strong> through an interactive mystery story—a <em>trajectory</em> of plot points like <em>Murder → Find Weapon → Twist → Accusation</em>.
         </p>
-        <p class="prose-3b1b">
+        <p class="prose-editorial">
           Why does a standard MDP fail here? Because maximizing reward makes the author happy by railroading the player down the <strong>single highest-scoring story</strong> every single time! The fix is a <strong>Targeted Trajectory Distribution MDP (TTD-MDP)</strong>: instead of maximizing a scalar score, the Drama Manager matches a <em>target probability distribution</em> $P(\tau)$ over entire stories—minimizing <strong>KL divergence</strong> while preserving surprise, variety, and replayability.
         </p>
       </div>
@@ -929,7 +929,7 @@
         <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-white">
           Four Lenses on Multi-Agent &amp; Human-in-the-Loop RL
         </h2>
-        <p class="prose-3b1b">
+        <p class="prose-editorial">
           Stepping back, every method we explored answers a different facet of the same core problem: how minds with different views, roles, or goals align their behavior mathematically.
         </p>
       </div>
@@ -996,7 +996,7 @@
       </div>
 
       <footer class="text-center pt-8 text-xs font-mono text-manim-muted">
-        Inspired by the visual pedagogy of 3Blue1Brown · Reinforcement Learning Week 12 Interactive Explainer
+        Georgia Tech OMSCS CS 7642 · Reinforcement Learning Week 12 Interactive Explainer
       </footer>
     </section>
   </main>
