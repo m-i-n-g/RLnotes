@@ -247,7 +247,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <!-- Brand / Lecture Badge -->
       <div class="flex items-center justify-between">
-        <button onclick="switchChapter(0)" class="flex items-center gap-3 group text-left">
+        <a href="index.html" class="flex items-center gap-3 group text-left" title="Back to all weeks">
           <div class="w-9 h-9 rounded-xl bg-panelLight border border-mBlue/40 flex items-center justify-center shadow-inner group-hover:border-mBlue transition">
             <!-- Mini geometric iris SVG -->
             <svg viewBox="0 0 36 36" class="w-6 h-6">
@@ -258,9 +258,9 @@
           </div>
           <div>
             <div class="text-xs uppercase tracking-widest text-mBlue font-semibold">Week 11 &middot; Multi-Agent RL</div>
-            <div class="font-serifMath text-base sm:text-lg font-semibold text-ink leading-tight">Beyond Nash Equilibrium</div>
+            <div class="font-serifMath text-base sm:text-lg font-semibold text-ink leading-tight group-hover:text-mBlue transition-colors">Beyond Nash Equilibrium</div>
           </div>
-        </button>
+        </a>
 
         <!-- Chapter Progress Pill on Mobile -->
         <span id="mobileChapterBadge" class="lg:hidden text-xs font-monoNum px-2.5 py-1 rounded-full bg-panelLight border border-hairline text-mGold">

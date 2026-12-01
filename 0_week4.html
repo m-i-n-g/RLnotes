@@ -202,9 +202,9 @@
   <header class="sticky top-0 z-40 backdrop-blur-md bg-[#0b0e14]/90 border-b border-[#242d3f]">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col gap-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-3">
+        <a href="index.html" class="flex items-center gap-3 group" title="Back to all weeks">
           <!-- Manim-style geometric emblem -->
-          <div class="w-9 h-9 rounded-xl bg-[#131926] border border-[#58C4DD]/40 flex items-center justify-center shadow-[0_0_15px_rgba(88,196,221,0.2)]">
+          <div class="w-9 h-9 rounded-xl bg-[#131926] border border-[#58C4DD]/40 flex items-center justify-center shadow-[0_0_15px_rgba(88,196,221,0.2)] group-hover:border-[#58C4DD] transition-colors">
             <svg viewBox="0 0 36 36" class="w-6 h-6">
               <circle cx="18" cy="18" r="13" fill="none" stroke="#58C4DD" stroke-width="1.8" stroke-dasharray="4 2" />
               <rect x="10.5" y="10.5" width="15" height="15" fill="none" stroke="#F7D060" stroke-width="1.6" />
@@ -213,11 +213,11 @@
           </div>
           <div>
             <div class="text-[11px] uppercase tracking-[0.2em] text-[#58C4DD] font-semibold">Georgia Tech OMSCS · CS7642</div>
-            <h1 class="text-base sm:text-lg font-serif font-bold text-[#ECEFF4] leading-tight">
+            <h1 class="text-base sm:text-lg font-serif font-bold text-[#ECEFF4] leading-tight group-hover:text-[#58C4DD] transition-colors">
               Week 4: Convergence, Exploration, Prediction &amp; Control
             </h1>
           </div>
-        </div>
+        </a>
 
         <div class="flex items-center gap-2">
           <button id="prevSceneBtn" class="manim-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#151b27] border border-[#2a354b] text-[#ECEFF4] hover:border-[#58C4DD]/60 disabled:opacity-35 disabled:pointer-events-none">
