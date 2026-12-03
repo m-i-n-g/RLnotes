@@ -29,6 +29,10 @@
 
     * { box-sizing: border-box; }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
     html, body {
       margin: 0;
       padding: 0;
@@ -116,6 +120,19 @@
       line-height: 1.15;
     }
 
+    .progress-track {
+      width: 100%;
+      height: 3px;
+      background: #121726;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--teal), var(--gold));
+      transition: width 0.08s linear;
+    }
+
     .tab-bar {
       display: flex;
       flex-wrap: wrap;
@@ -123,7 +140,9 @@
     }
 
     .tab-btn {
-      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
       border: 1px solid var(--border);
       background: var(--bg-card);
       color: var(--muted);
@@ -157,17 +176,14 @@
     }
 
     .chapter {
-      display: none;
-    }
-
-    .chapter.active {
       display: block;
-      animation: fadeIn 0.25s ease-out;
+      padding: 48px 0;
+      border-bottom: 1px solid var(--border);
+      scroll-margin-top: 84px;
     }
 
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
+    .chapter:first-of-type {
+      padding-top: 8px;
     }
 
     .chapter-badge {
@@ -586,17 +602,6 @@
       color: var(--cyan);
     }
 
-    /* Chapter Footer Navigation */
-    .ch-footer {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border-soft);
-    }
-
     /* Inspector Strip */
     .inspector-bar {
       display: flex;
@@ -612,11 +617,10 @@
       font-size: 13px;
     }
 
-    /* Summary Matrix Section (always visible below active chapter) */
+    /* Summary Matrix Section */
     .summary-section {
-      margin-top: 34px;
-      padding-top: 26px;
-      border-top: 1px solid var(--border);
+      padding: 48px 0 12px;
+      scroll-margin-top: 84px;
     }
     .table-wrap {
       overflow-x: auto;
@@ -651,17 +655,49 @@
     .summary-table tbody tr:hover {
       background: rgba(88, 196, 221, 0.05);
     }
-    .summary-jump {
-      background: none;
-      border: none;
-      padding: 0;
-      font: inherit;
+    .summary-table a {
+      text-decoration: none;
       font-weight: 700;
-      cursor: pointer;
-      text-align: left;
     }
-    .summary-jump:hover {
+    .summary-table a:hover {
       text-decoration: underline;
+    }
+    .page-footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 18px;
+      color: var(--muted);
+      font-size: 12.5px;
+      position: relative;
+      z-index: 1;
+    }
+    .page-footer-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .footer-links a {
+      text-decoration: none;
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: all 0.18s ease;
+    }
+    .footer-links a:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
     }
   </style>
 </head>
@@ -671,6 +707,7 @@
        STICKY TOP NAVIGATION
        ====================================================================== -->
   <header class="topbar">
+    <div class="progress-track"><div id="scroll-progress" class="progress-fill"></div></div>
     <div class="topbar-inner">
       <a href="index.html" class="brand" title="Back to all weeks">
         <div class="brand-icon" aria-hidden="true">
@@ -687,10 +724,10 @@
       </a>
 
       <nav class="tab-bar" aria-label="Chapters">
-        <button class="tab-btn active" data-tab="1">1. Scale &amp; Shift</button>
-        <button class="tab-btn" data-tab="2">2. Soccer Trap</button>
-        <button class="tab-btn" data-tab="3">3. Telescoping Sum</button>
-        <button class="tab-btn" data-tab="4">4. Wiewiora Q-Init</button>
+        <a href="#chapter-1" data-sec="chapter-1" class="tab-btn active">1. Scale &amp; Shift</a>
+        <a href="#chapter-2" data-sec="chapter-2" class="tab-btn">2. Soccer Trap</a>
+        <a href="#chapter-3" data-sec="chapter-3" class="tab-btn">3. Telescoping Sum</a>
+        <a href="#chapter-4" data-sec="chapter-4" class="tab-btn">4. Wiewiora Q-Init</a>
       </nav>
     </div>
   </header>
@@ -700,7 +737,7 @@
     <!-- ====================================================================
          CHAPTER 1: SCALING & SHIFTING
          ==================================================================== -->
-    <section id="chapter-1" class="chapter active">
+    <section id="chapter-1" class="chapter">
       <div class="chapter-badge">Chapter 01 • Linear Transformations</div>
       <h1 class="ch-title">Refactoring the Reward Function</h1>
       <p class="ch-intro">
@@ -806,11 +843,6 @@
         <span class="insight-tag">Intuition</span>
         Multiplying by any positive scalar <span class="math c-gold"><i>c</i> &gt; 0</span> stretches every bar proportionally, and adding a constant <span class="math c-teal"><i>b</i></span> puts every action on the exact same elevator of height <span class="math c-teal"><i>b</i>/(1&minus;&gamma;)</span>. Only when <span class="math c-coral"><i>c</i> &le; 0</span> does the ranking collapse or invert!
       </div>
-
-      <div class="ch-footer">
-        <span class="c-muted" style="font-size:13px;">Chapter 1 of 4</span>
-        <button class="btn btn-primary" data-goto="2">Next: Chapter 2 — The Soccer Farming Trap &rarr;</button>
-      </div>
     </section>
 
 
@@ -894,11 +926,6 @@
         <span class="insight-tag" style="color:var(--coral);">The Trap</span>
         With naive shaping, the agent discovers that tapping and orbiting the ball earns +10 every few steps—quickly exceeding the +100 goal reward without ever finishing the episode!
       </div>
-
-      <div class="ch-footer">
-        <button class="btn" data-goto="1">&larr; Chapter 1: Scale &amp; Shift</button>
-        <button class="btn btn-primary" data-goto="3">Next: Chapter 3 — The Telescoping Sum &rarr;</button>
-      </div>
     </section>
 
 
@@ -964,11 +991,6 @@
       <div class="insight teal" id="ch3-insight">
         <span class="insight-tag" style="color:var(--teal);">Stage 1</span>
         Expand the discounted shaping bonuses along any trajectory <span class="math"><i>s</i><sub>0</sub> &rarr; <i>s</i><sub>1</sub> &rarr; <i>s</i><sub>2</sub> &rarr; <i>s</i><sub>3</sub> &rarr; &hellip;</span>. Every transition contributes <span class="math c-lav">&gamma;<sup><i>t</i></sup>(&minus;&Psi;(<i>s<sub>t</sub></i>) + &gamma;&Psi;(<i>s</i><sub><i>t</i>+1</sub>))</span>.
-      </div>
-
-      <div class="ch-footer">
-        <button class="btn" data-goto="2">&larr; Chapter 2: Soccer Trap</button>
-        <button class="btn btn-primary" data-goto="4">Next: Chapter 4 — Wiewiora Equivalence &rarr;</button>
       </div>
     </section>
 
@@ -1067,11 +1089,6 @@
         <span class="insight-tag" style="color:var(--gold);">Takeaway</span>
         Because <span class="math"><i>Q</i><sub>shaped</sub>(<i>s</i>,<i>a</i>) + &Psi;(<i>s</i>) = <i>Q</i><sub>init</sub>(<i>s</i>,<i>a</i>)</span> holds identically at every update, both agents pick the exact same action at every step. In practice, injecting domain knowledge via smart Q-initialization (like optimistic initialization) gives the exact same speedup as potential-based shaping!
       </div>
-
-      <div class="ch-footer">
-        <button class="btn" data-goto="3">&larr; Chapter 3: Telescoping Sum</button>
-        <button class="btn btn-primary" data-goto="1">Back to Chapter 1 &uarr;</button>
-      </div>
     </section>
 
     <!-- ====================================================================
@@ -1098,28 +1115,28 @@
             </thead>
             <tbody>
               <tr>
-                <td style="white-space:nowrap;"><button class="summary-jump c-cyan" data-goto="1">01 · Positive Scale &amp; Shift</button></td>
+                <td style="white-space:nowrap;"><a href="#chapter-1" class="c-cyan">01 · Positive Scale &amp; Shift</a></td>
                 <td><span class="math">R&prime; = cR + b &nbsp;(c &gt; 0)</span></td>
                 <td class="c-teal" style="font-weight:700;">Yes (always)</td>
                 <td><span class="math">Q&prime;* = cQ* + b/(1&minus;&gamma;)</span></td>
                 <td>Stretches bars equally and adds a uniform elevator; <span class="math c-coral">c &le; 0</span> breaks or flips <span class="math">&pi;*</span>.</td>
               </tr>
               <tr>
-                <td style="white-space:nowrap;"><button class="summary-jump c-coral" data-goto="2">02 · Naive Dense Hints</button></td>
+                <td style="white-space:nowrap;"><a href="#chapter-2" class="c-coral">02 · Naive Dense Hints</a></td>
                 <td><span class="math">R&prime; = R + F<sub>naive</sub>(s, a, s&prime;)</span></td>
                 <td class="c-coral" style="font-weight:700;">No (farming trap)</td>
                 <td>Adds unbounded cycle returns</td>
                 <td>Arbitrary progress bonuses let agents farm loops forever instead of reaching the goal.</td>
               </tr>
               <tr>
-                <td style="white-space:nowrap;"><button class="summary-jump c-teal" data-goto="3">03 · Potential Shaping</button></td>
+                <td style="white-space:nowrap;"><a href="#chapter-3" class="c-teal">03 · Potential Shaping</a></td>
                 <td><span class="math">F = &minus;&Psi;(s) + &gamma;&Psi;(s&prime;)</span></td>
                 <td class="c-teal" style="font-weight:700;">Yes (Ng et al.)</td>
                 <td><span class="math">Q&prime;*(s,a) = Q*(s,a) &minus; &Psi;(s)</span></td>
                 <td>Telescoping sum cancels intermediate terms; omitting <span class="math c-lav">&gamma;</span> re-opens positive cycles.</td>
               </tr>
               <tr>
-                <td style="white-space:nowrap;"><button class="summary-jump c-gold" data-goto="4">04 · Q-Table Init</button></td>
+                <td style="white-space:nowrap;"><a href="#chapter-4" class="c-gold">04 · Q-Table Init</a></td>
                 <td><span class="math">Q<sub>0</sub>(s,a) = &Psi;(s), &nbsp;R&prime; = R</span></td>
                 <td class="c-teal" style="font-weight:700;">Yes (Wiewiora)</td>
                 <td><span class="math">Q<sub>shaped</sub> + &Psi;(s) &equiv; Q<sub>init</sub></span></td>
@@ -1132,6 +1149,16 @@
     </section>
 
   </main>
+
+  <footer class="page-footer">
+    <div class="page-footer-inner">
+      <div class="mono">OMSCS CS7642 • Week 13: Reward Shaping in MDPs</div>
+      <div class="footer-links">
+        <a href="index.html">&larr; All Weeks</a>
+        <a href="#chapter-1">Back to Top &uarr;</a>
+      </div>
+    </div>
+  </footer>
 
   <script>
     (function () {
@@ -1221,28 +1248,28 @@
       }
 
       /* ==========================================================================
-         NAVIGATION STATE
+         SCROLL PROGRESS & ACTIVE CHAPTER SCROLL-SPY
          ========================================================================== */
-      let activeChapter = 1;
+      const scrollProgressEl = document.getElementById("scroll-progress");
+      const tabLinks = document.querySelectorAll(".tab-btn");
+      const chapterSecIds = ["chapter-1", "chapter-2", "chapter-3", "chapter-4"];
 
-      function switchChapter(num) {
-        activeChapter = Number(num);
-        document.querySelectorAll(".chapter").forEach(el => {
-          el.classList.toggle("active", el.id === "chapter-" + activeChapter);
+      function updateScrollSpy() {
+        const top = window.scrollY;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        if (scrollProgressEl) {
+          scrollProgressEl.style.width = (max > 0 ? Math.min(100, (top / max) * 100) : 0) + "%";
+        }
+        let activeId = chapterSecIds[0];
+        for (const id of chapterSecIds) {
+          const el = document.getElementById(id);
+          if (el && el.getBoundingClientRect().top <= 160) activeId = id;
+        }
+        tabLinks.forEach(link => {
+          link.classList.toggle("active", link.dataset.sec === activeId);
         });
-        document.querySelectorAll(".tab-btn").forEach(btn => {
-          btn.classList.toggle("active", Number(btn.dataset.tab) === activeChapter);
-        });
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        drawActiveChapter(0);
       }
-
-      document.querySelectorAll(".tab-btn").forEach(btn => {
-        btn.addEventListener("click", () => switchChapter(btn.dataset.tab));
-      });
-      document.querySelectorAll("[data-goto]").forEach(btn => {
-        btn.addEventListener("click", () => switchChapter(btn.dataset.goto));
-      });
+      window.addEventListener("scroll", updateScrollSpy, { passive: true });
 
       /* ==========================================================================
          CHAPTER 1: SCALING & SHIFTING
@@ -2399,18 +2426,18 @@
       /* ==========================================================================
          MASTER ANIMATION LOOP & RESIZE HANDLING
          ========================================================================== */
-      function drawActiveChapter(dt) {
-        if (activeChapter === 1) drawCh1(dt);
-        else if (activeChapter === 2) drawCh2(dt);
-        else if (activeChapter === 3) drawCh3(dt);
-        else if (activeChapter === 4) drawCh4(dt);
+      function drawAllChapters(dt) {
+        drawCh1(dt);
+        drawCh2(dt);
+        drawCh3(dt);
+        drawCh4(dt);
       }
 
       let lastTime = performance.now();
       function loop(now) {
         const dt = Math.min(0.1, (now - lastTime) / 1000);
         lastTime = now;
-        drawActiveChapter(dt);
+        drawAllChapters(dt);
         requestAnimationFrame(loop);
       }
 
@@ -2419,11 +2446,12 @@
       resetSoccer("naive");
       updateCh3UI();
       resetWiewiora("manhattan");
-      drawActiveChapter(0);
+      updateScrollSpy();
+      drawAllChapters(0);
 
-      window.addEventListener("resize", () => drawActiveChapter(0));
+      window.addEventListener("resize", () => drawAllChapters(0));
       if (typeof ResizeObserver !== "undefined") {
-        const ro = new ResizeObserver(() => drawActiveChapter(0));
+        const ro = new ResizeObserver(() => drawAllChapters(0));
         document.querySelectorAll("canvas").forEach(c => ro.observe(c));
       }
 
