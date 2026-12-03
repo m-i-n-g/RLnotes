@@ -863,6 +863,48 @@
     }
     .quiz-fb.show { display: block; }
 
+    /* Summary Matrix Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      text-align: left;
+    }
+    .summary-table th {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.03);
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .summary-table td {
+      padding: 0.9rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--text-secondary);
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    .summary-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .summary-table tbody tr:hover {
+      background: rgba(88, 196, 221, 0.05);
+    }
+    .summary-table a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .summary-table a:hover {
+      text-decoration: underline;
+    }
+
     footer {
       border-top: 1px solid var(--border);
       padding: 2rem 1.25rem;
@@ -1418,6 +1460,60 @@
             </div>
             <div class="quiz-fb" id="qfb2"></div>
           </div>
+        </div>
+      </div>
+
+      <!-- Week 5 Summary Matrix -->
+      <div class="card" style="padding: 0; overflow: hidden; margin-top: 1.5rem;">
+        <div style="padding: 1.15rem 1.25rem 0.9rem; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem;">
+          <div>
+            <div class="mono c-cyan" style="font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase;">Synthesis • Week 5 Summary Matrix</div>
+            <h3 class="card-title" style="margin-top: 0.2rem;">Function Approximation Regimes at a Glance</h3>
+          </div>
+          <span class="mono" style="font-size: 0.75rem; color: var(--text-muted);">Stability vs. Generalization</span>
+        </div>
+        <div class="table-wrap">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th>Approximator</th>
+                <th>Mathematical Form</th>
+                <th>Behavior Under Off-Policy TD</th>
+                <th>Geometric Property</th>
+                <th>Key Takeaway</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="c-cyan" style="font-weight:700; white-space:nowrap;"><a href="#part1">Tabular Lookup</a></td>
+                <td>One entry per <span class="math">(s, a)</span></td>
+                <td class="c-emerald" style="font-weight:600;">Guaranteed convergent</td>
+                <td>Zero generalization; exact contraction</td>
+                <td>Breaks down on 10<sup>20</sup> or continuous state spaces.</td>
+              </tr>
+              <tr>
+                <td class="c-yellow" style="font-weight:700; white-space:nowrap;"><a href="#part1">Linear Semi-Gradient</a></td>
+                <td><span class="math">V(s) = <span class="vec c-yellow">w</span><sup>T</sup><span class="vec c-cyan">f</span>(s)</span></td>
+                <td class="c-coral" style="font-weight:600;">Can diverge to &infin; (Deadly Triad)</td>
+                <td>Extrapolates outside convex hull</td>
+                <td>Baird's 7-state star shows weights can blow up even with exact solutions.</td>
+              </tr>
+              <tr>
+                <td class="c-emerald" style="font-weight:700; white-space:nowrap;"><a href="#part3">Gordon's Averagers</a></td>
+                <td><span class="math">&sum;<sub>b</sub> w<sub>b</sub>(s) V(s<sub>b</sub>), &nbsp;w<sub>b</sub> &ge; 0, &sum;w<sub>b</sub> = 1</span></td>
+                <td class="c-emerald" style="font-weight:600;">Guaranteed convergent</td>
+                <td>Non-expansion in <span class="math">L<sub>&infin;</sub></span> (convex hull)</td>
+                <td>k-NN, kernel regression, and grid interpolation never overshoot anchors.</td>
+              </tr>
+              <tr>
+                <td class="c-lavender" style="font-weight:700; white-space:nowrap;"><a href="#part4">Induced Anchor MDP</a></td>
+                <td><span class="math">T&prime;(s,a,s<sub>b</sub>) = &sum;<sub>s&prime;</sub> T(s,a,s&prime;) w<sub>b</sub>(s&prime;)</span></td>
+                <td class="c-emerald" style="font-weight:600;">&gamma;-contraction fixed point</td>
+                <td>Swapping sums yields valid transition probs</td>
+                <td>Turns value iteration + averager into solving an exact smaller MDP.</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>

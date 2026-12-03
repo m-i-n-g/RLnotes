@@ -611,6 +611,58 @@
       font-family: var(--font-mono);
       font-size: 13px;
     }
+
+    /* Summary Matrix Section (always visible below active chapter) */
+    .summary-section {
+      margin-top: 34px;
+      padding-top: 26px;
+      border-top: 1px solid var(--border);
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      text-align: left;
+    }
+    .summary-table th {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.03);
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .summary-table td {
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      color: #c8d2e3;
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    .summary-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .summary-table tbody tr:hover {
+      background: rgba(88, 196, 221, 0.05);
+    }
+    .summary-jump {
+      background: none;
+      border: none;
+      padding: 0;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+    .summary-jump:hover {
+      text-decoration: underline;
+    }
   </style>
 </head>
 <body>
@@ -629,7 +681,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-sub">OMSCS CS7642 • Week 12</div>
+          <div class="brand-sub">OMSCS CS7642 • Week 13</div>
           <div class="brand-title">Reward Shaping in MDPs</div>
         </div>
       </a>
@@ -1019,6 +1071,63 @@
       <div class="ch-footer">
         <button class="btn" data-goto="3">&larr; Chapter 3: Telescoping Sum</button>
         <button class="btn btn-primary" data-goto="1">Back to Chapter 1 &uarr;</button>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SYNTHESIS: WEEK 13 SUMMARY MATRIX
+         ==================================================================== -->
+    <section id="summary-matrix" class="summary-section">
+      <div class="chapter-badge" style="color:var(--teal); border-color:rgba(69,208,158,0.35); background:rgba(69,208,158,0.12);">Synthesis • Week 13 Summary Matrix</div>
+      <h2 style="font-family:var(--font-serif); font-size:clamp(22px,3vw,30px); font-weight:600; margin:0 0 8px; color:#fff;">Reward Shaping Transformations at a Glance</h2>
+      <p class="ch-intro" style="font-size:16px; margin-bottom:16px;">
+        Which reward modifications preserve the optimal policy <span class="math c-gold">&pi;*</span>—and why potential-based shaping is mathematically equivalent to Q-table initialization.
+      </p>
+
+      <div class="card" style="padding:0; overflow:hidden;">
+        <div class="table-wrap">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th>Transformation</th>
+                <th>Formula</th>
+                <th>Preserves <span class="math">&pi;*</span>?</th>
+                <th>Effect on <span class="math">Q*(s, a)</span></th>
+                <th>Key Takeaway</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="white-space:nowrap;"><button class="summary-jump c-cyan" data-goto="1">01 · Positive Scale &amp; Shift</button></td>
+                <td><span class="math">R&prime; = cR + b &nbsp;(c &gt; 0)</span></td>
+                <td class="c-teal" style="font-weight:700;">Yes (always)</td>
+                <td><span class="math">Q&prime;* = cQ* + b/(1&minus;&gamma;)</span></td>
+                <td>Stretches bars equally and adds a uniform elevator; <span class="math c-coral">c &le; 0</span> breaks or flips <span class="math">&pi;*</span>.</td>
+              </tr>
+              <tr>
+                <td style="white-space:nowrap;"><button class="summary-jump c-coral" data-goto="2">02 · Naive Dense Hints</button></td>
+                <td><span class="math">R&prime; = R + F<sub>naive</sub>(s, a, s&prime;)</span></td>
+                <td class="c-coral" style="font-weight:700;">No (farming trap)</td>
+                <td>Adds unbounded cycle returns</td>
+                <td>Arbitrary progress bonuses let agents farm loops forever instead of reaching the goal.</td>
+              </tr>
+              <tr>
+                <td style="white-space:nowrap;"><button class="summary-jump c-teal" data-goto="3">03 · Potential Shaping</button></td>
+                <td><span class="math">F = &minus;&Psi;(s) + &gamma;&Psi;(s&prime;)</span></td>
+                <td class="c-teal" style="font-weight:700;">Yes (Ng et al.)</td>
+                <td><span class="math">Q&prime;*(s,a) = Q*(s,a) &minus; &Psi;(s)</span></td>
+                <td>Telescoping sum cancels intermediate terms; omitting <span class="math c-lav">&gamma;</span> re-opens positive cycles.</td>
+              </tr>
+              <tr>
+                <td style="white-space:nowrap;"><button class="summary-jump c-gold" data-goto="4">04 · Q-Table Init</button></td>
+                <td><span class="math">Q<sub>0</sub>(s,a) = &Psi;(s), &nbsp;R&prime; = R</span></td>
+                <td class="c-teal" style="font-weight:700;">Yes (Wiewiora)</td>
+                <td><span class="math">Q<sub>shaped</sub> + &Psi;(s) &equiv; Q<sub>init</sub></span></td>
+                <td>Step-for-step identical action trajectory to potential-based shaping with <span class="math">Q<sub>0</sub> = 0</span>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
 

@@ -63,6 +63,10 @@
       box-sizing: border-box;
     }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
     html, body {
       margin: 0;
       padding: 0;
@@ -140,17 +144,54 @@
       box-shadow: 0 0 10px rgba(131, 193, 103, 0.7);
     }
 
-    /* Chapter fade-in */
+    /* Single-page scrolling layout & top progress bar */
+    .progress-track {
+      width: 100%;
+      height: 3px;
+      background: #11151f;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #58C4DD, #83C167, #F4D03F);
+      transition: width 0.08s linear;
+    }
     .chapter-panel {
-      display: none;
-      animation: fadeInChapter 0.35s ease;
-    }
-    .chapter-panel.active {
       display: grid;
+      padding: 3rem 0;
+      border-bottom: 1px solid rgba(35, 43, 62, 0.85);
+      scroll-margin-top: 96px;
     }
-    @keyframes fadeInChapter {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
+    .chapter-panel:first-of-type {
+      padding-top: 0.75rem;
+    }
+    .chapter-panel:last-of-type {
+      border-bottom: none;
+      padding-bottom: 2rem;
+    }
+    .chapter-tab {
+      background: rgba(21, 26, 38, 0.6);
+      border-color: #232b3e;
+      color: #8B95A8;
+      font-weight: 500;
+    }
+    .chapter-tab:hover {
+      color: #ECEFF4;
+      border-color: rgba(88, 196, 221, 0.35);
+    }
+    .chapter-tab .ch-badge {
+      background: #0b0e14;
+      color: #8B95A8;
+    }
+    .chapter-tab.active {
+      background: rgba(88, 196, 221, 0.15);
+      border-color: rgba(88, 196, 221, 0.6);
+      color: #ECEFF4;
+      font-weight: 600;
+    }
+    .chapter-tab.active .ch-badge {
+      background: #58C4DD;
+      color: #0b0e14;
     }
 
     /* KaTeX color & font harmony */
@@ -207,9 +248,10 @@
 
   <!-- ==================== TOP NAVIGATION HEADER ==================== -->
   <header class="sticky top-0 z-40 bg-manimBg/90 backdrop-blur-md border-b border-manimBorder">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
-      <!-- Brand row + Prev/Next controls -->
-      <div class="flex items-center justify-between gap-3">
+    <div class="progress-track"><div id="scroll-progress" class="progress-fill"></div></div>
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <!-- Brand row -->
+      <div class="flex items-center justify-between gap-3 min-w-0">
         <a href="index.html" class="flex items-center gap-3 min-w-0 group" title="Back to all weeks">
           <!-- Geometric iris icon -->
           <svg class="w-9 h-9 shrink-0" viewBox="0 0 40 40" fill="none" aria-hidden="true">
@@ -233,43 +275,30 @@
             <p class="text-xs text-manimMuted truncate">Interactive Visual Mathematics Explainer</p>
           </div>
         </a>
-
-        <!-- Chapter Prev / Next controls -->
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="btn-prev-chapter" type="button"
-            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-manimCard hover:bg-manimBorder border border-manimBorder text-manimWhite transition disabled:opacity-35 disabled:cursor-not-allowed flex items-center gap-1.5">
-            <span>&larr;</span><span class="hidden sm:inline">Prev</span>
-          </button>
-          <span id="chapter-counter" class="text-xs font-mono text-manimMuted px-1.5">1 / 5</span>
-          <button id="btn-next-chapter" type="button"
-            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-manimBlue/15 hover:bg-manimBlue/25 border border-manimBlue/40 text-manimBlue transition disabled:opacity-35 disabled:cursor-not-allowed flex items-center gap-1.5">
-            <span class="hidden sm:inline">Next</span><span>&rarr;</span>
-          </button>
-        </div>
       </div>
 
-      <!-- 5 Numbered Chapter Tabs -->
-      <nav aria-label="Chapters" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-        <button data-chapter="1" class="chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition flex items-center gap-2">
-          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold">1</span>
+      <!-- 5 Numbered Chapter Anchor Links -->
+      <nav aria-label="Chapters" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 xl:pb-0">
+        <a href="#chapter-1" data-sec="chapter-1" class="chapter-tab active shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm border transition flex items-center gap-2">
+          <span class="ch-badge w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold">1</span>
           <span>RL Interaction Loop</span>
-        </button>
-        <button data-chapter="2" class="chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition flex items-center gap-2">
-          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold">2</span>
+        </a>
+        <a href="#chapter-2" data-sec="chapter-2" class="chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm border transition flex items-center gap-2">
+          <span class="ch-badge w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold">2</span>
           <span>MDP &amp; Markov Property</span>
-        </button>
-        <button data-chapter="3" class="chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition flex items-center gap-2">
-          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold">3</span>
+        </a>
+        <a href="#chapter-3" data-sec="chapter-3" class="chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm border transition flex items-center gap-2">
+          <span class="ch-badge w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold">3</span>
           <span>Bandit Walk &amp; Gym <code class="font-mono text-[11px]">env.P</code></span>
-        </button>
-        <button data-chapter="4" class="chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition flex items-center gap-2">
-          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold">4</span>
+        </a>
+        <a href="#chapter-4" data-sec="chapter-4" class="chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm border transition flex items-center gap-2">
+          <span class="ch-badge w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold">4</span>
           <span>Policies &amp; Evaluation</span>
-        </button>
-        <button data-chapter="5" class="chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition flex items-center gap-2">
-          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold">5</span>
+        </a>
+        <a href="#chapter-5" data-sec="chapter-5" class="chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm border transition flex items-center gap-2">
+          <span class="ch-badge w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold">5</span>
           <span>Discounting &amp; Recursive <span class="font-serif italic">G<sub>t</sub></span></span>
-        </button>
+        </a>
       </nav>
     </div>
   </header>
@@ -280,7 +309,7 @@
     <!-- ====================================================================== -->
     <!-- CHAPTER 1: THE RL INTERACTION LOOP (AGENT VS ENVIRONMENT)              -->
     <!-- ====================================================================== -->
-    <section id="chapter-1" class="chapter-panel active grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <section id="chapter-1" class="chapter-panel grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <!-- Visual Stage -->
       <div class="lg:col-span-7 xl:col-span-8 bg-manimSurface border border-manimBorder rounded-2xl overflow-hidden shadow-2xl flex flex-col">
         <!-- Stage Top Bar -->
@@ -1441,11 +1470,79 @@
         </div>
       </aside>
     </section>
+
+    <!-- ====================================================================== -->
+    <!-- SYNTHESIS: WEEK 2 SUMMARY MATRIX                                       -->
+    <!-- ====================================================================== -->
+    <section id="summary-matrix" class="py-12 border-t border-manimBorder/80">
+      <div class="mb-5">
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono uppercase tracking-wider bg-manimBlue/15 text-manimBlue border border-manimBlue/35 mb-2">
+          Synthesis • Week 2 Summary Matrix
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-serif font-semibold text-manimWhite">MDPs &amp; RL Basics at a Glance</h2>
+        <p class="text-sm text-manimMuted mt-1 max-w-3xl">
+          The five building blocks of Markov Decision Processes—from agent–environment interaction to discounted recursive returns.
+        </p>
+      </div>
+
+      <div class="bg-manimSurface border border-manimBorder rounded-2xl overflow-hidden shadow-2xl">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-manimBorder bg-manimCard/80 text-xs font-mono uppercase tracking-wider text-manimMuted">
+                <th class="py-3.5 px-4">Concept</th>
+                <th class="py-3.5 px-4">Core Role</th>
+                <th class="py-3.5 px-4">Mathematical Core</th>
+                <th class="py-3.5 px-4">Key Takeaway</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-manimBorder/70 text-manimWhite/90">
+              <tr class="hover:bg-manimBlue/5 transition-colors">
+                <td class="py-3.5 px-4 font-semibold text-manimBlue whitespace-nowrap"><a href="#chapter-1" class="hover:underline">1. Interaction Loop</a></td>
+                <td class="py-3.5 px-4 text-manimMuted">Agent evaluates, improves &amp; acts; environment transitions</td>
+                <td class="py-3.5 px-4"><span class="math-inline" data-tex="(S_t, A_t) \to (R_{t+1}, S_{t+1})"></span></td>
+                <td class="py-3.5 px-4">Full state gives an MDP; noisy/filtered observations give a POMDP.</td>
+              </tr>
+              <tr class="hover:bg-manimBlue/5 transition-colors">
+                <td class="py-3.5 px-4 font-semibold text-manimPurple whitespace-nowrap"><a href="#chapter-2" class="hover:underline">2. Markov Property</a></td>
+                <td class="py-3.5 px-4 text-manimMuted">Present state captures all relevant history</td>
+                <td class="py-3.5 px-4"><span class="math-inline" data-tex="P(S_{t+1} \mid S_t, A_t) = P(S_{t+1} \mid S_0,\dots,S_t, A_t)"></span></td>
+                <td class="py-3.5 px-4">Eliminates history tracking so optimal decisions depend only on <span class="math-inline" data-tex="S_t"></span>.</td>
+              </tr>
+              <tr class="hover:bg-manimBlue/5 transition-colors">
+                <td class="py-3.5 px-4 font-semibold text-manimYellow whitespace-nowrap"><a href="#chapter-3" class="hover:underline">3. Bandit Walk &amp; <code class="font-mono text-xs">env.P</code></a></td>
+                <td class="py-3.5 px-4 text-manimMuted">Concrete tabular representation of MDP dynamics</td>
+                <td class="py-3.5 px-4"><code class="font-mono text-xs text-manimBlue">P[s][a] = [(p, s', r, done)]</code></td>
+                <td class="py-3.5 px-4">Every transition probability, reward, and terminal flag lives in one transition table.</td>
+              </tr>
+              <tr class="hover:bg-manimBlue/5 transition-colors">
+                <td class="py-3.5 px-4 font-semibold text-manimGreen whitespace-nowrap"><a href="#chapter-4" class="hover:underline">4. Policies &amp; Value</a></td>
+                <td class="py-3.5 px-4 text-manimMuted">Compare decision rules by expected long-term return</td>
+                <td class="py-3.5 px-4"><span class="math-inline" data-tex="v_\pi(s) = \mathbb{E}_\pi[G_t \mid S_t = s]"></span></td>
+                <td class="py-3.5 px-4">A policy <span class="math-inline" data-tex="\pi^*"></span> is optimal when <span class="math-inline" data-tex="v_{\pi^*}(s) \ge v_\pi(s)\;\forall s"></span>.</td>
+              </tr>
+              <tr class="hover:bg-manimBlue/5 transition-colors">
+                <td class="py-3.5 px-4 font-semibold text-manimBlue whitespace-nowrap"><a href="#chapter-5" class="hover:underline">5. Discounted Return</a></td>
+                <td class="py-3.5 px-4 text-manimMuted">Trade off immediate vs. future rewards &amp; bound infinite sums</td>
+                <td class="py-3.5 px-4"><span class="math-inline" data-tex="G_t = R_{t+1} + \gamma G_{t+1}"></span></td>
+                <td class="py-3.5 px-4">Recursive tail substitution turns infinite sums into Bellman equations.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- ==================== FOOTER HINT ==================== -->
-  <footer class="border-t border-manimBorder/70 py-3 px-4 text-center text-xs text-manimMuted">
-    Tip: Use <kbd class="px-1.5 py-0.5 rounded bg-manimCard border border-manimBorder font-mono text-[11px] text-manimWhite">&larr;</kbd> and <kbd class="px-1.5 py-0.5 rounded bg-manimCard border border-manimBorder font-mono text-[11px] text-manimWhite">&rarr;</kbd> arrow keys to switch chapters • Georgia Tech OMSCS CS7642 RL Week 2
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-manimBorder/70 py-5 px-4 sm:px-6 text-xs text-manimMuted">
+    <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div>Georgia Tech OMSCS CS7642 • Week 2: Markov Decision Processes &amp; RL Basics</div>
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="px-3 py-1.5 rounded-lg bg-manimCard hover:bg-manimBorder border border-manimBorder text-manimWhite transition">&larr; All Weeks</a>
+        <a href="#chapter-1" class="px-3 py-1.5 rounded-lg bg-manimBlue/15 hover:bg-manimBlue/25 border border-manimBlue/40 text-manimBlue font-medium transition">Back to Top &uarr;</a>
+      </div>
+    </div>
   </footer>
 
   <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
@@ -1487,61 +1584,28 @@
       }
 
       /* ======================================================================
-       * 1. CHAPTER NAVIGATION & KEYBOARD SUPPORT
+       * 1. SCROLL PROGRESS & ACTIVE CHAPTER SCROLL-SPY
        * ====================================================================== */
-      let currentChapter = 1;
-      const totalChapters = 5;
-
+      const scrollProgressEl = document.getElementById('scroll-progress');
       const chapterTabs = document.querySelectorAll('.chapter-tab');
-      const chapterPanels = document.querySelectorAll('.chapter-panel');
-      const btnPrev = document.getElementById('btn-prev-chapter');
-      const btnNext = document.getElementById('btn-next-chapter');
-      const chapterCounter = document.getElementById('chapter-counter');
+      const chapterSecIds = ['chapter-1', 'chapter-2', 'chapter-3', 'chapter-4', 'chapter-5'];
 
-      function setChapter(num) {
-        currentChapter = Math.max(1, Math.min(totalChapters, num));
-
-        chapterPanels.forEach((panel, idx) => {
-          panel.classList.toggle('active', idx + 1 === currentChapter);
-        });
-
-        chapterTabs.forEach((tab) => {
-          const ch = Number(tab.dataset.chapter);
-          const badge = tab.querySelector('span');
-          if (ch === currentChapter) {
-            tab.className = 'chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border transition flex items-center gap-2 bg-manimBlue/15 border-manimBlue/60 text-manimWhite';
-            badge.className = 'w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold bg-manimBlue text-manimBg';
-          } else {
-            tab.className = 'chapter-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition flex items-center gap-2 bg-manimCard/60 border-manimBorder text-manimMuted hover:text-manimWhite hover:border-manimBlue/35';
-            badge.className = 'w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono font-bold bg-manimBg text-manimMuted';
-          }
-        });
-
-        chapterCounter.textContent = `${currentChapter} / ${totalChapters}`;
-        btnPrev.disabled = currentChapter === 1;
-        btnNext.disabled = currentChapter === totalChapters;
-
-        // Ensure Chapter 5 Canvas resizes cleanly when opened
-        if (currentChapter === 5) {
-          requestAnimationFrame(() => {
-            resizeCh5Canvas();
-            drawCh5Plot(true);
-          });
+      function updateScrollSpy() {
+        const top = window.scrollY;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        if (scrollProgressEl) {
+          scrollProgressEl.style.width = (max > 0 ? Math.min(100, (top / max) * 100) : 0) + '%';
         }
+        let activeId = chapterSecIds[0];
+        for (const id of chapterSecIds) {
+          const el = document.getElementById(id);
+          if (el && el.getBoundingClientRect().top <= 160) activeId = id;
+        }
+        chapterTabs.forEach((tab) => {
+          tab.classList.toggle('active', tab.dataset.sec === activeId);
+        });
       }
-
-      chapterTabs.forEach((tab) => {
-        tab.addEventListener('click', () => setChapter(Number(tab.dataset.chapter)));
-      });
-      btnPrev.addEventListener('click', () => setChapter(currentChapter - 1));
-      btnNext.addEventListener('click', () => setChapter(currentChapter + 1));
-
-      window.addEventListener('keydown', (e) => {
-        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
-        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-        if (e.key === 'ArrowRight') setChapter(currentChapter + 1);
-        if (e.key === 'ArrowLeft') setChapter(currentChapter - 1);
-      });
+      window.addEventListener('scroll', updateScrollSpy, { passive: true });
 
       /* ======================================================================
        * CHAPTER 1: RL INTERACTION LOOP ANIMATION
@@ -1687,7 +1751,7 @@
         const dt = (ts - ch1LastTs) / 1000;
         ch1LastTs = ts;
 
-        if (ch1Playing && currentChapter === 1) {
+        if (ch1Playing) {
           ch1Progress += dt * 0.55; // ~1.8s per step
           if (ch1Progress >= 1) {
             ch1Progress = 0;
@@ -2712,10 +2776,8 @@
       });
 
       window.addEventListener('resize', () => {
-        if (currentChapter === 5) {
-          resizeCh5Canvas();
-          renderCh5CanvasFrame();
-        }
+        resizeCh5Canvas();
+        renderCh5CanvasFrame();
       });
 
       /* ======================================================================
@@ -2723,8 +2785,12 @@
        * ====================================================================== */
       window.addEventListener('load', () => {
         renderAllMath();
-        setChapter(1);
         updateCh5UI();
+        updateScrollSpy();
+        requestAnimationFrame(() => {
+          resizeCh5Canvas();
+          drawCh5Plot(true);
+        });
       });
     })();
   </script>

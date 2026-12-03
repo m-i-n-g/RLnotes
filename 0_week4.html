@@ -167,16 +167,30 @@
       box-shadow: 0 0 16px rgba(88, 196, 221, 0.16);
     }
 
+    .progress-track {
+      width: 100%;
+      height: 3px;
+      background: #11151e;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #58C4DD, #5CD0B3, #F7D060);
+      transition: width 0.08s linear;
+    }
+
     .scene-section {
-      display: none;
-      animation: fadeScene 0.32s ease;
-    }
-    .scene-section.active {
       display: block;
+      padding: 3.5rem 0;
+      border-bottom: 1px solid rgba(36, 45, 63, 0.85);
+      scroll-margin-top: 108px;
     }
-    @keyframes fadeScene {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
+    .scene-section:first-of-type {
+      padding-top: 0.75rem;
+    }
+    .scene-section:last-of-type {
+      border-bottom: none;
+      padding-bottom: 2rem;
     }
 
     /* Subtle scrollbar styling */
@@ -200,6 +214,7 @@
 
   <!-- ==================== STICKY CHAPTER NAVIGATION ==================== -->
   <header class="sticky top-0 z-40 backdrop-blur-md bg-[#0b0e14]/90 border-b border-[#242d3f]">
+    <div class="progress-track"><div id="scroll-progress" class="progress-fill"></div></div>
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col gap-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <a href="index.html" class="flex items-center gap-3 group" title="Back to all weeks">
@@ -218,35 +233,25 @@
             </h1>
           </div>
         </a>
-
-        <div class="flex items-center gap-2">
-          <button id="prevSceneBtn" class="manim-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#151b27] border border-[#2a354b] text-[#ECEFF4] hover:border-[#58C4DD]/60 disabled:opacity-35 disabled:pointer-events-none">
-            ← Prev
-          </button>
-          <span id="sceneIndicator" class="text-xs font-mono text-[#9aa7bd] px-1.5">1 / 5</span>
-          <button id="nextSceneBtn" class="manim-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#58C4DD]/15 border border-[#58C4DD]/50 text-[#58C4DD] hover:bg-[#58C4DD]/25 disabled:opacity-35 disabled:pointer-events-none">
-            Next →
-          </button>
-        </div>
       </div>
 
-      <!-- 5 Chapter Tabs -->
+      <!-- 5 Chapter Anchor Links -->
       <nav class="flex items-center gap-1.5 overflow-x-auto pb-0.5" aria-label="Lecture Scenes">
-        <button data-scene="0" class="tab-btn active shrink-0 px-3 py-1.5 rounded-lg border border-transparent text-xs font-medium text-[#b5c0d4] hover:text-white">
+        <a href="#scene-0" data-sec="scene-0" class="tab-btn active shrink-0 px-3 py-1.5 rounded-lg border border-transparent text-xs font-medium text-[#b5c0d4] hover:text-white">
           <span class="font-mono text-[#F7D060] mr-1">01</span> Bellman &amp; Contractions
-        </button>
-        <button data-scene="1" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg border border-transparent text-xs font-medium text-[#b5c0d4] hover:text-white">
+        </a>
+        <a href="#scene-1" data-sec="scene-1" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg border border-transparent text-xs font-medium text-[#b5c0d4] hover:text-white">
           <span class="font-mono text-[#F7D060] mr-1">02</span> Max Non-Expansion &amp; Gen. MDPs
-        </button>
-        <button data-scene="2" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg border border-transparent text-xs font-medium text-[#b5c0d4] hover:text-white">
+        </a>
+        <a href="#scene-2" data-sec="scene-2" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg border border-transparent text-xs font-medium text-[#b5c0d4] hover:text-white">
           <span class="font-mono text-[#F7D060] mr-1">03</span> Slippery Bandit Walk
-        </button>
-        <button data-scene="3" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg border border-transparent text-xs font-medium text-[#b5c0d4] hover:text-white">
+        </a>
+        <a href="#scene-3" data-sec="scene-3" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg border border-transparent text-xs font-medium text-[#b5c0d4] hover:text-white">
           <span class="font-mono text-[#F7D060] mr-1">04</span> MC vs. TD($\lambda$) &amp; Traces
-        </button>
-        <button data-scene="4" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg border border-transparent text-xs font-medium text-[#b5c0d4] hover:text-white">
+        </a>
+        <a href="#scene-4" data-sec="scene-4" class="tab-btn shrink-0 px-3 py-1.5 rounded-lg border border-transparent text-xs font-medium text-[#b5c0d4] hover:text-white">
           <span class="font-mono text-[#F7D060] mr-1">05</span> SARSA vs. Q-Learning &amp; GLIE
-        </button>
+        </a>
       </nav>
     </div>
   </header>
@@ -257,7 +262,7 @@
     <!-- ================================================================== -->
     <!-- SCENE 1: THE BELLMAN OPERATOR & CONTRACTION MAPPINGS               -->
     <!-- ================================================================== -->
-    <section id="scene-0" class="scene-section active space-y-6">
+    <section id="scene-0" class="scene-section space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <!-- Left Narrative Column -->
         <div class="lg:col-span-5 manim-panel rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
@@ -925,10 +930,84 @@
       </div>
     </section>
 
+    <!-- ================================================================== -->
+    <!-- SYNTHESIS: WEEK 4 SUMMARY MATRIX                                   -->
+    <!-- ================================================================== -->
+    <section id="summary-matrix" class="scene-section space-y-6">
+      <div class="space-y-2">
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#5CD0B3]/10 border border-[#5CD0B3]/30 text-[#5CD0B3] text-xs font-mono">
+          SYNTHESIS · WEEK 4 SUMMARY MATRIX
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-serif font-bold text-[#ECEFF4]">Convergence, Exploration, Prediction &amp; Control at a Glance</h2>
+        <p class="text-sm text-[#9aa7bd] max-w-3xl">
+          How contraction proofs, generalized Bellman operators, exploration policies, and model-free prediction &amp; control fit together.
+        </p>
+      </div>
+
+      <div class="manim-panel rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-[#242d3f] bg-[#131926] text-xs font-mono uppercase tracking-wider text-[#9aa7bd]">
+                <th class="py-3.5 px-4">Topic / Algorithm</th>
+                <th class="py-3.5 px-4">Core Mechanism</th>
+                <th class="py-3.5 px-4">Mathematical Core</th>
+                <th class="py-3.5 px-4">Convergence / Condition</th>
+                <th class="py-3.5 px-4">Key Takeaway</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#242d3f]/75 text-[#d7e0ee]">
+              <tr class="hover:bg-[#58C4DD]/5 transition-colors">
+                <td class="py-3.5 px-4 font-semibold text-[#58C4DD] whitespace-nowrap"><a href="#scene-0" class="hover:underline">01 · Bellman Contraction</a></td>
+                <td class="py-3.5 px-4">Iterated Bellman backups shrink $L_\infty$ error</td>
+                <td class="py-3.5 px-4">$\|\mathcal{T}Q_1 - \mathcal{T}Q_2\|_\infty \le \gamma \|Q_1 - Q_2\|_\infty$</td>
+                <td class="py-3.5 px-4 text-[#83C167]">Banach Fixed-Point ($\gamma &lt; 1$)</td>
+                <td class="py-3.5 px-4">Unique optimal $Q^*$ reached from any initialization.</td>
+              </tr>
+              <tr class="hover:bg-[#58C4DD]/5 transition-colors">
+                <td class="py-3.5 px-4 font-semibold text-[#F7D060] whitespace-nowrap"><a href="#scene-1" class="hover:underline">02 · Generalized MDPs</a></td>
+                <td class="py-3.5 px-4">Swap $\max$ for any non-expansion $\otimes$</td>
+                <td class="py-3.5 px-4">$|\max_a x_a - \max_a y_a| \le \max_a |x_a - y_a|$</td>
+                <td class="py-3.5 px-4 text-[#83C167]">$\otimes$ non-expansive &amp; $\gamma &lt; 1$</td>
+                <td class="py-3.5 px-4">Mean, minimax, and soft-max backups all keep $\gamma$-contraction.</td>
+              </tr>
+              <tr class="hover:bg-[#58C4DD]/5 transition-colors">
+                <td class="py-3.5 px-4 font-semibold text-[#5CD0B3] whitespace-nowrap"><a href="#scene-2" class="hover:underline">03 · Exploration Strategies</a></td>
+                <td class="py-3.5 px-4">Balance trying unknown actions vs. exploiting best $Q$</td>
+                <td class="py-3.5 px-4">$\epsilon$-greedy, decay $\epsilon_t$, Softmax, Optimistic $Q_0$</td>
+                <td class="py-3.5 px-4 text-[#F7D060]">Avoid premature greedy lock-in</td>
+                <td class="py-3.5 px-4">Pure greedy fails in stochastic worlds; decaying exploration finds the true optimum.</td>
+              </tr>
+              <tr class="hover:bg-[#58C4DD]/5 transition-colors">
+                <td class="py-3.5 px-4 font-semibold text-[#B189C6] whitespace-nowrap"><a href="#scene-3" class="hover:underline">04 · MC vs. TD($\lambda$)</a></td>
+                <td class="py-3.5 px-4">Eligibility traces blend bootstrapping &amp; full returns</td>
+                <td class="py-3.5 px-4">$e_t(s) = \gamma\lambda e_{t-1}(s) + \mathbf{1}(S_t = s)$</td>
+                <td class="py-3.5 px-4 text-[#58C4DD]">$\lambda=0$ (TD) to $\lambda=1$ (MC)</td>
+                <td class="py-3.5 px-4">Tunes the bias–variance tradeoff and speeds credit propagation.</td>
+              </tr>
+              <tr class="hover:bg-[#58C4DD]/5 transition-colors">
+                <td class="py-3.5 px-4 font-semibold text-[#FC6255] whitespace-nowrap"><a href="#scene-4" class="hover:underline">05 · SARSA vs. Q-Learning</a></td>
+                <td class="py-3.5 px-4">On-policy $Q(s',a')$ vs. off-policy $\max_{a'} Q(s',a')$</td>
+                <td class="py-3.5 px-4">$\sum \alpha_t = \infty,\;\sum \alpha_t^2 &lt; \infty$</td>
+                <td class="py-3.5 px-4 text-[#F7D060]">SARSA: full GLIE · Q: $\infty$ visits</td>
+                <td class="py-3.5 px-4">SARSA learns the safe Cliff Walk route under $\epsilon$-noise; Q-Learning learns the optimal edge.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
   </main>
 
-  <footer class="border-t border-[#1e2638] py-4 text-center text-xs text-[#6e7b94] font-mono">
-    OMSCS CS7642 · Reinforcement Learning Week 4 Visual Explainer · Interactive Manim-Style Sandbox
+  <footer class="border-t border-[#1e2638] py-5 px-3 sm:px-6 text-xs text-[#6e7b94]">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="font-mono">OMSCS CS7642 · Reinforcement Learning Week 4 Visual Explainer</div>
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="manim-btn px-3 py-1.5 rounded-lg bg-[#151b27] border border-[#2a354b] text-[#ECEFF4] hover:border-[#58C4DD]/60">← All Weeks</a>
+        <a href="#scene-0" class="manim-btn px-3 py-1.5 rounded-lg bg-[#58C4DD]/15 border border-[#58C4DD]/50 text-[#58C4DD] hover:bg-[#58C4DD]/25 font-medium">Back to Top ↑</a>
+      </div>
+    </div>
   </footer>
 
   <!-- ==================== INTERACTIVE VISUALIZATION ENGINE ==================== -->
@@ -952,9 +1031,6 @@
         text: '#ECEFF4',
         muted: '#8a98b0',
       };
-
-      let activeScene = 0;
-      const totalScenes = 5;
 
       function setupCanvas(canvas) {
         if (!canvas) return null;
@@ -1050,30 +1126,26 @@
       }
 
       // =========================================================================
-      // NAVIGATION CONTROLLER
+      // SCROLL PROGRESS & ACTIVE CHAPTER SCROLL-SPY
       // =========================================================================
+      const scrollProgressEl = document.getElementById('scroll-progress');
       const tabBtns = document.querySelectorAll('.tab-btn');
-      const sections = document.querySelectorAll('.scene-section');
-      const prevBtn = document.getElementById('prevSceneBtn');
-      const nextBtn = document.getElementById('nextSceneBtn');
-      const indicator = document.getElementById('sceneIndicator');
+      const sceneSecIds = ['scene-0', 'scene-1', 'scene-2', 'scene-3', 'scene-4'];
 
-      function setScene(idx) {
-        activeScene = Math.max(0, Math.min(totalScenes - 1, idx));
-        sections.forEach((s, i) => s.classList.toggle('active', i === activeScene));
-        tabBtns.forEach((b, i) => b.classList.toggle('active', i === activeScene));
-        prevBtn.disabled = activeScene === 0;
-        nextBtn.disabled = activeScene === totalScenes - 1;
-        indicator.textContent = `${activeScene + 1} / ${totalScenes}`;
-        // Trigger immediate redraw for newly visible canvases
-        requestAnimationFrame(() => renderActiveScene(performance.now()));
+      function updateScrollSpy() {
+        const top = window.scrollY;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        if (scrollProgressEl) {
+          scrollProgressEl.style.width = (max > 0 ? Math.min(100, (top / max) * 100) : 0) + '%';
+        }
+        let activeId = sceneSecIds[0];
+        for (const id of sceneSecIds) {
+          const el = document.getElementById(id);
+          if (el && el.getBoundingClientRect().top <= 170) activeId = id;
+        }
+        tabBtns.forEach((b) => b.classList.toggle('active', b.dataset.sec === activeId));
       }
-
-      tabBtns.forEach((btn) => {
-        btn.addEventListener('click', () => setScene(Number(btn.dataset.scene)));
-      });
-      prevBtn.addEventListener('click', () => setScene(activeScene - 1));
-      nextBtn.addEventListener('click', () => setScene(activeScene + 1));
+      window.addEventListener('scroll', updateScrollSpy, { passive: true });
 
       // =========================================================================
       // SCENE 1: BELLMAN OPERATOR & CONTRACTION MAPPINGS
@@ -3269,20 +3341,20 @@
       // =========================================================================
       // MASTER ANIMATION LOOP & BOOTSTRAP
       // =========================================================================
-      function renderActiveScene(now) {
-        if (activeScene === 0) renderScene1(now);
-        else if (activeScene === 1) renderScene2(now);
-        else if (activeScene === 2) renderScene3(now);
-        else if (activeScene === 3) renderScene4(now);
-        else if (activeScene === 4) renderScene5(now);
+      function renderAllScenes(now) {
+        renderScene1(now);
+        renderScene2(now);
+        renderScene3(now);
+        renderScene4(now);
+        renderScene5(now);
       }
 
       function animateLoop(now) {
-        renderActiveScene(now);
+        renderAllScenes(now);
         requestAnimationFrame(animateLoop);
       }
 
-      window.addEventListener('resize', () => renderActiveScene(performance.now()));
+      window.addEventListener('resize', () => renderAllScenes(performance.now()));
 
       window.addEventListener('load', () => {
         // Initialize all scenes cleanly
@@ -3293,10 +3365,10 @@
         s3Reset();
         s4Reset();
         s5ResetGrid();
-        // Pre-train a tiny bit (or keep clean at 0) -> let's run 120 episodes of Cliff Walk? No, start at 0 or let user click, actually pre-running 80 episodes in Cliff Walk makes the contrast immediately intriguing? Even better: start at 0 with clear Train +50 / +250 buttons, and run Conv Lab immediately.
         runConvSimulation();
         renderAllMath();
-        setScene(0);
+        updateScrollSpy();
+        renderAllScenes(performance.now());
         requestAnimationFrame(animateLoop);
       });
     })();
