@@ -537,6 +537,16 @@
             <div id="genMdpResult" class="text-2xl font-bold text-[#F7D060] mt-1">= 6.44</div>
           </div>
         </div>
+
+        <!-- Warning Callout: Why Boltzmann Softmax Fails Non-Expansion -->
+        <div class="rounded-xl bg-[#FC6255]/10 border border-[#FC6255]/40 p-4 space-y-1.5">
+          <div class="flex items-center gap-2 text-xs font-mono font-semibold text-[#FC6255]">
+            <span>⚠ CRITICAL COUNTEREXAMPLE · WHY BOLTZMANN SOFTMAX FAILS NON-EXPANSION</span>
+          </div>
+          <p class="math-prose text-xs sm:text-sm text-[#e2e8f0] leading-relaxed">
+            Not every smooth average preserves contraction! The <strong>Boltzmann softmax</strong> operator $\text{boltz}_\beta(Q) = \sum_a \frac{e^{\beta Q(a)}}{\sum_b e^{\beta Q(b)}} Q(a)$ is <strong>NOT a non-expansion</strong> because its weights depend on the $Q$-values themselves—a small shift in $Q$ can swing probability mass sharply onto another action and <em>amplify</em> $|\otimes Q_1 - \otimes Q_2| > \|Q_1 - Q_2\|_\infty$, breaking guaranteed convergence. By contrast, <strong>mean</strong>, <strong>minimax</strong>, <strong>fixed rank-weighted</strong> averages, and <strong>log-sum-exp / mellowmax</strong> ($\frac{1}{\beta}\log \frac{1}{|A|}\sum_a e^{\beta Q(a)}$) <em>are</em> true non-expansions!
+          </p>
+        </div>
       </div>
     </section>
 
@@ -763,7 +773,7 @@
           <canvas id="s4TraceCanvas" class="w-full h-full block"></canvas>
         </div>
         <p id="s4TraceCaption" class="text-xs text-[#9aa7bd] math-prose">
-          Each time a state is visited, its eligibility spikes upward and then decays exponentially by $\gamma\lambda$ ($\gamma=0.95$). When a TD error arrives, every recently visited state receives credit proportional to its current trace height.
+          Each time a state is visited, its eligibility spikes upward and then decays exponentially by $\gamma\lambda$ ($\gamma=1.0$ for this undiscounted 7-state Random Walk, so $\lambda=1$ is exact TD(1)/MC and $\lambda=0$ zeroes out prior traces). When a TD error arrives, every recently visited state receives credit proportional to its current trace height.
         </p>
       </div>
     </section>
@@ -928,6 +938,50 @@
           </div>
         </div>
       </div>
+
+      <!-- Formal Q-Learning Convergence Theorem Card -->
+      <div class="manim-panel rounded-2xl p-5 sm:p-6 border border-[#83C167]/35 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-mono uppercase tracking-wider text-[#83C167]">Formal Convergence Guarantee · Watkins &amp; Dayan (1992)</div>
+            <h3 class="text-xl font-serif font-bold text-[#ECEFF4] mt-0.5">
+              The Q-Learning Convergence Theorem
+            </h3>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-[#83C167]/15 border border-[#83C167]/40 text-[#83C167] text-xs font-mono">
+            Q_t → Q* w.p. 1
+          </span>
+        </div>
+
+        <p class="math-prose text-sm text-[#cdd6e6] leading-relaxed">
+          By the <strong>Generalized Convergence Theorem</strong>, in any finite MDP with bounded rewards and $\gamma \in [0,1)$, tabular Q-Learning converges to the unique optimal action-value function $Q^*$ <strong>with probability 1</strong> under three conditions:
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs">
+          <div class="rounded-xl bg-[#0e131e] border border-[#58C4DD]/35 p-3.5 space-y-1.5">
+            <div class="font-mono font-semibold text-[#58C4DD]">1. STOCHASTIC AVERAGING</div>
+            <p class="math-prose text-[#cbd5e1] leading-relaxed">
+              The incremental update $Q_{t+1} = (1-\alpha_t)Q_t + \alpha_t \widehat{B}Q_t$ averages noisy single-sample transition targets over visits so zero-mean sampling noise vanishes.
+            </p>
+          </div>
+          <div class="rounded-xl bg-[#0e131e] border border-[#F7D060]/35 p-3.5 space-y-1.5">
+            <div class="font-mono font-semibold text-[#F7D060]">2. CONTRACTION MAPPING ($B$)</div>
+            <p class="math-prose text-[#cbd5e1] leading-relaxed">
+              The underlying Bellman optimality operator $B$ is a $\gamma$-contraction in $L_\infty$ norm ($\|BQ_1 - BQ_2\|_\infty \le \gamma\|Q_1 - Q_2\|_\infty$), ensuring a unique fixed point $Q^*$.
+            </p>
+          </div>
+          <div class="rounded-xl bg-[#0e131e] border border-[#83C167]/35 p-3.5 space-y-1.5">
+            <div class="font-mono font-semibold text-[#83C167]">3. ROBBINS–MONRO + $\infty$ VISITS</div>
+            <p class="math-prose text-[#cbd5e1] leading-relaxed">
+              Every $(s,a)$ pair is visited infinitely often with $\alpha_t(s,a)=0$ when $(s,a)$ is unvisited at step $t$, $\sum_{t} \alpha_t(s,a) = \infty$, and $\sum_{t} \alpha_t^2(s,a) &lt; \infty$.
+            </p>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-[#0c1018] border border-[#242d3f] px-4 py-3 text-xs text-[#b5c0d4] math-prose leading-relaxed">
+          <strong class="text-[#5CD0B3]">Two-Sub-Operator Intuition:</strong> Think of Q-Learning as composing two operators at every step—(a) <em>stochastic averaging</em> smooths random transition samples into an expected backup, and (b) the <em>Bellman contraction</em> $B$ pulls that expected backup closer to $Q^*$ by a factor of $\gamma$ each pass, guaranteeing convergence even off-policy!
+        </div>
+      </div>
     </section>
 
     <!-- ================================================================== -->
@@ -969,12 +1023,12 @@
                 <td class="py-3.5 px-4">Swap $\max$ for any non-expansion $\otimes$</td>
                 <td class="py-3.5 px-4">$|\max_a x_a - \max_a y_a| \le \max_a |x_a - y_a|$</td>
                 <td class="py-3.5 px-4 text-[#83C167]">$\otimes$ non-expansive &amp; $\gamma &lt; 1$</td>
-                <td class="py-3.5 px-4">Mean, minimax, and soft-max backups all keep $\gamma$-contraction.</td>
+                <td class="py-3.5 px-4">Mean, minimax, fixed rank-weighted, and log-sum-exp (mellowmax) backups keep $\gamma$-contraction; <strong>Boltzmann softmax is NOT a non-expansion</strong> (value-dependent weights).</td>
               </tr>
               <tr class="hover:bg-[#58C4DD]/5 transition-colors">
                 <td class="py-3.5 px-4 font-semibold text-[#5CD0B3] whitespace-nowrap"><a href="#scene-2" class="hover:underline">03 · Exploration Strategies</a></td>
                 <td class="py-3.5 px-4">Balance trying unknown actions vs. exploiting best $Q$</td>
-                <td class="py-3.5 px-4">$\epsilon$-greedy, decay $\epsilon_t$, Softmax, Optimistic $Q_0$</td>
+                <td class="py-3.5 px-4">Pure Greedy, Pure Random, $\epsilon$-greedy <span class="text-[#9aa7bd]">(decay $\epsilon_t$ / GLIE in Scene 5)</span></td>
                 <td class="py-3.5 px-4 text-[#F7D060]">Avoid premature greedy lock-in</td>
                 <td class="py-3.5 px-4">Pure greedy fails in stochastic worlds; decaying exploration finds the true optimum.</td>
               </tr>
@@ -998,7 +1052,14 @@
       </div>
     </section>
 
-  </main>
+  
+    <!-- Previous / Next Week Navigation -->
+    <nav class="cs7642-week-nav" aria-label="Week navigation" style="max-width:1280px;margin:2.5rem auto 1.5rem;padding:16px 20px;border-radius:16px;background:linear-gradient(160deg,rgba(20,27,42,0.9),rgba(11,14,20,0.96));border:1px solid rgba(88,196,221,0.2);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+      <a href="0_week3.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(88,196,221,0.28);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span style="color:#58C4DD;font-family:'JetBrains Mono',monospace;">&larr; W03</span><span>TD(λ) & Bellman Dynamics</span></a>
+      <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;background:rgba(88,196,221,0.1);border:1px solid rgba(88,196,221,0.35);color:#58C4DD;text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">All 14 Weeks</a>
+      <a href="0_week5.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(244,208,63,0.35);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span>Generalization & VFA</span><span style="color:#F4D03F;font-family:'JetBrains Mono',monospace;">W05 &rarr;</span></a>
+    </nav>
+</main>
 
   <footer class="border-t border-[#1e2638] py-5 px-3 sm:px-6 text-xs text-[#6e7b94]">
     <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -2340,7 +2401,7 @@
       const s4 = {
         alpha: 0.10,
         lambda: 0.55,
-        gammaTrace: 0.95, // trace visual decay factor
+        gammaTrace: 1.0, // undiscounted 7-state Random Walk (gamma = 1)
         vMC: [0, 0.5, 0.5, 0.5, 0.5, 0.5, 0],
         vTD: [0, 0.5, 0.5, 0.5, 0.5, 0.5, 0],
         vTDL: [0, 0.5, 0.5, 0.5, 0.5, 0.5, 0],
@@ -2676,7 +2737,7 @@
           if (s4.traceMode === 'lecture') {
             statesList = [1, 2, 1, 0, 3, 3, 3, 0, 3];
             rowLabels = ['State 0', 'State 1', 'State 2', 'State 3'];
-            decayRate = Math.max(0.15, s4.gammaTrace * s4.lambda);
+            decayRate = s4.gammaTrace * s4.lambda;
           } else {
             statesList = s4.traceHistory.map((item) => item.state).filter((st) => st >= 1 && st <= 5);
             if (statesList.length === 0) statesList = [3];
@@ -2737,15 +2798,20 @@
               if (visited) {
                 ctx.lineTo(x0, yJump);
               }
-              // Smooth exponential decay over [x0, x1]
-              const subSteps = 8;
+              // Smooth exponential decay over [x0, x1] (or immediate drop to 0 when decayRate === 0)
               const eNext = eVal * decayRate;
-              for (let k = 1; k <= subSteps; k++) {
-                const frac = k / subSteps;
-                const eInterp = eVal * Math.pow(Math.max(0.001, decayRate), frac);
-                const px = lerp(x0, x1, frac);
-                const py = baseY - Math.min(1, eInterp / maxScale) * maxPeakH;
-                ctx.lineTo(px, py);
+              if (decayRate <= 0.0001) {
+                ctx.lineTo(x0, baseY);
+                ctx.lineTo(x1, baseY);
+              } else {
+                const subSteps = 8;
+                for (let k = 1; k <= subSteps; k++) {
+                  const frac = k / subSteps;
+                  const eInterp = eVal * Math.pow(decayRate, frac);
+                  const px = lerp(x0, x1, frac);
+                  const py = baseY - Math.min(1, eInterp / maxScale) * maxPeakH;
+                  ctx.lineTo(px, py);
+                }
               }
               eVal = eNext;
             }
@@ -3112,9 +3178,11 @@
           }
 
           // Track the agent's active/expected policy value (shows fixed-eps penalty for on-policy!)
+          const qHi = Math.max(qBest, qOther);
+          const qLo = Math.min(qBest, qOther);
           const chosenEst = s5.epsSched === 'fixed'
-            ? (1 - eps / 2) * qBest + (eps / 2) * qOther
-            : Math.max(qBest, qOther);
+            ? (1 - eps / 2) * qHi + (eps / 2) * qLo
+            : qHi;
 
           series.push({ t, qBest, policyVal: chosenEst });
         }

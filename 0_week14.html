@@ -1,0 +1,2742 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Week 14: Options, Temporal Abstraction, MCTS &amp; Outroduction — OMSCS CS 7642</title>
+
+  <!-- Google Fonts: Inter (UI), STIX Two Text (math serif), JetBrains Mono (data/readouts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX 0.16.11 for publication-grade mathematical typesetting -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0b0e14',
+            panel: '#111622',
+            panelLight: '#171e2e',
+            hairline: '#232c42',
+            mBlue: '#58C4DD',
+            mGold: '#F4D03F',
+            mGreen: '#83C167',
+            mRed: '#FC6255',
+            mPurple: '#9A72AC',
+            mTeal: '#5CD0B3',
+            ink: '#ECEFF4',
+            slateMute: '#94A3B8',
+          },
+          fontFamily: {
+            serifMath: ['"STIX Two Text"', 'Georgia', 'serif'],
+            sansUI: ['Inter', 'system-ui', 'sans-serif'],
+            monoNum: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-obsidian: #0b0e14;
+      --panel-bg: #111622;
+      --border-hairline: #232c42;
+      --m-blue: #58C4DD;
+      --m-gold: #F4D03F;
+      --m-green: #83C167;
+      --m-red: #FC6255;
+      --m-purple: #9A72AC;
+      --m-teal: #5CD0B3;
+      --ink: #ECEFF4;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-obsidian);
+      color: var(--ink);
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(88, 196, 221, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 20%, rgba(154, 114, 172, 0.07), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(92, 208, 179, 0.05), transparent 42%),
+        linear-gradient(to right, rgba(88, 196, 221, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(88, 196, 221, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 38px 38px, 38px 38px;
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    .math-prose {
+      font-family: 'STIX Two Text', Georgia, serif;
+      line-height: 1.72;
+    }
+
+    .manim-card {
+      background: linear-gradient(160deg, rgba(20, 27, 42, 0.94) 0%, rgba(13, 17, 26, 0.97) 100%);
+      border: 1px solid rgba(88, 196, 221, 0.16);
+      box-shadow: 0 12px 38px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(10px);
+    }
+
+    .manim-stage {
+      background: radial-gradient(circle at 50% 30%, #131b2c 0%, #090c12 100%);
+      border: 1px solid #232c42;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .eq-box {
+      background: rgba(11, 14, 20, 0.78);
+      border: 1px solid rgba(88, 196, 221, 0.24);
+      border-left: 3px solid #58C4DD;
+    }
+
+    /* Progress bar & sticky nav */
+    .progress-track {
+      width: 100%;
+      height: 3px;
+      background: #111622;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #58C4DD, #5CD0B3, #F4D03F);
+      transition: width 0.08s linear;
+    }
+
+    .chapter-view {
+      display: block;
+      padding: 3.5rem 0;
+      border-bottom: 1px solid rgba(35, 44, 66, 0.85);
+      scroll-margin-top: 86px;
+    }
+    .chapter-view:first-of-type {
+      padding-top: 1rem;
+    }
+    .chapter-view:last-of-type {
+      border-bottom: none;
+      padding-bottom: 2.5rem;
+    }
+
+    .nav-tab {
+      color: #94A3B8;
+      border-color: transparent;
+      font-weight: 500;
+    }
+    .nav-tab:hover {
+      color: #ECEFF4;
+      background: #171e2e;
+    }
+    .nav-tab.active {
+      background: rgba(88, 196, 221, 0.15);
+      border-color: rgba(88, 196, 221, 0.5);
+      color: #58C4DD;
+      font-weight: 600;
+    }
+
+    /* Manim Range Sliders */
+    input[type="range"].manim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #1f2840;
+      outline: none;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--thumb-color, #58C4DD);
+      border: 2px solid #0b0e14;
+      box-shadow: 0 0 12px var(--thumb-color, rgba(88, 196, 221, 0.7));
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+    input[type="range"].manim-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.16);
+    }
+    input[type="range"].manim-slider::-moz-range-thumb {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--thumb-color, #58C4DD);
+      border: 2px solid #0b0e14;
+      box-shadow: 0 0 12px var(--thumb-color, rgba(88, 196, 221, 0.7));
+      cursor: pointer;
+    }
+
+    /* Interactive pills & buttons */
+    .btn-pill {
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn-pill:active {
+      transform: scale(0.97);
+    }
+
+    /* Quiz cell styling */
+    .quiz-cell {
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: none;
+    }
+    .quiz-cell:hover {
+      border-color: rgba(88, 196, 221, 0.6);
+      background: rgba(88, 196, 221, 0.08);
+    }
+    .quiz-cell.selected {
+      background: rgba(88, 196, 221, 0.18);
+      border-color: #58C4DD;
+      color: #58C4DD;
+      box-shadow: 0 0 14px rgba(88, 196, 221, 0.2);
+    }
+    .quiz-cell.correct {
+      background: rgba(131, 193, 103, 0.2);
+      border-color: #83C167;
+      color: #83C167;
+    }
+    .quiz-cell.wrong {
+      background: rgba(252, 98, 85, 0.2);
+      border-color: #FC6255;
+      color: #FC6255;
+    }
+    .quiz-cell.missed {
+      background: rgba(244, 208, 63, 0.16);
+      border-color: #F4D03F;
+      color: #F4D03F;
+    }
+
+    /* KaTeX dark mode harmonization */
+    .katex {
+      font-size: 1.05em;
+      color: #ECEFF4;
+    }
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.45rem 0;
+      margin: 0.4rem 0;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b0e14; }
+    ::-webkit-scrollbar-thumb { background: #25304a; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #36466b; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col text-ink antialiased selection:bg-mBlue/30 selection:text-white">
+
+  <!-- ==================== STICKY TOP NAVIGATION ==================== -->
+  <header class="sticky top-0 z-50 bg-obsidian/90 backdrop-blur-md border-b border-hairline">
+    <div class="progress-track"><div id="scroll-progress" class="progress-fill"></div></div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Brand / Back to Course Index -->
+      <div class="flex items-center justify-between gap-3">
+        <a href="index.html" class="flex items-center gap-3 group text-left" title="Back to Course Index">
+          <div class="w-9 h-9 rounded-xl bg-panelLight border border-mBlue/40 flex items-center justify-center shadow-inner group-hover:border-mBlue transition">
+            <!-- Geometric Options / Tree Emblem -->
+            <svg viewBox="0 0 36 36" class="w-6 h-6" aria-hidden="true">
+              <rect x="4" y="4" width="12" height="12" rx="2.5" fill="none" stroke="#58C4DD" stroke-width="1.8" />
+              <rect x="20" y="4" width="12" height="12" rx="2.5" fill="none" stroke="#5CD0B3" stroke-width="1.8" />
+              <rect x="4" y="20" width="12" height="12" rx="2.5" fill="none" stroke="#9A72AC" stroke-width="1.8" />
+              <rect x="20" y="20" width="12" height="12" rx="2.5" fill="none" stroke="#F4D03F" stroke-width="1.8" />
+              <path d="M16 10 L20 10 M26 16 L26 20" stroke="#ECEFF4" stroke-width="2" stroke-linecap="round" />
+              <circle cx="26" cy="26" r="2.6" fill="#F4D03F" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-[11px] uppercase tracking-widest text-mBlue font-semibold flex items-center gap-1.5">
+              <span>&larr; Course Index</span>
+              <span class="text-slateMute">&middot;</span>
+              <span>Week 14</span>
+            </div>
+            <div class="font-serifMath text-base sm:text-lg font-semibold text-ink leading-tight group-hover:text-mBlue transition-colors">
+              Options, SMDPs, MCTS &amp; Outroduction
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <!-- Chapter Jump Links -->
+      <nav aria-label="Lecture chapters" class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+        <a href="#chapter-1" data-sec="chapter-1" class="nav-tab active shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm transition border">
+          1. Options
+        </a>
+        <a href="#chapter-2" data-sec="chapter-2" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm transition border">
+          2. SMDPs
+        </a>
+        <a href="#chapter-3" data-sec="chapter-3" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm transition border">
+          3. Abstraction
+        </a>
+        <a href="#chapter-4" data-sec="chapter-4" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm transition border">
+          4. MCTS
+        </a>
+        <a href="#chapter-5" data-sec="chapter-5" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm transition border">
+          5. Outroduction
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 1: TEMPORAL ABSTRACTION & OPTIONS FORMALISM                 -->
+    <!-- =================================================================== -->
+    <section id="chapter-1" class="chapter-view space-y-8">
+      <!-- Hero Banner -->
+      <div class="manim-card rounded-2xl p-6 sm:p-8 lg:p-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-mBlue/10 border border-mBlue/30 text-mBlue text-xs font-semibold tracking-wider uppercase">
+              <span class="w-2 h-2 rounded-full bg-mBlue animate-pulse"></span>
+              Chapter 1 &middot; Scaling Actions &amp; Time
+            </div>
+            <h1 class="font-serifMath text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight text-ink">
+              Temporal Abstraction &amp; <span class="text-mBlue">Options</span>
+            </h1>
+            <p class="math-prose text-lg text-slateMute">
+              Earlier in the course, <strong class="text-ink">function approximation</strong> taught us how to generalize across massive state spaces $|S|$—learning about one state informs similar states. Week 14 asks the dual question: <em class="text-mGold">can we generalize across actions and time?</em>
+            </p>
+            <p class="math-prose text-base text-slateMute">
+              The answer is <strong class="text-ink">temporal abstraction</strong>: replacing atomic primitive actions with multi-step macro-actions called <strong class="text-mBlue">options</strong> $\langle I, \pi, \beta \rangle$. Options compress planning horizons, unlock automatic state and goal abstraction, and supercharge online tree search.
+            </p>
+          </div>
+
+          <!-- What Makes RL Hard? 4-Pillar Grid -->
+          <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-4 rounded-xl bg-panelLight/80 border border-mRed/25">
+              <div class="flex items-center gap-2 text-xs font-monoNum uppercase tracking-wider text-mRed font-semibold">
+                <span>01</span><span>Delayed Reward</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slateMute mt-1.5">
+                Feedback arrives long after the decisive actions that earned it, making credit assignment slow.
+              </p>
+            </div>
+            <div class="p-4 rounded-xl bg-panelLight/80 border border-mGold/25">
+              <div class="flex items-center gap-2 text-xs font-monoNum uppercase tracking-wider text-mGold font-semibold">
+                <span>02</span><span>Weak Feedback</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slateMute mt-1.5">
+                Unlike supervised learning, rewards only tell you <em>how well</em> you did—never <em>what</em> the optimal action was.
+              </p>
+            </div>
+            <div class="p-4 rounded-xl bg-panelLight/80 border border-mPurple/25">
+              <div class="flex items-center gap-2 text-xs font-monoNum uppercase tracking-wider text-mPurple font-semibold">
+                <span>03</span><span>Bootstrapping</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slateMute mt-1.5">
+                Agents update value estimates from other estimates, requiring careful exploration to avoid dead ends.
+              </p>
+            </div>
+            <div class="p-4 rounded-xl bg-panelLight/80 border border-mBlue/40 shadow-lg shadow-mBlue/10">
+              <div class="flex items-center gap-2 text-xs font-monoNum uppercase tracking-wider text-mBlue font-semibold">
+                <span>04</span><span>Super-Linear Scale</span>
+              </div>
+              <p class="text-xs sm:text-sm text-ink/90 mt-1.5">
+                Complexity explodes in $|S|$ and $|A|$. Func. approx. tackles $|S|$; <strong class="text-mBlue">Options tackle $|A|$ &amp; horizon $H$</strong>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Lab 1: Four-Rooms Gridworld -->
+      <div class="manim-card rounded-2xl p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="text-xs font-monoNum uppercase tracking-widest text-mTeal font-semibold">Interactive Lab 1.1 &middot; The Four-Rooms Gridworld</div>
+            <h2 class="font-serifMath text-2xl font-bold text-ink mt-0.5">Primitive Steps vs. Doorway Options</h2>
+            <p class="text-sm text-slateMute mt-1 max-w-2xl">
+              Compare cell-by-cell planning (<span class="text-mGold font-monoNum">U/D/L/R</span>) against macro-actions (<span class="text-mBlue font-monoNum">Doorway Options</span>). Step Bellman Value Iteration and watch how options propagate goal values across entire rooms in one sweep!
+            </p>
+          </div>
+          <!-- Mode Toggle -->
+          <div class="inline-flex rounded-xl bg-obsidian p-1 border border-hairline shrink-0 self-start">
+            <button id="frModePrim" class="btn-pill px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">
+              Primitive Actions
+            </button>
+            <button id="frModeOpt" class="btn-pill px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold">
+              Doorway Options
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Canvas Stage -->
+          <div class="lg:col-span-7 manim-stage rounded-xl p-3 flex flex-col items-center">
+            <canvas id="fourRoomsCanvas" class="w-full max-w-[520px] aspect-square cursor-pointer rounded-lg"></canvas>
+            <div class="w-full flex flex-wrap items-center justify-between gap-2 mt-3 px-2 text-xs text-slateMute">
+              <span id="frHoverHint">Click any floor tile to inspect its initiation set $I$ and value $V(s)$.</span>
+              <div class="flex items-center gap-3">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-mBlue"></span>Start</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-mGold"></span>Doorway</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-mGreen"></span>Goal (+1)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controls & Live Metrics -->
+          <div class="lg:col-span-5 space-y-4">
+            <!-- Action Buttons -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="frStepSweep" class="btn-pill px-3.5 py-2.5 rounded-xl bg-mBlue/15 hover:bg-mBlue/25 border border-mBlue/45 text-mBlue text-xs sm:text-sm font-semibold">
+                +1 Bellman Sweep
+              </button>
+              <button id="frConverge" class="btn-pill px-3.5 py-2.5 rounded-xl bg-mTeal/15 hover:bg-mTeal/25 border border-mTeal/45 text-mTeal text-xs sm:text-sm font-semibold">
+                Converge $V^*$
+              </button>
+              <button id="frAnimate" class="btn-pill px-3.5 py-2.5 rounded-xl bg-mGold/15 hover:bg-mGold/25 border border-mGold/45 text-mGold text-xs sm:text-sm font-semibold">
+                Animate Agent Path
+              </button>
+              <button id="frReset" class="btn-pill px-3.5 py-2.5 rounded-xl bg-panelLight hover:bg-hairline border border-hairline text-slateMute hover:text-ink text-xs sm:text-sm font-semibold">
+                Reset Grid
+              </button>
+            </div>
+
+            <!-- Telemetry Cards -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-xl bg-obsidian/80 border border-hairline">
+                <div class="text-[11px] uppercase tracking-wider text-slateMute">Bellman Sweeps</div>
+                <div id="frSweepsVal" class="font-monoNum text-2xl font-bold text-mBlue mt-0.5">0</div>
+                <div id="frFirstReach" class="text-[11px] text-slateMute mt-0.5">Start sees goal at sweep —</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-obsidian/80 border border-hairline">
+                <div class="text-[11px] uppercase tracking-wider text-slateMute">Planning Horizon</div>
+                <div id="frHorizonVal" class="font-monoNum text-2xl font-bold text-mGold mt-0.5">3 options</div>
+                <div id="frPrimStepsSub" class="text-[11px] text-slateMute mt-0.5">vs. 16 primitive steps</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-obsidian/80 border border-hairline">
+                <div class="text-[11px] uppercase tracking-wider text-slateMute">Start Value $V(s_0)$</div>
+                <div id="frStartVal" class="font-monoNum text-xl font-bold text-mGreen mt-0.5">0.000</div>
+                <div class="text-[11px] text-slateMute mt-0.5">Discount $\gamma = 0.90$</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-obsidian/80 border border-hairline">
+                <div class="text-[11px] uppercase tracking-wider text-slateMute">Active Policy</div>
+                <div id="frPlanSummary" class="font-monoNum text-xs font-semibold text-mTeal mt-1 leading-snug">NW &rarr; E-Door &rarr; S-Door &rarr; Goal</div>
+              </div>
+            </div>
+
+            <!-- Selected Tile Inspector -->
+            <div class="p-4 rounded-xl bg-panelLight/70 border border-hairline space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-monoNum uppercase tracking-wider text-mPurple font-semibold">Cell Inspector &middot; Locality of $I$</span>
+                <span id="frInspectCoord" class="font-monoNum text-xs text-mBlue">Start (1, 1)</span>
+              </div>
+              <div id="frInspectBody" class="text-xs sm:text-sm text-slateMute leading-relaxed">
+                Every cell inside the <strong class="text-ink">NW Room</strong> shares the initiation set for <em>Go to East Door</em> and <em>Go to South Door</em>—demonstrating how temporal abstraction induces implicit state abstraction.
+              </div>
+            </div>
+
+            <!-- Comparison Insight -->
+            <div id="frInsightBox" class="p-3.5 rounded-xl bg-mBlue/10 border border-mBlue/30 text-xs sm:text-sm text-ink/90 leading-relaxed">
+              <strong class="text-mBlue">Why Options Win:</strong> In Primitive Mode, Bellman backups crawl 1 square per sweep (taking 16 sweeps to reach $s_0$). With Doorway Options, value jumps doorway-to-doorway across entire rooms—reaching $s_0$ in just <strong class="text-mGold">3 sweeps</strong>!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Options Formalism <I, pi, beta> -->
+      <div class="manim-card rounded-2xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <div class="text-xs font-monoNum uppercase tracking-widest text-mGold font-semibold">Formal Definition &middot; Sutton, Precup &amp; Singh (1999)</div>
+            <h2 class="font-serifMath text-2xl sm:text-3xl font-bold text-ink mt-1">
+              An Option is a Triple $\;o = \langle I,\, \pi,\, \beta \rangle$
+            </h2>
+          </div>
+          <div class="text-xs font-monoNum px-3 py-1.5 rounded-lg bg-obsidian border border-hairline text-mBlue">
+            Options strictly generalize primitive actions
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- I -->
+          <div class="p-5 rounded-xl bg-obsidian/75 border border-mBlue/30 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-serifMath text-2xl font-bold text-mBlue">$I \subseteq S$</span>
+              <span class="text-[11px] font-monoNum uppercase tracking-wider px-2 py-0.5 rounded bg-mBlue/15 text-mBlue">Initiation Set</span>
+            </div>
+            <p class="text-sm text-slateMute leading-relaxed">
+              The subset of states where option $o$ is <strong class="text-ink">available to start</strong>. $I$ enforces <strong class="text-mBlue">locality</strong>: "go to the NW room's east doorway" only makes sense from inside the NW room—not from the far SE corner.
+            </p>
+          </div>
+
+          <!-- pi -->
+          <div class="p-5 rounded-xl bg-obsidian/75 border border-mGold/30 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-serifMath text-2xl font-bold text-mGold">$\pi: S \times A \to [0,1]$</span>
+              <span class="text-[11px] font-monoNum uppercase tracking-wider px-2 py-0.5 rounded bg-mGold/15 text-mGold">Intra-Option Policy</span>
+            </div>
+            <p class="text-sm text-slateMute leading-relaxed">
+              The internal policy governing which primitive actions (or sub-options) to take while $o$ is executing. Can be stochastic $\pi(s, a)$ or deterministic $\pi(s) \in A$.
+            </p>
+          </div>
+
+          <!-- beta -->
+          <div class="p-5 rounded-xl bg-obsidian/75 border border-mPurple/30 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-serifMath text-2xl font-bold text-mPurple">$\beta: S \to [0,1]$</span>
+              <span class="text-[11px] font-monoNum uppercase tracking-wider px-2 py-0.5 rounded bg-mPurple/15 text-mPurple">Termination</span>
+            </div>
+            <p class="text-sm text-slateMute leading-relaxed">
+              The probability that option $o$ <strong class="text-ink">terminates</strong> upon entering state $s$. For example, $\beta(s_{\text{door}}) = 1$ at the doorway and $\beta(s) = 0$ inside the room (plus $\beta = 1$ if accidentally pushed outside the room).
+            </p>
+          </div>
+        </div>
+
+        <!-- Primitive Actions Special Case Callout -->
+        <div class="eq-box rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="text-xs font-monoNum uppercase tracking-wider text-mTeal font-semibold">Special Case &middot; Primitive Actions as 1-Step Options</div>
+            <p class="math-prose text-base text-slateMute">
+              Every primitive action $a \in A$ is just a degenerate option $o_a = \langle I_a, \pi_a, \beta_a \rangle$ that runs for exactly $k = 1$ step:
+            </p>
+          </div>
+          <div class="shrink-0 bg-panelLight/90 border border-hairline rounded-xl px-4 py-3 text-sm font-monoNum text-ink">
+            $I_a = S_{\text{valid}}, \quad \pi_a(s) = a, \quad \beta_a(s) \equiv 1 \;\;\forall s \in S$
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 2: SEMI-MARKOV DECISION PROCESSES (SMDPs)                   -->
+    <!-- =================================================================== -->
+    <section id="chapter-2" class="chapter-view space-y-8">
+      <div class="space-y-3">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-mTeal/10 border border-mTeal/30 text-mTeal text-xs font-semibold tracking-wider uppercase">
+          Chapter 2 &middot; Variable-Duration Decisions
+        </div>
+        <h2 class="font-serifMath text-3xl sm:text-4xl font-bold text-ink">
+          Semi-Markov Decision Processes (<span class="text-mTeal">SMDPs</span>)
+        </h2>
+        <p class="math-prose text-lg text-slateMute max-w-4xl">
+          Standard MDPs assume every action takes a single uniform tick ($k = 1$). Once we add options, one macro-action might finish in $k = 3$ steps while another takes $k = 50$ steps—and the duration $k$ itself can be stochastic! Because the elapsed time between decision epochs varies, an MDP augmented with options becomes a <strong class="text-ink">Semi-Markov Decision Process (SMDP)</strong>.
+        </p>
+      </div>
+
+      <!-- Exact SMDP Equations -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- R(s, o) -->
+        <div class="manim-card rounded-2xl p-5 flex flex-col justify-between space-y-3 border-t-2 border-t-mGold">
+          <div>
+            <div class="text-xs font-monoNum uppercase tracking-wider text-mGold font-semibold">1. Multi-Step Reward Model</div>
+            <div class="mt-3 overflow-x-auto">
+              $$R(s, o) = \mathbb{E}\!\left[\sum_{t=1}^{k} \gamma^{t-1} r_t \;\middle|\; s_0 = s,\, o\right]$$
+            </div>
+          </div>
+          <p class="text-xs sm:text-sm text-slateMute leading-relaxed">
+            Expected <strong class="text-ink">cumulative discounted reward</strong> earned from initiating option $o$ in state $s$ until it terminates at random step $k$.
+          </p>
+        </div>
+
+        <!-- F(s, o, s') -->
+        <div class="manim-card rounded-2xl p-5 flex flex-col justify-between space-y-3 border-t-2 border-t-mBlue">
+          <div>
+            <div class="text-xs font-monoNum uppercase tracking-wider text-mBlue font-semibold">2. Discounted Transition Kernel</div>
+            <div class="mt-3 overflow-x-auto">
+              $$F(s, o, s') = \mathbb{E}\!\left[\gamma^k \cdot \mathbf{1}[s_k = s'] \;\middle|\; s_0 = s,\, o\right]$$
+            </div>
+            <div class="text-xs text-slateMute text-center mt-1">
+              $= \sum_{k=1}^{\infty} \gamma^k \, P(s_k = s',\, \text{terminates at } k \mid s_0 = s, o)$
+            </div>
+          </div>
+          <p class="text-xs sm:text-sm text-slateMute leading-relaxed">
+            Combines transition probability <em>and</em> the variable discount $\gamma^k$ into a single <strong class="text-ink">sub-stochastic</strong> kernel.
+          </p>
+        </div>
+
+        <!-- SMDP Bellman Update -->
+        <div class="manim-card rounded-2xl p-5 flex flex-col justify-between space-y-3 border-t-2 border-t-mTeal">
+          <div>
+            <div class="text-xs font-monoNum uppercase tracking-wider text-mTeal font-semibold">3. SMDP Bellman Optimality</div>
+            <div class="mt-3 overflow-x-auto">
+              $$V_{t+1}(s) = \max_{o \in \mathcal{O}(s)} \!\left[\, R(s, o) + \sum_{s'} F(s, o, s')\, V_t(s') \,\right]$$
+            </div>
+          </div>
+          <p class="text-xs sm:text-sm text-slateMute leading-relaxed">
+            Notice there is <strong class="text-ink">no explicit $\gamma$ outside the sum</strong>—it is already folded into $R(s, o)$ and $F(s, o, s')$!
+          </p>
+        </div>
+      </div>
+
+      <!-- Crucial Contraction Insight -->
+      <div class="eq-box rounded-2xl p-5 flex flex-col md:flex-row md:items-center gap-4">
+        <div class="w-11 h-11 rounded-xl bg-mTeal/15 border border-mTeal/40 flex items-center justify-center shrink-0 font-serifMath text-xl font-bold text-mTeal">
+          $\le \gamma$
+        </div>
+        <div class="space-y-1">
+          <div class="text-sm font-semibold text-ink">Why All MDP Proofs Carry Over Directly</div>
+          <p class="math-prose text-base text-slateMute">
+            Because every option takes at least $k \ge 1$ step, summing the transition kernel over all landing states satisfies $\sum_{s'} F(s, o, s') = \mathbb{E}[\gamma^k] \le \gamma \lt 1$. Therefore the SMDP Bellman operator is still a strict <strong class="text-mTeal">$\gamma$-contraction in $L_\infty$ norm</strong>—Value Iteration, Policy Iteration, and SMDP Q-learning converge to the unique fixed point $V^*$ with zero extra assumptions.
+          </p>
+        </div>
+      </div>
+
+      <!-- Interactive Lab 2: SMDP Discount-Kernel Lab -->
+      <div class="manim-card rounded-2xl p-5 sm:p-7 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-monoNum uppercase tracking-widest text-mGold font-semibold">Interactive Lab 2.1 &middot; SMDP Discount-Kernel Explorer</div>
+            <h3 class="font-serifMath text-2xl font-bold text-ink mt-0.5">Watching $\gamma^k$ Fold Into $R(s, o)$ and $F(s, o, s')$</h3>
+            <p class="text-sm text-slateMute mt-1">
+              Suppose option $o$ attempts to exit a room. With probability $p$ it reaches <span class="text-mBlue font-semibold">Doorway $s'_1$</span> in $k_1$ steps; with probability $1-p$ it gets deflected to <span class="text-mPurple font-semibold">Doorway $s'_2$</span> in $k_2$ steps. Adjust the sliders to verify the exact equivalence between a single SMDP backup and multi-step primitive backups.
+            </p>
+          </div>
+          <button id="smdpResetBtn" class="btn-pill self-start px-3.5 py-2 rounded-xl bg-panelLight hover:bg-hairline border border-hairline text-xs font-semibold text-slateMute hover:text-ink">
+            Reset Defaults
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Controls -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="p-4 rounded-xl bg-obsidian/75 border border-hairline space-y-3.5">
+              <!-- gamma -->
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slateMute">Discount factor $\gamma$</span>
+                  <span id="smdpGammaVal" class="font-monoNum font-semibold text-mGold">0.90</span>
+                </div>
+                <input id="smdpGamma" type="range" min="0.50" max="0.99" step="0.01" value="0.90" class="manim-slider" style="--thumb-color:#F4D03F" />
+              </div>
+              <!-- per-step reward -->
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slateMute">Per-step living reward $r$</span>
+                  <span id="smdpRewardVal" class="font-monoNum font-semibold text-mRed">-0.10</span>
+                </div>
+                <input id="smdpReward" type="range" min="-1.00" max="0.50" step="0.05" value="-0.10" class="manim-slider" style="--thumb-color:#FC6255" />
+              </div>
+              <!-- probability p -->
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slateMute">Prob. of Doorway $s'_1$ ($p$)</span>
+                  <span id="smdpProbVal" class="font-monoNum font-semibold text-mTeal">0.70</span>
+                </div>
+                <input id="smdpProb" type="range" min="0.00" max="1.00" step="0.05" value="0.70" class="manim-slider" style="--thumb-color:#5CD0B3" />
+              </div>
+            </div>
+
+            <!-- Branch 1 & Branch 2 Sliders -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-4 rounded-xl bg-obsidian/75 border border-mBlue/30 space-y-3">
+                <div class="text-xs font-monoNum uppercase tracking-wider text-mBlue font-semibold">Exit 1 ($s'_1$)</div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slateMute">Duration $k_1$</span>
+                    <span id="smdpK1Val" class="font-monoNum font-semibold text-mBlue">4 steps</span>
+                  </div>
+                  <input id="smdpK1" type="range" min="1" max="15" step="1" value="4" class="manim-slider" style="--thumb-color:#58C4DD" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slateMute">Next value $V(s'_1)$</span>
+                    <span id="smdpV1Val" class="font-monoNum font-semibold text-mBlue">10.0</span>
+                  </div>
+                  <input id="smdpV1" type="range" min="0" max="20" step="0.5" value="10" class="manim-slider" style="--thumb-color:#58C4DD" />
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl bg-obsidian/75 border border-mPurple/30 space-y-3">
+                <div class="text-xs font-monoNum uppercase tracking-wider text-mPurple font-semibold">Exit 2 ($s'_2$)</div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slateMute">Duration $k_2$</span>
+                    <span id="smdpK2Val" class="font-monoNum font-semibold text-mPurple">9 steps</span>
+                  </div>
+                  <input id="smdpK2" type="range" min="1" max="15" step="1" value="9" class="manim-slider" style="--thumb-color:#9A72AC" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slateMute">Next value $V(s'_2)$</span>
+                    <span id="smdpV2Val" class="font-monoNum font-semibold text-mPurple">4.0</span>
+                  </div>
+                  <input id="smdpV2" type="range" min="0" max="20" step="0.5" value="4" class="manim-slider" style="--thumb-color:#9A72AC" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Visual Canvas & Live Equations -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="manim-stage rounded-xl p-3">
+              <canvas id="smdpCanvas" class="w-full h-[270px] rounded-lg"></canvas>
+            </div>
+
+            <!-- Live Computed Breakdown -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="p-3 rounded-xl bg-obsidian/80 border border-mGold/30">
+                <div class="text-[11px] font-monoNum text-mGold">$R(s, o)$</div>
+                <div id="smdpOutR" class="font-monoNum text-lg font-bold text-ink mt-0.5">-0.408</div>
+                <div class="text-[10px] text-slateMute">Disc. reward</div>
+              </div>
+              <div class="p-3 rounded-xl bg-obsidian/80 border border-mBlue/30">
+                <div class="text-[11px] font-monoNum text-mBlue">$F(s, o, s'_1)$</div>
+                <div id="smdpOutF1" class="font-monoNum text-lg font-bold text-ink mt-0.5">0.459</div>
+                <div class="text-[10px] text-slateMute">$p \cdot \gamma^{k_1}$</div>
+              </div>
+              <div class="p-3 rounded-xl bg-obsidian/80 border border-mPurple/30">
+                <div class="text-[11px] font-monoNum text-mPurple">$F(s, o, s'_2)$</div>
+                <div id="smdpOutF2" class="font-monoNum text-lg font-bold text-ink mt-0.5">0.116</div>
+                <div class="text-[10px] text-slateMute">$(1-p) \cdot \gamma^{k_2}$</div>
+              </div>
+              <div class="p-3 rounded-xl bg-obsidian/80 border border-mTeal/30">
+                <div class="text-[11px] font-monoNum text-mTeal">$\sum_{s'} F$</div>
+                <div id="smdpOutFSum" class="font-monoNum text-lg font-bold text-mTeal mt-0.5">0.575</div>
+                <div id="smdpContractionNote" class="text-[10px] text-slateMute">$\le \gamma$ (contraction)</div>
+              </div>
+            </div>
+
+            <!-- SMDP vs Primitive Equivalence Banner -->
+            <div class="p-4 rounded-xl bg-panelLight/80 border border-mGreen/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="text-xs font-monoNum uppercase tracking-wider text-mGreen font-semibold">Exact Backup Equivalence</div>
+                <div class="text-xs sm:text-sm text-slateMute">
+                  1 SMDP Backup $= R + F_1 V(s'_1) + F_2 V(s'_2)$ matches unrolling <span id="smdpPrimCount" class="text-ink font-monoNum font-semibold">9</span> primitive Bellman steps!
+                </div>
+              </div>
+              <div class="flex items-center gap-4 shrink-0 font-monoNum">
+                <div class="text-right">
+                  <div class="text-[10px] uppercase text-slateMute">SMDP $Q(s,o)$</div>
+                  <div id="smdpOutQ" class="text-xl font-bold text-mGreen">4.6490</div>
+                </div>
+                <div class="text-slateMute">=</div>
+                <div class="text-right">
+                  <div class="text-[10px] uppercase text-slateMute">Primitive Unroll</div>
+                  <div id="smdpOutPrimQ" class="text-xl font-bold text-mBlue">4.6490</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 3: STATE ABSTRACTION (PAC-MAN) & GOAL ABSTRACTION           -->
+    <!-- =================================================================== -->
+    <section id="chapter-3" class="chapter-view space-y-8">
+      <div class="space-y-3">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-mPurple/15 border border-mPurple/35 text-mPurple text-xs font-semibold tracking-wider uppercase">
+          Chapter 3 &middot; Abstraction Cascades
+        </div>
+        <h2 class="font-serifMath text-3xl sm:text-4xl font-bold text-ink">
+          State Abstraction (<span class="text-mGold">Pac-Man</span>) &amp; Goal Abstraction (<span class="text-mPurple">Modular RL</span>)
+        </h2>
+        <p class="math-prose text-lg text-slateMute max-w-4xl">
+          Temporal abstraction pays a remarkable hidden dividend: once you carve a complex task into narrow options, each option only cares about a tiny slice of the world (<strong class="text-mGold">state abstraction</strong>), and we can even run competing goal modules in parallel (<strong class="text-mPurple">goal abstraction</strong>).
+        </p>
+      </div>
+
+      <!-- Part A: Interactive Pac-Man State Abstraction Quiz -->
+      <div class="manim-card rounded-2xl p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="text-xs font-monoNum uppercase tracking-widest text-mGold font-semibold">Interactive Lab 3.1 &middot; Pac-Man Feature Quiz</div>
+            <h3 class="font-serifMath text-2xl font-bold text-ink mt-0.5">Which State Features Does Each Option Actually Need?</h3>
+            <p class="text-sm text-slateMute mt-1 max-w-2xl">
+              Humans naturally describe Pac-Man using 4 options. Assume every option already knows <strong class="text-ink">Pac-Man's own position</strong>. Click the cells below to select which additional features each option needs, then check your intuition!
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button id="pmCheckBtn" class="btn-pill px-3.5 py-2 rounded-xl bg-mGold/15 hover:bg-mGold/25 border border-mGold/45 text-mGold text-xs sm:text-sm font-semibold">
+              Check Answers
+            </button>
+            <button id="pmRevealBtn" class="btn-pill px-3.5 py-2 rounded-xl bg-mBlue/15 hover:bg-mBlue/25 border border-mBlue/45 text-mBlue text-xs sm:text-sm font-semibold">
+              Reveal Solution
+            </button>
+            <button id="pmResetBtn" class="btn-pill px-3.5 py-2 rounded-xl bg-panelLight hover:bg-hairline border border-hairline text-slateMute hover:text-ink text-xs sm:text-sm font-semibold">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Interactive Matrix -->
+          <div class="lg:col-span-8 overflow-x-auto">
+            <table class="w-full border-separate border-spacing-2 text-center">
+              <thead>
+                <tr class="text-xs font-monoNum uppercase tracking-wider text-slateMute">
+                  <th class="text-left px-3 py-2">Pac-Man Option</th>
+                  <th class="px-2 py-2">Dots</th>
+                  <th class="px-2 py-2">Big Dots</th>
+                  <th class="px-2 py-2">Ghosts</th>
+                  <th class="px-2 py-2">Scared?</th>
+                </tr>
+              </thead>
+              <tbody id="pacmanQuizBody">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Feedback & State-Space Collapse Readout -->
+          <div class="lg:col-span-4 space-y-4">
+            <div id="pmFeedbackBox" class="p-4 rounded-xl bg-obsidian/80 border border-hairline space-y-2">
+              <div class="text-xs font-monoNum uppercase tracking-wider text-mGold font-semibold">Quiz Status</div>
+              <p id="pmFeedbackText" class="text-xs sm:text-sm text-slateMute leading-relaxed">
+                Toggle cells in the matrix to predict the minimal feature set per option. Think narrowly: each option only solves its own subgoal!
+              </p>
+            </div>
+
+            <!-- State Space Collapse Meter -->
+            <div class="p-4 rounded-xl bg-panelLight/75 border border-mBlue/30 space-y-3">
+              <div class="text-xs font-monoNum uppercase tracking-wider text-mBlue font-semibold">State-Space Collapse</div>
+              <div class="space-y-2 text-xs">
+                <div>
+                  <div class="flex justify-between text-slateMute mb-1">
+                    <span>Full Joint State Space</span>
+                    <span class="font-monoNum text-mRed">$|S_{\text{full}}| = 2^{240} \cdot G^4 \cdot 2$</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-obsidian overflow-hidden">
+                    <div class="h-full w-full bg-mRed/80 rounded-full"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-slateMute mb-1">
+                    <span>Single Narrow Option (e.g. Eat Big Dot)</span>
+                    <span class="font-monoNum text-mGreen">$|S_{o}| \propto \text{Pac} \times 4\text{ Big Dots}$</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-obsidian overflow-hidden">
+                    <div class="h-full w-[8%] bg-mGreen rounded-full"></div>
+                  </div>
+                </div>
+              </div>
+              <p class="text-xs text-slateMute leading-relaxed">
+                <strong class="text-ink">Lecture Nuance on "Scared?":</strong> Whether <em>Avoid Ghost</em> needs <code>Scared?</code> is debatable (scared ghosts move slower/differently), yet strictly speaking, moving away from ghosts only requires ghost positions. The higher-level policy—not the option itself—uses <code>Scared?</code> to choose <em>between</em> Eat Ghost and Avoid Ghost!
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Part B: Goal Abstraction & Modular RL Arbitrator Sandbox -->
+      <div class="manim-card rounded-2xl p-5 sm:p-7 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="text-xs font-monoNum uppercase tracking-widest text-mPurple font-semibold">Interactive Lab 3.2 &middot; Modular RL Arbitrator Sandbox</div>
+            <h3 class="font-serifMath text-2xl font-bold text-ink mt-0.5">Competing Parallel Modules: Mass Q vs. Top Q vs. Negotiated W</h3>
+            <p class="text-sm text-slateMute mt-1 max-w-3xl">
+              Instead of running options sequentially, run specialized RL modules <strong class="text-ink">in parallel</strong>—each maintaining its own Q-function $Q_m(s, a)$ for its own goal. At every step, an <strong class="text-mPurple">arbitrator</strong> picks one action. Edit the Q-values or load a classic failure preset below!
+            </p>
+          </div>
+        </div>
+
+        <!-- Preset Pills -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-monoNum uppercase tracking-wider text-slateMute mr-1">Presets:</span>
+          <button data-preset="compromise" class="arb-preset btn-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-mGold/15 border border-mGold/45 text-mGold">
+            1. Compromise Trap (Breaks Mass Q)
+          </button>
+          <button data-preset="indifferent" class="arb-preset btn-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-mRed/15 border border-mRed/45 text-mRed">
+            2. Indifferent Giant (Breaks Top Q)
+          </button>
+          <button data-preset="negotiated" class="arb-preset btn-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-mTeal/15 border border-mTeal/45 text-mTeal">
+            3. Survival Stakes (W-Learning Shines)
+          </button>
+        </div>
+
+        <!-- Editable Q-Value Matrix -->
+        <div class="overflow-x-auto">
+          <table class="w-full border-separate border-spacing-2 text-sm">
+            <thead>
+              <tr class="text-xs font-monoNum uppercase tracking-wider text-slateMute">
+                <th class="text-left px-3 py-1.5">RL Module ($m$)</th>
+                <th class="px-3 py-1.5 text-center text-mBlue">Action A (Left)</th>
+                <th class="px-3 py-1.5 text-center text-mGold">Action B (Up)</th>
+                <th class="px-3 py-1.5 text-center text-mGreen">Action C (Right)</th>
+                <th class="px-3 py-1.5 text-center text-mPurple">Preferred $a_m^*$ &amp; Stake $W_m$</th>
+              </tr>
+            </thead>
+            <tbody id="arbMatrixBody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 3 Arbitrator Live Outputs -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Greatest Mass Q -->
+          <div class="p-5 rounded-xl bg-obsidian/80 border border-mGold/35 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-monoNum uppercase tracking-wider text-mGold font-semibold">1. Greatest Mass Q</span>
+              <span id="arbMassWinner" class="px-2.5 py-0.5 rounded-full text-xs font-monoNum font-bold bg-mGold/20 text-mGold">Action B</span>
+            </div>
+            <div class="text-xs text-slateMute">
+              $a^* = \arg\max_a \sum_{m=1}^{3} Q_m(s, a)$
+            </div>
+            <div id="arbMassScores" class="space-y-1.5 font-monoNum text-xs"></div>
+            <div id="arbMassNote" class="text-xs text-slateMute pt-2 border-t border-hairline leading-relaxed"></div>
+          </div>
+
+          <!-- Top Q -->
+          <div class="p-5 rounded-xl bg-obsidian/80 border border-mRed/35 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-monoNum uppercase tracking-wider text-mRed font-semibold">2. Top Q</span>
+              <span id="arbTopWinner" class="px-2.5 py-0.5 rounded-full text-xs font-monoNum font-bold bg-mRed/20 text-mRed">Action A</span>
+            </div>
+            <div class="text-xs text-slateMute">
+              $a^* = \arg\max_a \max_{m} Q_m(s, a)$
+            </div>
+            <div id="arbTopScores" class="space-y-1.5 font-monoNum text-xs"></div>
+            <div id="arbTopNote" class="text-xs text-slateMute pt-2 border-t border-hairline leading-relaxed"></div>
+          </div>
+
+          <!-- Negotiated W -->
+          <div class="p-5 rounded-xl bg-obsidian/80 border border-mTeal/40 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-monoNum uppercase tracking-wider text-mTeal font-semibold">3. Negotiated W (Humphrys)</span>
+              <span id="arbWWinner" class="px-2.5 py-0.5 rounded-full text-xs font-monoNum font-bold bg-mTeal/20 text-mTeal">Action B</span>
+            </div>
+            <div class="text-xs text-slateMute">
+              $W_m(s) = Q_m(s, a_m^*) - Q_m(s, a_{\text{alt}})$
+            </div>
+            <div id="arbWScores" class="space-y-1.5 font-monoNum text-xs"></div>
+            <div id="arbWNote" class="text-xs text-slateMute pt-2 border-t border-hairline leading-relaxed"></div>
+          </div>
+        </div>
+
+        <!-- Arrow's Impossibility Theorem Callout -->
+        <div class="p-5 rounded-xl bg-mPurple/10 border border-mPurple/35 flex flex-col sm:flex-row items-start gap-4">
+          <div class="w-10 h-10 rounded-xl bg-mPurple/20 border border-mPurple/40 flex items-center justify-center shrink-0 text-mPurple font-serifMath text-xl font-bold">
+            &ne;
+          </div>
+          <div class="space-y-1">
+            <div class="text-sm font-semibold text-mPurple">Arrow's Impossibility Theorem &amp; Incommensurable Scales</div>
+            <p class="math-prose text-base text-slateMute">
+              Why does every arbitration heuristic have a counterexample? Just as <strong class="text-ink">Arrow's Impossibility Theorem</strong> proves no voting system can satisfy all fairness axioms simultaneously, there is no universally fair way to merge Q-values from independent modules—especially when one module scores in $\{0, 1\}$ and another scores in $\{0, 1000\}$. Resolving inter-module conflicts ultimately requires a <strong class="text-ink">higher-level objective</strong> (e.g., total game score, or in nature, "survive long enough to reproduce").
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 4: MONTE CARLO TREE SEARCH (MCTS) & OPTIONS + MCTS          -->
+    <!-- =================================================================== -->
+    <section id="chapter-4" class="chapter-view space-y-8">
+      <div class="space-y-3">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-mBlue/10 border border-mBlue/30 text-mBlue text-xs font-semibold tracking-wider uppercase">
+          Chapter 4 &middot; Online Planning Without $|S|$
+        </div>
+        <h2 class="font-serifMath text-3xl sm:text-4xl font-bold text-ink">
+          Monte Carlo Tree Search (<span class="text-mBlue">MCTS</span>) &amp; Options
+        </h2>
+        <p class="math-prose text-lg text-slateMute max-w-4xl">
+          Dynamic programming sweeps every state $s \in S$—hopeless when $|S| \approx 10^{170}$ (like Go). <strong class="text-ink">Monte Carlo Tree Search</strong> flips the paradigm: given a <strong class="text-mBlue">generative simulator</strong>, build an asymmetric search tree rooted at your <em>current</em> state $s_0$ by repeating four phases, pick the best root action, step in the real world, and replan.
+        </p>
+      </div>
+
+      <!-- 4-Phase Cycle + UCT Formula -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div class="lg:col-span-7 manim-card rounded-2xl p-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div id="mctsPhaseCard0" class="p-3.5 rounded-xl bg-obsidian/80 border border-mBlue/40 transition">
+            <div class="text-[11px] font-monoNum uppercase tracking-wider text-mBlue font-semibold">1. Selection</div>
+            <p class="text-xs text-slateMute mt-1">Descend the known tree using the <strong class="text-ink">UCT</strong> score until reaching a node with an untried action.</p>
+          </div>
+          <div id="mctsPhaseCard1" class="p-3.5 rounded-xl bg-obsidian/80 border border-hairline transition">
+            <div class="text-[11px] font-monoNum uppercase tracking-wider text-mGold font-semibold">2. Expansion</div>
+            <p class="text-xs text-slateMute mt-1">Attach one or more new frontier child nodes for unexplored actions.</p>
+          </div>
+          <div id="mctsPhaseCard2" class="p-3.5 rounded-xl bg-obsidian/80 border border-hairline transition">
+            <div class="text-[11px] font-monoNum uppercase tracking-wider text-mPurple font-semibold">3. Simulation</div>
+            <p class="text-xs text-slateMute mt-1">Run a rollout policy (e.g., random or option-guided) from the new node to get return $G$.</p>
+          </div>
+          <div id="mctsPhaseCard3" class="p-3.5 rounded-xl bg-obsidian/80 border border-hairline transition">
+            <div class="text-[11px] font-monoNum uppercase tracking-wider text-mGreen font-semibold">4. Backprop</div>
+            <p class="text-xs text-slateMute mt-1">Propagate return $G$ back to root $s_0$, updating visit counts $N$ and mean values $\bar{Q}$.</p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 eq-box rounded-2xl p-5 flex flex-col justify-center">
+          <div class="text-xs font-monoNum uppercase tracking-wider text-mBlue font-semibold mb-1">Upper Confidence Bounds for Trees (UCT)</div>
+          <div class="overflow-x-auto">
+            $$\text{UCT}(s, a) = \underbrace{\bar{Q}(s, a)}_{\text{exploitation}} + \underbrace{c \sqrt{\frac{\ln N(s)}{N(s, a)}}}_{\text{exploration bonus}}$$
+          </div>
+          <p class="text-xs text-slateMute mt-1">
+            Unvisited children ($N(s, a) = 0$) receive $\text{UCT} = +\infty$, guaranteeing every branch is tried before deepening.
+          </p>
+        </div>
+      </div>
+
+      <!-- Interactive Lab 4: Live 4-Phase MCTS Tree Stepper -->
+      <div class="manim-card rounded-2xl p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="text-xs font-monoNum uppercase tracking-widest text-mBlue font-semibold">Interactive Lab 4.1 &middot; Live 4-Phase MCTS Tree Stepper</div>
+            <h3 class="font-serifMath text-2xl font-bold text-ink mt-0.5">Watch UCT Balance Exploration &amp; Exploitation</h3>
+            <p class="text-sm text-slateMute mt-1">
+              Step phase-by-phase or run batches of rollouts. Hidden true branch means: <span class="text-mRed font-monoNum">Left &approx; 0.32</span>, <span class="text-mGold font-monoNum">Center &approx; 0.52</span>, <span class="text-mGreen font-monoNum">Right &approx; 0.78</span> (one deep leaf holds a jackpot!). Notice how MCTS asymmetrically grows the promising side of the tree.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button id="mctsStepPhase" class="btn-pill px-3.5 py-2 rounded-xl bg-mBlue/20 hover:bg-mBlue/30 border border-mBlue/50 text-mBlue text-xs sm:text-sm font-semibold">
+              Next Phase &rarr;
+            </button>
+            <button id="mctsIter1" class="btn-pill px-3 py-2 rounded-xl bg-mTeal/15 hover:bg-mTeal/25 border border-mTeal/45 text-mTeal text-xs sm:text-sm font-semibold">
+              +1 Iter
+            </button>
+            <button id="mctsIter10" class="btn-pill px-3 py-2 rounded-xl bg-mGold/15 hover:bg-mGold/25 border border-mGold/45 text-mGold text-xs sm:text-sm font-semibold">
+              +10 Iters
+            </button>
+            <button id="mctsIter50" class="btn-pill px-3 py-2 rounded-xl bg-mPurple/15 hover:bg-mPurple/25 border border-mPurple/45 text-mPurple text-xs sm:text-sm font-semibold">
+              +50 Iters
+            </button>
+            <button id="mctsReset" class="btn-pill px-3 py-2 rounded-xl bg-panelLight hover:bg-hairline border border-hairline text-slateMute hover:text-ink text-xs sm:text-sm font-semibold">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Tree Canvas -->
+          <div class="lg:col-span-8 manim-stage rounded-xl p-3">
+            <canvas id="mctsCanvas" class="w-full h-[380px] rounded-lg"></canvas>
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 px-2 text-xs text-slateMute">
+              <span>Each node shows <strong class="text-ink font-monoNum">$\bar{Q}$</strong> (mean return) and <strong class="text-mBlue font-monoNum">$N$</strong> (visit count).</span>
+              <div class="flex items-center gap-3">
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-mBlue"></span>Selection</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-mGold"></span>Expanded</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-mPurple"></span>Rollout</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-mGreen"></span>Backprop</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Inspector & Exploration Constant Slider -->
+          <div class="lg:col-span-4 space-y-4">
+            <!-- c Slider -->
+            <div class="p-4 rounded-xl bg-obsidian/80 border border-hairline space-y-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slateMute">Exploration constant $c$</span>
+                <span id="mctsCVal" class="font-monoNum font-bold text-mGold">1.41</span>
+              </div>
+              <input id="mctsCSlider" type="range" min="0.00" max="3.00" step="0.05" value="1.41" class="manim-slider" style="--thumb-color:#F4D03F" />
+              <div class="flex justify-between text-[10px] font-monoNum text-slateMute">
+                <span>0.0 (Pure Greedy)</span>
+                <span>1.41 ($\sqrt{2}$)</span>
+                <span>3.0 (Heavy Explore)</span>
+              </div>
+            </div>
+
+            <!-- Live Stats -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-xl bg-obsidian/80 border border-hairline">
+                <div class="text-[11px] uppercase tracking-wider text-slateMute">Iterations</div>
+                <div id="mctsIterCount" class="font-monoNum text-2xl font-bold text-mBlue mt-0.5">0</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-obsidian/80 border border-hairline">
+                <div class="text-[11px] uppercase tracking-wider text-slateMute">Best Root Action</div>
+                <div id="mctsBestAction" class="font-monoNum text-lg font-bold text-mGreen mt-1">&mdash;</div>
+              </div>
+            </div>
+
+            <!-- Phase Trace Log -->
+            <div class="p-4 rounded-xl bg-panelLight/80 border border-mBlue/30 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-monoNum uppercase tracking-wider text-mBlue font-semibold">Current Phase Log</span>
+                <span id="mctsPhaseBadge" class="text-[11px] font-monoNum px-2 py-0.5 rounded bg-obsidian text-mGold">Ready</span>
+              </div>
+              <div id="mctsLogText" class="text-xs sm:text-sm text-slateMute leading-relaxed">
+                Click <strong class="text-mBlue">Next Phase</strong> to watch UCT descend from $s_0$, expand a frontier child, run a simulated rollout, and backpropagate the return.
+              </div>
+            </div>
+
+            <!-- Root Children UCT Breakdown -->
+            <div class="p-4 rounded-xl bg-obsidian/80 border border-hairline space-y-2">
+              <div class="text-xs font-monoNum uppercase tracking-wider text-slateMute font-semibold">Root $s_0$ UCT Scores</div>
+              <div id="mctsRootUctList" class="space-y-1.5 font-monoNum text-xs">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Theoretical Properties & How Options Accelerate MCTS -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Key Properties Table -->
+        <div class="lg:col-span-6 manim-card rounded-2xl p-6 space-y-4">
+          <div class="text-xs font-monoNum uppercase tracking-widest text-mTeal font-semibold">Theoretical Guarantees</div>
+          <h3 class="font-serifMath text-2xl font-bold text-ink">Key Properties of MCTS</h3>
+          <div class="divide-y divide-hairline text-sm">
+            <div class="py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
+              <span class="font-monoNum text-xs uppercase tracking-wider text-mBlue sm:w-36 shrink-0">Planning Time</span>
+              <span class="text-slateMute"><strong class="text-ink">Independent of $|S|$</strong> — only explores states reachable from current state $s_0$.</span>
+            </div>
+            <div class="py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
+              <span class="font-monoNum text-xs uppercase tracking-wider text-mGold sm:w-36 shrink-0">Running Time</span>
+              <span class="text-slateMute"><strong class="text-ink">$O(|A| \cdot x^H)$</strong> — exponential in effective horizon $H$, <em>not</em> state space size. Huge win when $|S| \gg H$.</span>
+            </div>
+            <div class="py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
+              <span class="font-monoNum text-xs uppercase tracking-wider text-mPurple sm:w-36 shrink-0">Model Need</span>
+              <span class="text-slateMute">Requires a <strong class="text-ink">generative simulator</strong> (transition model) to simulate rollouts before committing in the real world.</span>
+            </div>
+            <div class="py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
+              <span class="font-monoNum text-xs uppercase tracking-wider text-mGreen sm:w-36 shrink-0">Convergence</span>
+              <span class="text-slateMute">With infinite rollouts, UCT estimates converge to the true optimal $Q^*(s_0, a)$ values.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two Ways Options Accelerate MCTS + Interactive Horizon Shrinker -->
+        <div class="lg:col-span-6 manim-card rounded-2xl p-6 space-y-4">
+          <div class="text-xs font-monoNum uppercase tracking-widest text-mGold font-semibold">Synergy: Hierarchical Planning</div>
+          <h3 class="font-serifMath text-2xl font-bold text-ink">Two Ways Options Accelerate MCTS</h3>
+
+          <div class="space-y-3">
+            <div class="p-4 rounded-xl bg-obsidian/80 border border-mPurple/30">
+              <div class="text-xs font-monoNum uppercase tracking-wider text-mPurple font-semibold">1. Constrained Rollout Policies</div>
+              <p class="text-xs sm:text-sm text-slateMute mt-1">
+                Instead of aimless uniform random walks during <strong class="text-ink">Simulation</strong>, execute purposeful options (e.g., <em>Avoid Ghost</em> or <em>Seek Doorway</em>). Value estimates have dramatically lower variance and reflect realistic futures.
+              </p>
+            </div>
+            <div class="p-4 rounded-xl bg-obsidian/80 border border-mBlue/30">
+              <div class="text-xs font-monoNum uppercase tracking-wider text-mBlue font-semibold">2. Option-Level Tree Expansion</div>
+              <p class="text-xs sm:text-sm text-slateMute mt-1">
+                Branch the search tree on <strong class="text-ink">options</strong> instead of primitive actions. If each option spans $\bar{k}$ primitive steps, the effective horizon collapses from $H$ to $H / \bar{k}$—turning an intractable $x^H$ search into a tractable $x^{H/\bar{k}}$ search!
+              </p>
+            </div>
+          </div>
+
+          <!-- Mini Interactive Horizon Collapse Calculator -->
+          <div class="p-4 rounded-xl bg-panelLight/80 border border-mTeal/30 space-y-3">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-monoNum uppercase tracking-wider text-mTeal font-semibold">Horizon Compression Calculator ($x = 3$)</span>
+              <span class="font-monoNum text-slateMute">Primitive $H =$ <span id="hcHVal" class="text-ink">12</span>, Avg Option Length $\bar{k} =$ <span id="hcKVal" class="text-mGold">4</span></span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <input id="hcHSlider" type="range" min="4" max="20" step="1" value="12" class="manim-slider" style="--thumb-color:#58C4DD" />
+              <input id="hcKSlider" type="range" min="1" max="6" step="1" value="4" class="manim-slider" style="--thumb-color:#F4D03F" />
+            </div>
+            <div class="grid grid-cols-2 gap-3 font-monoNum text-xs">
+              <div class="p-2.5 rounded-lg bg-obsidian border border-mRed/30">
+                <div class="text-slateMute">Primitive Tree ($3^H$)</div>
+                <div id="hcPrimNodes" class="text-base font-bold text-mRed mt-0.5">531,441</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-obsidian border border-mGreen/35">
+                <div class="text-slateMute">Option Tree ($3^{\lceil H/\bar{k} \rceil}$)</div>
+                <div id="hcOptNodes" class="text-base font-bold text-mGreen mt-0.5">27 <span class="text-[11px] font-normal text-mTeal">(19,683&times; smaller)</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 5: OUTRODUCTION — RL IN THE REAL WORLD & COURSE SYNTHESIS   -->
+    <!-- =================================================================== -->
+    <section id="chapter-5" class="chapter-view space-y-8">
+      <div class="space-y-3">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-mGreen/10 border border-mGreen/30 text-mGreen text-xs font-semibold tracking-wider uppercase">
+          Chapter 5 &middot; Course Outroduction
+        </div>
+        <h2 class="font-serifMath text-3xl sm:text-4xl font-bold text-ink">
+          RL in the Real World &amp; <span class="text-mGreen">The Bigger Picture</span>
+        </h2>
+        <p class="math-prose text-lg text-slateMute max-w-4xl">
+          We close CS 7642 by stepping back from Bellman equations to ask what reinforcement learning needs to succeed in practice, where it has already transformed engineering and science, and how the 14 weeks fit into one unified framework.
+        </p>
+      </div>
+
+      <!-- Why BURLAP & Simulators vs UCI + Weka -->
+      <div class="manim-card rounded-2xl p-6 sm:p-7 space-y-4">
+        <div class="text-xs font-monoNum uppercase tracking-widest text-mBlue font-semibold">Infrastructure &amp; Methodology</div>
+        <h3 class="font-serifMath text-2xl font-bold text-ink">Why BURLAP &amp; Simulators—Not Just UCI + Weka?</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 rounded-xl bg-obsidian/75 border border-hairline space-y-2">
+            <div class="text-sm font-semibold text-mGold">1. RL Requires Active Interaction</div>
+            <p class="text-xs sm:text-sm text-slateMute leading-relaxed">
+              Supervised learning thrives on static tabular datasets (UCI repository + Weka). In RL, the data an agent sees depends directly on its own <strong class="text-ink">exploration policy</strong>—you cannot evaluate a new policy on a static dataset alone.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-obsidian/75 border border-hairline space-y-2">
+            <div class="text-sm font-semibold text-mBlue">2. Simulators Replace Datasets</div>
+            <p class="text-xs sm:text-sm text-slateMute leading-relaxed">
+              Libraries like <strong class="text-ink">BURLAP</strong> (and modern Gymnasium/MuJoCo) bundle both RL algorithms and interactive <strong class="text-ink">simulators</strong>, providing controllable worlds with well-defined states, transitions, and rewards.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-obsidian/75 border border-hairline space-y-2">
+            <div class="text-sm font-semibold text-mTeal">3. Games Are Real Worlds</div>
+            <p class="text-xs sm:text-sm text-slateMute leading-relaxed">
+              Video games are not mere toys: for Atari, Pac-Man, or Backgammon, <strong class="text-ink">the simulator <em>is</em> the real world</strong>. Mastering a Pac-Man emulator literally means mastering Pac-Man.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real-World RL Milestones -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs font-monoNum uppercase tracking-widest text-mGold font-semibold">Landmark Applications</div>
+            <h3 class="font-serifMath text-2xl font-bold text-ink mt-0.5">From Board Games to Inverted Helicopter Flight</h3>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- TD-Gammon -->
+          <div class="manim-card rounded-2xl p-5 space-y-2.5 border-l-2 border-l-mBlue">
+            <div class="flex items-center justify-between">
+              <h4 class="font-semibold text-ink">TD-Gammon</h4>
+              <span class="text-[11px] font-monoNum px-2 py-0.5 rounded bg-mBlue/15 text-mBlue">Self-Play</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slateMute leading-relaxed">
+              Gerald Tesauro combined $\text{TD}(\lambda)$ with a neural network trained via pure self-play. It reached world-champion backgammon strength and even reshaped human opening theory.
+            </p>
+          </div>
+
+          <!-- Elevator Control -->
+          <div class="manim-card rounded-2xl p-5 space-y-2.5 border-l-2 border-l-mTeal">
+            <div class="flex items-center justify-between">
+              <h4 class="font-semibold text-ink">Elevator Dispatch (Crites &amp; Barto)</h4>
+              <span class="text-[11px] font-monoNum px-2 py-0.5 rounded bg-mTeal/15 text-mTeal">Simulation</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slateMute leading-relaxed">
+              Multi-elevator bank coordinating across a massive continuous-time state space (car locations + hall buttons) with reward $= -\text{wait time}^2$, beating the best industrial heuristics.
+            </p>
+          </div>
+
+          <!-- Helicopter Aerobatics -->
+          <div class="manim-card rounded-2xl p-5 space-y-2.5 border-l-2 border-l-mGold">
+            <div class="flex items-center justify-between">
+              <h4 class="font-semibold text-ink">Helicopter Aerobatics (Ng et al.)</h4>
+              <span class="text-[11px] font-monoNum px-2 py-0.5 rounded bg-mGold/15 text-mGold">Physical Robot</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slateMute leading-relaxed">
+              Stanford/Berkeley combined expert demonstrations (apprenticeship / inverse RL) with model-based RL to fly real RC helicopters through inverted hovers, flips, and rolls.
+            </p>
+          </div>
+
+          <!-- Atari DQN -->
+          <div class="manim-card rounded-2xl p-5 space-y-2.5 border-l-2 border-l-mPurple lg:col-span-2">
+            <div class="flex items-center justify-between">
+              <h4 class="font-semibold text-ink">Atari Deep Q-Networks (DeepMind DQN)</h4>
+              <span class="text-[11px] font-monoNum px-2 py-0.5 rounded bg-mPurple/15 text-mPurple">Pixels &rarr; Actions</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slateMute leading-relaxed">
+              A single deep Q-network learned 49 Atari 2600 games straight from raw pixels and score. It achieved <strong class="text-mGreen">superhuman play on reactive games like <em>Breakout</em></strong> (discovering the tunnel strategy!), yet scored <strong class="text-mRed">far below humans on long-horizon games like <em>Frostbite</em></strong>—precisely where hierarchical <strong class="text-mBlue">options and temporal abstraction</strong> are required!
+            </p>
+          </div>
+
+          <!-- Medical & Education -->
+          <div class="manim-card rounded-2xl p-5 space-y-2.5 border-l-2 border-l-mGreen">
+            <div class="flex items-center justify-between">
+              <h4 class="font-semibold text-ink">Medicine &amp; Online Education</h4>
+              <span class="text-[11px] font-monoNum px-2 py-0.5 rounded bg-mGreen/15 text-mGreen">Real Data</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slateMute leading-relaxed">
+              Learning adaptive treatment policies and personalized tutoring curricula from logged real-world patient and student interaction traces where online trial-and-error is costly or unethical.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Neuroscience & Behavioral Psychology -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="manim-card rounded-2xl p-6 space-y-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-mBlue/15 border border-mBlue/40 flex items-center justify-center text-mBlue font-monoNum text-sm font-bold">$\delta_t$</span>
+            <h3 class="font-serifMath text-xl font-bold text-ink">Neuroscience: Dopamine as TD Error</h3>
+          </div>
+          <p class="math-prose text-base text-slateMute">
+            Midbrain dopamine neurons do not fire merely for reward—they closely track the <strong class="text-mBlue">Temporal-Difference prediction error</strong>:
+          </p>
+          <div class="eq-box rounded-xl px-4 py-2 text-center">
+            $$\delta_t = r_t + \gamma V(s_{t+1}) - V(s_t)$$
+          </div>
+          <p class="text-xs sm:text-sm text-slateMute leading-relaxed">
+            An unexpected reward triggers a dopamine burst ($\delta_t \gt 0$); once a bell predicts the reward, the burst shifts backward in time to the bell; if the predicted reward is omitted, firing dips below baseline ($\delta_t \lt 0$).
+          </p>
+        </div>
+
+        <div class="manim-card rounded-2xl p-6 space-y-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-mGold/15 border border-mGold/40 flex items-center justify-center text-mGold font-serifMath text-lg font-bold">$\Psi$</span>
+            <h3 class="font-serifMath text-xl font-bold text-ink">Behavioral Psychology &amp; Shaping</h3>
+          </div>
+          <p class="math-prose text-base text-slateMute">
+            RL formalizes a century of animal &amp; human learning research—connecting <strong class="text-mGold">operant conditioning</strong>, secondary reinforcers, credit assignment, and behavioral <strong class="text-ink">shaping</strong> (Week 13) to rigorous mathematical optimality.
+          </p>
+          <p class="text-xs sm:text-sm text-slateMute leading-relaxed">
+            More than a bag of algorithms, RL is a universal lens for any sequential decision problem under uncertainty: balancing <strong class="text-ink">exploration vs. exploitation</strong>, resolving <strong class="text-ink">delayed sparse feedback</strong>, and scaling via <strong class="text-ink">abstraction</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Master Synthesis Table: Weeks 1-14 -->
+      <div class="manim-card rounded-2xl p-6 sm:p-7 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <div class="text-xs font-monoNum uppercase tracking-widest text-mTeal font-semibold">Course Map &middot; CS 7642</div>
+            <h3 class="font-serifMath text-2xl font-bold text-ink mt-0.5">Master Synthesis: Weeks 1&ndash;14</h3>
+          </div>
+          <span class="text-xs font-monoNum text-slateMute">From Tabular MDPs to Hierarchical Online Planning</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-hairline text-[11px] font-monoNum uppercase tracking-wider text-slateMute">
+                <th class="py-2.5 px-3">Arc</th>
+                <th class="py-2.5 px-3">Weeks</th>
+                <th class="py-2.5 px-3">Core Concepts &amp; Algorithms</th>
+                <th class="py-2.5 px-3">Central Challenge Solved</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-hairline/70">
+              <tr class="hover:bg-panelLight/40 transition">
+                <td class="py-3 px-3 font-semibold text-mBlue whitespace-nowrap">I. Foundations</td>
+                <td class="py-3 px-3 font-monoNum text-slateMute whitespace-nowrap">W1&ndash;W4</td>
+                <td class="py-3 px-3 text-ink/90">MDPs, Bellman Equations, Value/Policy Iteration, $\text{TD}(\lambda)$, Sarsa, Q-Learning, Bandits &amp; GLIE Exploration</td>
+                <td class="py-3 px-3 text-slateMute">Delayed reward, credit assignment, and exploration vs. exploitation in tabular worlds</td>
+              </tr>
+              <tr class="hover:bg-panelLight/40 transition">
+                <td class="py-3 px-3 font-semibold text-mGold whitespace-nowrap">II. State Scale</td>
+                <td class="py-3 px-3 font-monoNum text-slateMute whitespace-nowrap">W5&ndash;W6</td>
+                <td class="py-3 px-3 text-ink/90">Robbins-Monro Convergence, Linear &amp; Nonlinear Function Approximation, Deadly Triad, Generalization &amp; Deep RL</td>
+                <td class="py-3 px-3 text-slateMute">Scaling to huge or continuous state spaces $|S|$</td>
+              </tr>
+              <tr class="hover:bg-panelLight/40 transition">
+                <td class="py-3 px-3 font-semibold text-mPurple whitespace-nowrap">III. Theory &amp; Uncertainty</td>
+                <td class="py-3 px-3 font-monoNum text-slateMute whitespace-nowrap">W7&ndash;W8</td>
+                <td class="py-3 px-3 text-ink/90">POMDPs &amp; Belief States, Sample Complexity, PAC-MDP, KWIK, R-Max &amp; Optimism in the Face of Uncertainty</td>
+                <td class="py-3 px-3 text-slateMute">Partial observability and formal sample-efficiency guarantees</td>
+              </tr>
+              <tr class="hover:bg-panelLight/40 transition">
+                <td class="py-3 px-3 font-semibold text-mRed whitespace-nowrap">IV. Multi-Agent RL</td>
+                <td class="py-3 px-3 font-monoNum text-slateMute whitespace-nowrap">W9&ndash;W12</td>
+                <td class="py-3 px-3 text-ink/90">Game Theory, Nash &amp; Minimax-Q, Correlated Eq., Coco-Q, Folk Theorem, Stochastic Games &amp; Mechanism Design</td>
+                <td class="py-3 px-3 text-slateMute">Non-stationary opponents, cooperation, and strategic equilibria</td>
+              </tr>
+              <tr class="hover:bg-panelLight/40 transition bg-mTeal/5">
+                <td class="py-3 px-3 font-semibold text-mTeal whitespace-nowrap">V. Shaping &amp; Hierarchy</td>
+                <td class="py-3 px-3 font-monoNum text-mTeal whitespace-nowrap">W13&ndash;W14</td>
+                <td class="py-3 px-3 text-ink">Potential-Based Reward Shaping ($\Phi$), Options $\langle I,\pi,\beta \rangle$, SMDPs, State/Goal Abstraction, Modular RL &amp; MCTS</td>
+                <td class="py-3 px-3 text-ink/90">Injecting domain knowledge safely and scaling over actions $|A|$ &amp; horizon $H$</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- The Course in One Sentence -->
+      <div class="manim-card rounded-2xl p-6 sm:p-8 border border-mGold/35 text-center space-y-3">
+        <div class="text-xs font-monoNum uppercase tracking-widest text-mGold font-semibold">CS 7642 &middot; In One Sentence</div>
+        <blockquote class="font-serifMath text-xl sm:text-2xl italic text-ink max-w-4xl mx-auto leading-relaxed">
+          &ldquo;Reinforcement Learning is about solving sequential decision problems where an agent must balance exploration and exploitation, overcome delayed and sparse rewards, and scale to complex worlds—and this course built the mathematical foundations and algorithms to do exactly that.&rdquo;
+        </blockquote>
+      </div>
+    </section>
+
+  
+    <!-- Previous / Next Week Navigation -->
+    <nav class="cs7642-week-nav" aria-label="Week navigation" style="max-width:1280px;margin:2.5rem auto 1.5rem;padding:16px 20px;border-radius:16px;background:linear-gradient(160deg,rgba(20,27,42,0.9),rgba(11,14,20,0.96));border:1px solid rgba(88,196,221,0.2);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+      <a href="0_week13.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(88,196,221,0.28);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span style="color:#58C4DD;font-family:'JetBrains Mono',monospace;">&larr; W13</span><span>Reward Shaping</span></a>
+      <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;background:rgba(88,196,221,0.1);border:1px solid rgba(88,196,221,0.35);color:#58C4DD;text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">All 14 Weeks</a>
+      <a href="index.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(131,193,103,0.12);border:1px solid rgba(131,193,103,0.4);color:#83C167;text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">Course Complete &middot; Index &rarr;</a>
+    </nav>
+</main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-hairline bg-obsidian/80 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slateMute">
+      <div>Georgia Tech OMSCS &middot; CS 7642 Reinforcement Learning &middot; Week 14 Interactive Notes</div>
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="px-3 py-1.5 rounded-lg bg-panelLight hover:bg-hairline border border-hairline text-ink font-medium transition">
+          &larr; Back to Course Index
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== INTERACTIVE JAVASCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+         UTILITY: KaTeX Auto-Render & HiDPI Canvas Sizing
+      ------------------------------------------------------------------- */
+      function renderMath(root) {
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(root || document.body, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$', right: '$', display: false },
+            ],
+            throwOnError: false,
+          });
+        }
+      }
+
+      function setupCanvas(canvas) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(200, Math.round(rect.width));
+        const h = Math.max(160, Math.round(rect.height));
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      const COLORS = {
+        bg: '#090c12',
+        wall: '#1a2235',
+        wallStroke: '#2a3652',
+        floor: '#111827',
+        gridLine: '#1d273d',
+        blue: '#58C4DD',
+        gold: '#F4D03F',
+        green: '#83C167',
+        red: '#FC6255',
+        purple: '#9A72AC',
+        teal: '#5CD0B3',
+        ink: '#ECEFF4',
+        muted: '#94A3B8',
+      };
+
+      /* -------------------------------------------------------------------
+         SCROLL PROGRESS & CHAPTER SCROLL SPY
+      ------------------------------------------------------------------- */
+      const progressFill = document.getElementById('scroll-progress');
+      const navTabs = Array.from(document.querySelectorAll('.nav-tab'));
+      const sections = navTabs.map((t) => document.getElementById(t.dataset.sec)).filter(Boolean);
+
+      function updateScrollSpy() {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        if (progressFill) progressFill.style.width = pct.toFixed(1) + '%';
+
+        let currentId = sections[0] ? sections[0].id : 'chapter-1';
+        for (const sec of sections) {
+          const rect = sec.getBoundingClientRect();
+          if (rect.top <= 140) currentId = sec.id;
+        }
+        navTabs.forEach((t) => t.classList.toggle('active', t.dataset.sec === currentId));
+      }
+
+      window.addEventListener('scroll', updateScrollSpy, { passive: true });
+
+      /* ===================================================================
+         LAB 1: FOUR-ROOMS GRIDWORLD (PRIMITIVE ACTIONS VS DOORWAY OPTIONS)
+      =================================================================== */
+      const FR = {
+        N: 11,
+        gamma: 0.90,
+        start: { r: 1, c: 1 },
+        goal: { r: 9, c: 9 },
+        // Doorways separating the 4 rooms:
+        // Vertical wall at col 5 (doors at r=2 and r=8)
+        // Horizontal wall at row 5 (doors at c=2 and c=8)
+        doors: {
+          E_NW: { r: 2, c: 5, label: 'North-Center Door' },
+          S_NW: { r: 5, c: 2, label: 'West-Center Door' },
+          S_NE: { r: 5, c: 8, label: 'East-Center Door' },
+          E_SW: { r: 8, c: 5, label: 'South-Center Door' },
+        },
+        mode: 'options', // 'primitive' | 'options'
+        sweeps: 0,
+        firstReachSweep: null,
+        V: [],
+        inspected: { r: 1, c: 1 },
+        animating: false,
+        animPath: [],
+        animProgress: 0,
+        canvas: document.getElementById('fourRoomsCanvas'),
+      };
+
+      function frIsWall(r, c) {
+        if (r === 0 || c === 0 || r === FR.N - 1 || c === FR.N - 1) return true;
+        if (c === 5 && r !== 2 && r !== 8) return true;
+        if (r === 5 && c !== 2 && c !== 8) return true;
+        return false;
+      }
+
+      function frRoomOf(r, c) {
+        if (frIsWall(r, c)) return 'WALL';
+        if (r === 2 && c === 5) return 'DOOR_NC';
+        if (r === 5 && c === 2) return 'DOOR_WC';
+        if (r === 5 && c === 8) return 'DOOR_EC';
+        if (r === 8 && c === 5) return 'DOOR_SC';
+        if (r < 5 && c < 5) return 'NW';
+        if (r < 5 && c > 5) return 'NE';
+        if (r > 5 && c < 5) return 'SW';
+        return 'SE';
+      }
+
+      // BFS shortest path between two floor cells (used for exact option step counts & animation)
+      function frShortestPath(src, dst) {
+        const key = (p) => p.r + ',' + p.c;
+        const q = [src];
+        const prev = new Map();
+        prev.set(key(src), null);
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        while (q.length > 0) {
+          const cur = q.shift();
+          if (cur.r === dst.r && cur.c === dst.c) break;
+          for (const [dr, dc] of dirs) {
+            const nr = cur.r + dr, nc = cur.c + dc;
+            if (nr >= 0 && nr < FR.N && nc >= 0 && nc < FR.N && !frIsWall(nr, nc)) {
+              const nk = nr + ',' + nc;
+              if (!prev.has(nk)) {
+                prev.set(nk, cur);
+                q.push({ r: nr, c: nc });
+              }
+            }
+          }
+        }
+        const path = [];
+        let cur = dst;
+        while (cur) {
+          path.push(cur);
+          cur = prev.get(key(cur));
+        }
+        return path.reverse();
+      }
+
+      // Options available from cell (r, c): doorway options within the same room (or adjacent rooms from a doorway)
+      function frAvailableOptions(r, c) {
+        const room = frRoomOf(r, c);
+        if (room === 'WALL') return [];
+        const targets = [];
+        const D = FR.doors;
+        if (room === 'NW') {
+          targets.push({ name: 'Go to North-Center Door', dst: D.E_NW });
+          targets.push({ name: 'Go to West-Center Door', dst: D.S_NW });
+        } else if (room === 'NE') {
+          targets.push({ name: 'Go to North-Center Door', dst: D.E_NW });
+          targets.push({ name: 'Go to East-Center Door', dst: D.S_NE });
+        } else if (room === 'SW') {
+          targets.push({ name: 'Go to West-Center Door', dst: D.S_NW });
+          targets.push({ name: 'Go to South-Center Door', dst: D.E_SW });
+        } else if (room === 'SE') {
+          targets.push({ name: 'Go to Goal (+1)', dst: FR.goal });
+          targets.push({ name: 'Go to East-Center Door', dst: D.S_NE });
+          targets.push({ name: 'Go to South-Center Door', dst: D.E_SW });
+        } else if (room === 'DOOR_NC') {
+          targets.push({ name: 'Cross to East-Center Door', dst: D.S_NE });
+          targets.push({ name: 'Cross to West-Center Door', dst: D.S_NW });
+        } else if (room === 'DOOR_WC') {
+          targets.push({ name: 'Cross to South-Center Door', dst: D.E_SW });
+          targets.push({ name: 'Cross to North-Center Door', dst: D.E_NW });
+        } else if (room === 'DOOR_EC') {
+          targets.push({ name: 'Go to Goal (+1)', dst: FR.goal });
+          targets.push({ name: 'Cross to North-Center Door', dst: D.E_NW });
+          targets.push({ name: 'Cross to South-Center Door', dst: D.E_SW });
+        } else if (room === 'DOOR_SC') {
+          targets.push({ name: 'Go to Goal (+1)', dst: FR.goal });
+          targets.push({ name: 'Cross to West-Center Door', dst: D.S_NW });
+          targets.push({ name: 'Cross to East-Center Door', dst: D.S_NE });
+        }
+        return targets.map((t) => {
+          const p = frShortestPath({ r, c }, t.dst);
+          return { name: t.name, dst: t.dst, steps: Math.max(1, p.length - 1), path: p };
+        });
+      }
+
+      // Precompute options table for fast sweeps
+      const frOptCache = Array.from({ length: FR.N }, (_, r) =>
+        Array.from({ length: FR.N }, (_, c) => frAvailableOptions(r, c))
+      );
+
+      function frReset() {
+        FR.V = Array.from({ length: FR.N }, () => Array(FR.N).fill(0));
+        FR.V[FR.goal.r][FR.goal.c] = 1.0;
+        FR.sweeps = 0;
+        FR.firstReachSweep = null;
+        FR.animating = false;
+        FR.animPath = [];
+        FR.animProgress = 0;
+        updateFrUI();
+      }
+
+      function frStepBellmanSweep() {
+        const nextV = FR.V.map((row) => row.slice());
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+        for (let r = 1; r < FR.N - 1; r++) {
+          for (let c = 1; c < FR.N - 1; c++) {
+            if (frIsWall(r, c)) continue;
+            if (r === FR.goal.r && c === FR.goal.c) {
+              nextV[r][c] = 1.0;
+              continue;
+            }
+            let best = 0;
+            // Primitive 1-step backups always included (options generalize primitives)
+            for (const [dr, dc] of dirs) {
+              const nr = r + dr, nc = c + dc;
+              if (!frIsWall(nr, nc)) {
+                const val = FR.gamma * FR.V[nr][nc];
+                if (val > best) best = val;
+              }
+            }
+            // In Options mode, also take max over available doorway options using SMDP backup gamma^k * V(s')
+            if (FR.mode === 'options') {
+              const opts = frOptCache[r][c];
+              for (const opt of opts) {
+                const val = Math.pow(FR.gamma, opt.steps) * FR.V[opt.dst.r][opt.dst.c];
+                if (val > best) best = val;
+              }
+            }
+            nextV[r][c] = best;
+          }
+        }
+        FR.V = nextV;
+        FR.sweeps += 1;
+        if (FR.firstReachSweep === null && FR.V[FR.start.r][FR.start.c] > 1e-6) {
+          FR.firstReachSweep = FR.sweeps;
+        }
+        updateFrUI();
+      }
+
+      function frConverge() {
+        const maxSweeps = FR.mode === 'options' ? 6 : 24;
+        for (let i = 0; i < maxSweeps; i++) {
+          frStepBellmanSweep();
+        }
+      }
+
+      function frStartAnimation() {
+        // Build exact shortest path via doorways: Start(1,1) -> E_NW(2,5) -> S_NE(5,8) -> Goal(9,9)
+        const leg1 = frShortestPath(FR.start, FR.doors.E_NW);
+        const leg2 = frShortestPath(FR.doors.E_NW, FR.doors.S_NE).slice(1);
+        const leg3 = frShortestPath(FR.doors.S_NE, FR.goal).slice(1);
+        FR.animPath = [...leg1, ...leg2, ...leg3];
+        FR.animProgress = 0;
+        FR.animating = true;
+      }
+
+      function updateFrUI() {
+        const isOpt = FR.mode === 'options';
+        const btnPrim = document.getElementById('frModePrim');
+        const btnOpt = document.getElementById('frModeOpt');
+        btnPrim.className = isOpt
+          ? 'btn-pill px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slateMute hover:text-ink'
+          : 'btn-pill px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-mGold/20 text-mGold border border-mGold/45';
+        btnOpt.className = isOpt
+          ? 'btn-pill px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-mBlue/20 text-mBlue border border-mBlue/45'
+          : 'btn-pill px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slateMute hover:text-ink';
+
+        document.getElementById('frSweepsVal').textContent = String(FR.sweeps);
+        document.getElementById('frFirstReach').textContent = FR.firstReachSweep !== null
+          ? 'Start saw goal at sweep ' + FR.firstReachSweep
+          : 'Start sees goal at sweep —';
+
+        const primLen = frShortestPath(FR.start, FR.goal).length - 1;
+        document.getElementById('frHorizonVal').textContent = isOpt ? '3 options' : primLen + ' steps';
+        document.getElementById('frPrimStepsSub').textContent = isOpt
+          ? 'vs. ' + primLen + ' primitive steps (' + (primLen / 3).toFixed(1) + 'x shallower!)'
+          : 'vs. 3 doorway options';
+        document.getElementById('frStartVal').textContent = FR.V[FR.start.r][FR.start.c].toFixed(4);
+        document.getElementById('frPlanSummary').textContent = isOpt
+          ? 'NW → N-Door → E-Door → Goal'
+          : 'R, R, R, D, R, D, D, D, R, R, R, D, D, D, D, R...';
+
+        document.getElementById('frInsightBox').innerHTML = isOpt
+          ? '<strong class="text-mBlue">Options Mode Active:</strong> Each Bellman sweep jumps across an entire room via doorway options ($F(s,o,s\') = \\gamma^k$). Value reaches the start tile in just <strong class="text-mGold">3 sweeps</strong> instead of ' + primLen + '!'
+          : '<strong class="text-mGold">Primitive Mode Active:</strong> Each Bellman sweep only propagates value 1 adjacent cell at a time. Watch how it takes <strong class="text-mRed">' + primLen + ' full sweeps</strong> before the start tile even learns the goal exists!';
+        renderMath(document.getElementById('frInsightBox'));
+
+        updateFrInspector();
+      }
+
+      function updateFrInspector() {
+        const { r, c } = FR.inspected;
+        const room = frRoomOf(r, c);
+        const val = FR.V[r][c];
+        document.getElementById('frInspectCoord').textContent = `(${r}, ${c}) · ${room} · V = ${val.toFixed(3)}`;
+        const opts = frOptCache[r][c];
+        if (!opts || opts.length === 0) {
+          document.getElementById('frInspectBody').textContent = 'Wall tile — impassable boundary.';
+          return;
+        }
+        const list = opts.map((o) => `<span class="inline-block px-2 py-0.5 mr-1.5 mt-1 rounded bg-mBlue/15 border border-mBlue/30 text-mBlue font-monoNum text-[11px]">${o.name} (k=${o.steps})</span>`).join('');
+        document.getElementById('frInspectBody').innerHTML =
+          `Available options with (${r}, ${c}) &isin; <em>I</em>:<div class="mt-1">${list}</div>`;
+      }
+
+      function drawFourRooms(dt) {
+        const { ctx, w, h } = setupCanvas(FR.canvas);
+        ctx.clearRect(0, 0, w, h);
+
+        const pad = 14;
+        const size = Math.min(w, h) - pad * 2;
+        const cell = size / FR.N;
+        const ox = (w - size) / 2;
+        const oy = (h - size) / 2;
+
+        // Draw cells
+        for (let r = 0; r < FR.N; r++) {
+          for (let c = 0; c < FR.N; c++) {
+            const x = ox + c * cell;
+            const y = oy + r * cell;
+            const wall = frIsWall(r, c);
+
+            if (wall) {
+              ctx.fillStyle = COLORS.wall;
+              ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+              ctx.strokeStyle = COLORS.wallStroke;
+              ctx.lineWidth = 1;
+              ctx.strokeRect(x + 1.5, y + 1.5, cell - 3, cell - 3);
+              continue;
+            }
+
+            const v = FR.V[r][c];
+            const isDoor = frRoomOf(r, c).startsWith('DOOR');
+            const isGoal = r === FR.goal.r && c === FR.goal.c;
+            const isStart = r === FR.start.r && c === FR.start.c;
+
+            // Heatmap fill
+            ctx.fillStyle = COLORS.floor;
+            ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+
+            if (v > 0.0001) {
+              const alpha = Math.min(0.68, 0.10 + Math.pow(v, 0.55) * 0.58);
+              ctx.fillStyle = FR.mode === 'options'
+                ? `rgba(88, 196, 221, ${alpha})`
+                : `rgba(244, 208, 63, ${alpha * 0.85})`;
+              ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+            }
+
+            // Doorway tint
+            if (isDoor) {
+              ctx.strokeStyle = 'rgba(244, 208, 63, 0.85)';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(x + 2.5, y + 2.5, cell - 5, cell - 5);
+            } else {
+              ctx.strokeStyle = COLORS.gridLine;
+              ctx.lineWidth = 1;
+              ctx.strokeRect(x + 1, y + 1, cell - 2, cell - 2);
+            }
+
+            // Inspected highlight
+            if (FR.inspected.r === r && FR.inspected.c === c) {
+              ctx.strokeStyle = COLORS.purple;
+              ctx.lineWidth = 2.5;
+              ctx.strokeRect(x + 2, y + 2, cell - 4, cell - 4);
+            }
+
+            // Value label
+            if (isGoal) {
+              ctx.fillStyle = COLORS.green;
+              ctx.beginPath();
+              ctx.arc(x + cell / 2, y + cell / 2, cell * 0.34, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#0b0e14';
+              ctx.font = `bold ${Math.max(10, cell * 0.28)}px "JetBrains Mono", monospace`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('+1', x + cell / 2, y + cell / 2 + 0.5);
+            } else if (isStart) {
+              ctx.fillStyle = COLORS.blue;
+              ctx.beginPath();
+              ctx.arc(x + cell / 2, y + cell / 2, cell * 0.30, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#0b0e14';
+              ctx.font = `bold ${Math.max(10, cell * 0.28)}px "JetBrains Mono", monospace`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('S', x + cell / 2, y + cell / 2 + 0.5);
+            } else if (v > 0.001) {
+              ctx.fillStyle = 'rgba(236, 239, 244, 0.88)';
+              ctx.font = `${Math.max(8, cell * 0.24)}px "JetBrains Mono", monospace`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(v.toFixed(2), x + cell / 2, y + cell / 2);
+            }
+          }
+        }
+
+        // In Options mode, draw elegant curved macro-action arcs between Start -> N-Door -> E-Door -> Goal
+        if (FR.mode === 'options') {
+          const waypoints = [FR.start, FR.doors.E_NW, FR.doors.S_NE, FR.goal];
+          ctx.save();
+          ctx.strokeStyle = 'rgba(92, 208, 179, 0.92)';
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([6, 4]);
+          for (let i = 0; i < waypoints.length - 1; i++) {
+            const p1 = waypoints[i], p2 = waypoints[i + 1];
+            const x1 = ox + (p1.c + 0.5) * cell;
+            const y1 = oy + (p1.r + 0.5) * cell;
+            const x2 = ox + (p2.c + 0.5) * cell;
+            const y2 = oy + (p2.r + 0.5) * cell;
+            const mx = (x1 + x2) / 2 + (i === 1 ? 18 : -10);
+            const my = (y1 + y2) / 2 - 14;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.quadraticCurveTo(mx, my, x2, y2);
+            ctx.stroke();
+
+            // Option step badge
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#0b0e14';
+            ctx.beginPath();
+            ctx.arc(mx, my, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = COLORS.teal;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.fillStyle = COLORS.teal;
+            ctx.font = 'bold 10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('o' + (i + 1), mx, my);
+            ctx.setLineDash([6, 4]);
+            ctx.strokeStyle = 'rgba(92, 208, 179, 0.92)';
+            ctx.lineWidth = 2.6;
+          }
+          ctx.restore();
+        }
+
+        // Animated agent traversal
+        if (FR.animating && FR.animPath.length > 1) {
+          const speed = FR.mode === 'options' ? 11.5 : 5.0;
+          FR.animProgress += dt * speed;
+          const idx = Math.min(FR.animPath.length - 1, Math.floor(FR.animProgress));
+          const frac = Math.min(1, FR.animProgress - idx);
+          const pA = FR.animPath[idx];
+          const pB = FR.animPath[Math.min(FR.animPath.length - 1, idx + 1)];
+          const ax = ox + (pA.c + (pB.c - pA.c) * frac + 0.5) * cell;
+          const ay = oy + (pA.r + (pB.r - pA.r) * frac + 0.5) * cell;
+
+          // Trail
+          ctx.save();
+          ctx.strokeStyle = FR.mode === 'options' ? COLORS.blue : COLORS.gold;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (let i = 0; i <= idx; i++) {
+            const tx = ox + (FR.animPath[i].c + 0.5) * cell;
+            const ty = oy + (FR.animPath[i].r + 0.5) * cell;
+            if (i === 0) ctx.moveTo(tx, ty);
+            else ctx.lineTo(tx, ty);
+          }
+          ctx.lineTo(ax, ay);
+          ctx.stroke();
+
+          // Glowing agent orb
+          ctx.shadowColor = '#ffffff';
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ax, ay, cell * 0.22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          if (FR.animProgress >= FR.animPath.length - 1) {
+            FR.animating = false;
+          }
+        }
+      }
+
+      FR.canvas.addEventListener('click', (e) => {
+        const rect = FR.canvas.getBoundingClientRect();
+        const pad = 14;
+        const size = Math.min(rect.width, rect.height) - pad * 2;
+        const cell = size / FR.N;
+        const ox = (rect.width - size) / 2;
+        const oy = (rect.height - size) / 2;
+        const c = Math.floor((e.clientX - rect.left - ox) / cell);
+        const r = Math.floor((e.clientY - rect.top - oy) / cell);
+        if (r >= 0 && r < FR.N && c >= 0 && c < FR.N && !frIsWall(r, c)) {
+          FR.inspected = { r, c };
+          updateFrInspector();
+        }
+      });
+
+      document.getElementById('frModePrim').addEventListener('click', () => {
+        FR.mode = 'primitive';
+        frReset();
+      });
+      document.getElementById('frModeOpt').addEventListener('click', () => {
+        FR.mode = 'options';
+        frReset();
+      });
+      document.getElementById('frStepSweep').addEventListener('click', frStepBellmanSweep);
+      document.getElementById('frConverge').addEventListener('click', frConverge);
+      document.getElementById('frAnimate').addEventListener('click', frStartAnimation);
+      document.getElementById('frReset').addEventListener('click', frReset);
+
+      /* ===================================================================
+         LAB 2: SMDP DISCOUNT-KERNEL LAB
+      =================================================================== */
+      const SMDP = {
+        canvas: document.getElementById('smdpCanvas'),
+        gamma: 0.90,
+        r: -0.10,
+        p: 0.70,
+        k1: 4,
+        v1: 10.0,
+        k2: 9,
+        v2: 4.0,
+      };
+
+      function smdpGeomSum(gamma, k) {
+        let s = 0;
+        for (let t = 0; t < k; t++) s += Math.pow(gamma, t);
+        return s;
+      }
+
+      function updateSMDP() {
+        SMDP.gamma = parseFloat(document.getElementById('smdpGamma').value);
+        SMDP.r = parseFloat(document.getElementById('smdpReward').value);
+        SMDP.p = parseFloat(document.getElementById('smdpProb').value);
+        SMDP.k1 = parseInt(document.getElementById('smdpK1').value, 10);
+        SMDP.v1 = parseFloat(document.getElementById('smdpV1').value);
+        SMDP.k2 = parseInt(document.getElementById('smdpK2').value, 10);
+        SMDP.v2 = parseFloat(document.getElementById('smdpV2').value);
+
+        document.getElementById('smdpGammaVal').textContent = SMDP.gamma.toFixed(2);
+        document.getElementById('smdpRewardVal').textContent = (SMDP.r >= 0 ? '+' : '') + SMDP.r.toFixed(2);
+        document.getElementById('smdpProbVal').textContent = SMDP.p.toFixed(2);
+        document.getElementById('smdpK1Val').textContent = SMDP.k1 + (SMDP.k1 === 1 ? ' step' : ' steps');
+        document.getElementById('smdpV1Val').textContent = SMDP.v1.toFixed(1);
+        document.getElementById('smdpK2Val').textContent = SMDP.k2 + (SMDP.k2 === 1 ? ' step' : ' steps');
+        document.getElementById('smdpV2Val').textContent = SMDP.v2.toFixed(1);
+
+        const g = SMDP.gamma, p = SMDP.p, r = SMDP.r;
+        const R1 = r * smdpGeomSum(g, SMDP.k1);
+        const R2 = r * smdpGeomSum(g, SMDP.k2);
+        const R = p * R1 + (1 - p) * R2;
+
+        const F1 = p * Math.pow(g, SMDP.k1);
+        const F2 = (1 - p) * Math.pow(g, SMDP.k2);
+        const FSum = F1 + F2;
+
+        // 1-step SMDP backup
+        const Q_smdp = R + F1 * SMDP.v1 + F2 * SMDP.v2;
+
+        // Explicit primitive step-by-step unroll along both trajectories
+        let vChain1 = SMDP.v1;
+        for (let step = 0; step < SMDP.k1; step++) vChain1 = r + g * vChain1;
+        let vChain2 = SMDP.v2;
+        for (let step = 0; step < SMDP.k2; step++) vChain2 = r + g * vChain2;
+        const Q_prim = p * vChain1 + (1 - p) * vChain2;
+
+        document.getElementById('smdpOutR').textContent = R.toFixed(3);
+        document.getElementById('smdpOutF1').textContent = F1.toFixed(3);
+        document.getElementById('smdpOutF2').textContent = F2.toFixed(3);
+        document.getElementById('smdpOutFSum').textContent = FSum.toFixed(3);
+        document.getElementById('smdpContractionNote').textContent = `≤ γ (${g.toFixed(2)})`;
+        document.getElementById('smdpPrimCount').textContent = String(Math.max(SMDP.k1, SMDP.k2));
+        document.getElementById('smdpOutQ').textContent = Q_smdp.toFixed(4);
+        document.getElementById('smdpOutPrimQ').textContent = Q_prim.toFixed(4);
+
+        drawSMDP();
+      }
+
+      function drawSMDP() {
+        const { ctx, w, h } = setupCanvas(SMDP.canvas);
+        ctx.clearRect(0, 0, w, h);
+
+        const sx = 54, sy = h / 2;
+        const ex = w - 72;
+        const y1 = h * 0.27;
+        const y2 = h * 0.73;
+
+        function drawBranch(yEnd, k, prob, color, label, vEnd) {
+          // Curved trajectory backbone
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = 0.25 + 0.75 * prob;
+          ctx.lineWidth = 2 + 2 * prob;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.bezierCurveTo(sx + 55, yEnd, sx + 75, yEnd, ex, yEnd);
+          ctx.stroke();
+
+          // Draw intermediate step ticks & discount height bars
+          const startX = sx + 68;
+          const endX = ex - 28;
+          const span = Math.max(40, endX - startX);
+          for (let t = 0; t < k; t++) {
+            const frac = k === 1 ? 0.5 : t / (k - 1);
+            const px = startX + frac * span;
+            const disc = Math.pow(SMDP.gamma, t);
+            const barH = disc * 34;
+
+            // Discount bar above/below line
+            ctx.fillStyle = color;
+            ctx.globalAlpha = 0.28 + 0.55 * disc;
+            ctx.fillRect(px - 3, yEnd - barH - 6, 6, barH);
+
+            // Step dot
+            ctx.globalAlpha = 0.95;
+            ctx.beginPath();
+            ctx.arc(px, yEnd, 3.3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Probability & gamma^k label
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = color;
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(
+            `p=${prob.toFixed(2)}, k=${k}, γ^k=${Math.pow(SMDP.gamma, k).toFixed(3)}`,
+            sx + 66,
+            yEnd + 22
+          );
+
+          // Terminal node
+          ctx.fillStyle = '#0b0e14';
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(ex, yEnd, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = COLORS.ink;
+          ctx.font = 'bold 12px "STIX Two Text", serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, ex, yEnd - 5);
+          ctx.fillStyle = color;
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.fillText('V=' + vEnd.toFixed(1), ex, yEnd + 9);
+          ctx.restore();
+        }
+
+        drawBranch(y1, SMDP.k1, SMDP.p, COLORS.blue, "s'₁", SMDP.v1);
+        drawBranch(y2, SMDP.k2, 1 - SMDP.p, COLORS.purple, "s'₂", SMDP.v2);
+
+        // Start state node s
+        ctx.save();
+        ctx.shadowColor = COLORS.gold;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = '#0b0e14';
+        ctx.strokeStyle = COLORS.gold;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = COLORS.gold;
+        ctx.font = 'bold 14px "STIX Two Text", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('s, o', sx, sy);
+
+        // Legend for discount bars
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = '11px "Inter", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('Vertical bars show decaying per-step discount weights γ⁰, γ¹, …, γ^(k-1)', 14, 18);
+      }
+
+      ['smdpGamma', 'smdpReward', 'smdpProb', 'smdpK1', 'smdpV1', 'smdpK2', 'smdpV2'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', updateSMDP);
+      });
+      document.getElementById('smdpResetBtn').addEventListener('click', () => {
+        document.getElementById('smdpGamma').value = 0.90;
+        document.getElementById('smdpReward').value = -0.10;
+        document.getElementById('smdpProb').value = 0.70;
+        document.getElementById('smdpK1').value = 4;
+        document.getElementById('smdpV1').value = 10;
+        document.getElementById('smdpK2').value = 9;
+        document.getElementById('smdpV2').value = 4;
+        updateSMDP();
+      });
+
+      /* ===================================================================
+         LAB 3.1: PAC-MAN STATE ABSTRACTION QUIZ
+      =================================================================== */
+      const PM_ROWS = [
+        { name: 'Eat Big Dot', color: 'text-mGold', answer: [false, true, false, false] },
+        { name: 'Eat Dot', color: 'text-mBlue', answer: [true, false, false, false] },
+        { name: 'Eat Ghost', color: 'text-mTeal', answer: [false, false, true, false] },
+        { name: 'Avoid Ghost', color: 'text-mRed', answer: [false, false, true, false] },
+      ];
+      const pmSelected = PM_ROWS.map(() => [false, false, false, false]);
+      let pmChecked = false;
+
+      function renderPacmanQuiz() {
+        const tbody = document.getElementById('pacmanQuizBody');
+        tbody.innerHTML = '';
+        PM_ROWS.forEach((row, ri) => {
+          const tr = document.createElement('tr');
+          const nameTd = document.createElement('td');
+          nameTd.className = `text-left px-3 py-3 rounded-xl bg-obsidian/80 border border-hairline font-semibold ${row.color}`;
+          nameTd.textContent = row.name;
+          tr.appendChild(nameTd);
+
+          for (let ci = 0; ci < 4; ci++) {
+            const td = document.createElement('td');
+            const sel = pmSelected[ri][ci];
+            const ans = row.answer[ci];
+            let cls = 'quiz-cell cursor-pointer rounded-xl border border-hairline bg-obsidian/60 py-3 font-monoNum text-lg font-bold ';
+            let sym = sel ? '✓' : '·';
+
+            if (pmChecked) {
+              if (sel && ans) { cls += 'correct'; sym = '✓'; }
+              else if (sel && !ans) { cls += 'wrong'; sym = '✗'; }
+              else if (!sel && ans) { cls += 'missed'; sym = '✓'; }
+              else { cls += 'text-slateMute/40'; sym = '·'; }
+            } else {
+              cls += sel ? 'selected' : 'text-slateMute/40';
+            }
+
+            td.className = cls;
+            td.textContent = sym;
+            td.addEventListener('click', () => {
+              pmChecked = false;
+              pmSelected[ri][ci] = !pmSelected[ri][ci];
+              renderPacmanQuiz();
+            });
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.getElementById('pmCheckBtn').addEventListener('click', () => {
+        pmChecked = true;
+        let correctCells = 0;
+        let totalRequired = 0;
+        let exactMatches = 0;
+        PM_ROWS.forEach((row, ri) => {
+          for (let ci = 0; ci < 4; ci++) {
+            if (row.answer[ci]) totalRequired++;
+            if (pmSelected[ri][ci] === row.answer[ci]) exactMatches++;
+            if (pmSelected[ri][ci] && row.answer[ci]) correctCells++;
+          }
+        });
+        renderPacmanQuiz();
+        const fb = document.getElementById('pmFeedbackText');
+        if (exactMatches === 16) {
+          fb.innerHTML = '<strong class="text-mGreen">Perfect 16/16!</strong> Every option only tracks its own target object. Notice how narrowing the subgoal collapses the state space automatically!';
+        } else {
+          fb.innerHTML = `<strong class="text-mGold">${exactMatches}/16 cells matched</strong> (${correctCells}/${totalRequired} required features found). Green = right, Red = unnecessary feature, Gold = missed feature. Remember: the <em>higher-level policy</em> checks <code>Scared?</code> to choose between Eat Ghost and Avoid Ghost.`;
+        }
+      });
+
+      document.getElementById('pmRevealBtn').addEventListener('click', () => {
+        PM_ROWS.forEach((row, ri) => {
+          for (let ci = 0; ci < 4; ci++) pmSelected[ri][ci] = row.answer[ci];
+        });
+        pmChecked = true;
+        renderPacmanQuiz();
+        document.getElementById('pmFeedbackText').innerHTML =
+          '<strong class="text-mBlue">Solution Revealed:</strong> Each option needs only the locations of its target object (plus Pac-Man\'s position). Temporal abstraction induces massive <strong class="text-ink">state abstraction</strong>!';
+      });
+
+      document.getElementById('pmResetBtn').addEventListener('click', () => {
+        PM_ROWS.forEach((_, ri) => { pmSelected[ri] = [false, false, false, false]; });
+        pmChecked = false;
+        renderPacmanQuiz();
+        document.getElementById('pmFeedbackText').textContent =
+          'Toggle cells in the matrix to predict the minimal feature set per option. Think narrowly: each option only solves its own subgoal!';
+      });
+
+      /* ===================================================================
+         LAB 3.2: MODULAR RL ARBITRATOR SANDBOX
+      =================================================================== */
+      const ARB_MODULES = [
+        { name: 'Module 1: Eat Ghost', color: '#58C4DD' },
+        { name: 'Module 2: Collect Dots', color: '#F4D03F' },
+        { name: 'Module 3: Avoid Danger', color: '#FC6255' },
+      ];
+      const ARB_ACTIONS = ['Action A (Left)', 'Action B (Up)', 'Action C (Right)'];
+      const ARB_SHORT = ['Action A', 'Action B', 'Action C'];
+
+      const ARB_PRESETS = {
+        compromise: [
+          [10, 6, 0],
+          [0, 6, 10],
+          [6, 5, 0],
+        ],
+        indifferent: [
+          [100, 99, 98],
+          [0, 12, 0],
+          [2, 9, 1],
+        ],
+        negotiated: [
+          [20, 18, 0],
+          [15, 0, 16],
+          [0, 14, 0],
+        ],
+      };
+
+      let arbQ = ARB_PRESETS.compromise.map((r) => r.slice());
+
+      function renderArbMatrix() {
+        const tbody = document.getElementById('arbMatrixBody');
+        tbody.innerHTML = '';
+        ARB_MODULES.forEach((mod, mi) => {
+          const tr = document.createElement('tr');
+
+          const nameTd = document.createElement('td');
+          nameTd.className = 'px-3 py-2.5 rounded-xl bg-obsidian/80 border border-hairline font-semibold text-xs sm:text-sm';
+          nameTd.innerHTML = `<span class="inline-block w-2.5 h-2.5 rounded-full mr-2" style="background:${mod.color}"></span>${mod.name}`;
+          tr.appendChild(nameTd);
+
+          for (let ai = 0; ai < 3; ai++) {
+            const td = document.createElement('td');
+            td.className = 'px-2.5 py-2 rounded-xl bg-obsidian/70 border border-hairline text-center';
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.step = '1';
+            input.value = arbQ[mi][ai];
+            input.className = 'w-20 text-center font-monoNum text-sm font-semibold bg-panelLight border border-hairline rounded-lg py-1 text-ink focus:outline-none focus:border-mBlue';
+            input.addEventListener('input', () => {
+              const v = parseFloat(input.value);
+              arbQ[mi][ai] = isNaN(v) ? 0 : v;
+              updateArbOutputs();
+            });
+            td.appendChild(input);
+            tr.appendChild(td);
+          }
+
+          const stakeTd = document.createElement('td');
+          stakeTd.id = 'arbStakeCell-' + mi;
+          stakeTd.className = 'px-3 py-2 rounded-xl bg-obsidian/70 border border-hairline text-center font-monoNum text-xs';
+          tr.appendChild(stakeTd);
+
+          tbody.appendChild(tr);
+        });
+        updateArbOutputs();
+      }
+
+      function updateArbOutputs() {
+        // Compute each module's best action and W-stake (best Q minus best alternative Q)
+        const modStats = arbQ.map((row, mi) => {
+          const sortedIdx = [0, 1, 2].sort((a, b) => row[b] - row[a]);
+          const bestA = sortedIdx[0];
+          const secondA = sortedIdx[1];
+          const bestQ = row[bestA];
+          const secondQ = row[secondA];
+          // Negotiated W loss if denied its top choice (comparing against next best action)
+          const wLoss = bestQ - secondQ;
+          const cell = document.getElementById('arbStakeCell-' + mi);
+          if (cell) {
+            cell.innerHTML = `<span class="text-ink font-semibold">${ARB_SHORT[bestA]}</span> <span class="text-mPurple">(W = ${wLoss.toFixed(1)})</span>`;
+          }
+          return { mi, bestA, secondA, bestQ, secondQ, wLoss };
+        });
+
+        // 1. Greatest Mass Q: argmax_a sum_m Q_m(s, a)
+        const massSums = [0, 1, 2].map((a) => arbQ[0][a] + arbQ[1][a] + arbQ[2][a]);
+        let massBest = 0;
+        for (let a = 1; a < 3; a++) if (massSums[a] > massSums[massBest]) massBest = a;
+
+        document.getElementById('arbMassWinner').textContent = ARB_SHORT[massBest];
+        document.getElementById('arbMassScores').innerHTML = [0, 1, 2].map((a) => {
+          const win = a === massBest;
+          return `<div class="flex justify-between ${win ? 'text-mGold font-bold' : 'text-slateMute'}"><span>${ARB_ACTIONS[a]}</span><span>sum = ${massSums[a].toFixed(1)}</span></div>`;
+        }).join('');
+        const likedBy = modStats.filter((m) => m.bestA === massBest).length;
+        document.getElementById('arbMassNote').innerHTML = likedBy === 0
+          ? '<span class="text-mRed font-semibold">Weakness Exposed:</span> Picked a compromise action that is <em>nobody\'s</em> first choice!'
+          : likedBy === 1
+            ? 'Compromise winner: preferred by 1 module; note how two opposing modules can push the sum onto a mediocre middle ground.'
+            : `Strong consensus: ${likedBy} modules rank ${ARB_SHORT[massBest]} first.`;
+
+        // 2. Top Q: argmax_a max_m Q_m(s, a)
+        let topMod = 0, topAct = 0, topVal = -Infinity;
+        for (let m = 0; m < 3; m++) {
+          for (let a = 0; a < 3; a++) {
+            if (arbQ[m][a] > topVal) {
+              topVal = arbQ[m][a];
+              topMod = m;
+              topAct = a;
+            }
+          }
+        }
+        document.getElementById('arbTopWinner').textContent = ARB_SHORT[topAct];
+        document.getElementById('arbTopScores').innerHTML = modStats.map((st) => {
+          const win = st.mi === topMod;
+          return `<div class="flex justify-between ${win ? 'text-mRed font-bold' : 'text-slateMute'}"><span>M${st.mi + 1} peak (${ARB_SHORT[st.bestA]})</span><span>${st.bestQ.toFixed(1)}</span></div>`;
+        }).join('');
+        const topSpread = modStats[topMod].wLoss;
+        document.getElementById('arbTopNote').innerHTML = topSpread <= 2.0 && Math.max(...modStats.map((s) => s.wLoss)) > topSpread * 2
+          ? `<span class="text-mRed font-semibold">Weakness Exposed:</span> M${topMod + 1} dominates purely via huge Q scale, even though it barely cares (gap = ${topSpread.toFixed(1)})!`
+          : `M${topMod + 1} wins control with the single highest Q-value (${topVal.toFixed(1)}). Sensitive to unnormalized module scales.`;
+
+        // 3. Negotiated W: module with largest W_m(s) wins and chooses its a_m^*
+        let wWinnerMod = 0;
+        for (let m = 1; m < 3; m++) {
+          if (modStats[m].wLoss > modStats[wWinnerMod].wLoss) wWinnerMod = m;
+        }
+        const wAction = modStats[wWinnerMod].bestA;
+        document.getElementById('arbWWinner').textContent = ARB_SHORT[wAction];
+        document.getElementById('arbWScores').innerHTML = modStats.map((st) => {
+          const win = st.mi === wWinnerMod;
+          return `<div class="flex justify-between ${win ? 'text-mTeal font-bold' : 'text-slateMute'}"><span>M${st.mi + 1} stake &rarr; ${ARB_SHORT[st.bestA]}</span><span>W = ${st.wLoss.toFixed(1)}</span></div>`;
+        }).join('');
+        document.getElementById('arbWNote').innerHTML =
+          `<strong class="text-mTeal">M${wWinnerMod + 1} has the most to lose</strong> (forfeiting ${modStats[wWinnerMod].wLoss.toFixed(1)} if denied ${ARB_SHORT[wAction]}), so W-learning grants it control to minimize regret.`;
+      }
+
+      document.querySelectorAll('.arb-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.preset;
+          if (ARB_PRESETS[key]) {
+            arbQ = ARB_PRESETS[key].map((r) => r.slice());
+            renderArbMatrix();
+          }
+        });
+      });
+
+      /* ===================================================================
+         LAB 4: LIVE 4-PHASE MCTS TREE STEPPER
+      =================================================================== */
+      // Deterministic tree topology (depth 2: root -> 3 children -> 2 grandchildren each = 10 nodes max)
+      // Hidden true rollout means (with mild Gaussian-like noise) so MCTS clearly discovers the best Right branch!
+      const MCTS_SPEC = {
+        id: 'root', label: 's₀', action: 'Root', trueMean: 0.55,
+        children: [
+          {
+            id: 'L', label: 'L', action: 'Left', trueMean: 0.30,
+            children: [
+              { id: 'L1', label: 'L₁', action: 'Left→1', trueMean: 0.22, children: [] },
+              { id: 'L2', label: 'L₂', action: 'Left→2', trueMean: 0.38, children: [] },
+            ],
+          },
+          {
+            id: 'C', label: 'C', action: 'Center', trueMean: 0.52,
+            children: [
+              { id: 'C1', label: 'C₁', action: 'Center→1', trueMean: 0.45, children: [] },
+              { id: 'C2', label: 'C₂', action: 'Center→2', trueMean: 0.58, children: [] },
+            ],
+          },
+          {
+            id: 'R', label: 'R', action: 'Right', trueMean: 0.78,
+            children: [
+              { id: 'R1', label: 'R₁', action: 'Right→1', trueMean: 0.62, children: [] },
+              { id: 'R2', label: 'R₂', action: 'Right→2', trueMean: 0.89, children: [] },
+            ],
+          },
+        ],
+      };
+
+      function cloneMctsNode(spec, parent) {
+        const node = {
+          id: spec.id,
+          label: spec.label,
+          action: spec.action,
+          trueMean: spec.trueMean,
+          parent: parent || null,
+          N: 0,
+          W: 0,
+          expanded: spec.id === 'root',
+          specChildren: spec.children || [],
+          children: [],
+        };
+        return node;
+      }
+
+      const MCTS = {
+        canvas: document.getElementById('mctsCanvas'),
+        root: null,
+        c: 1.41,
+        iterations: 0,
+        phase: 0, // 0=Ready/Selection, 1=Expansion, 2=Simulation, 3=Backprop
+        selPath: [],
+        expandedNode: null,
+        rolloutReward: null,
+        backpropPath: [],
+        rngSeed: 42,
+      };
+
+      function mctsRand() {
+        // Mulberry32 deterministic PRNG so reset gives clean, reproducible pedagogical demos
+        MCTS.rngSeed |= 0;
+        MCTS.rngSeed = (MCTS.rngSeed + 0x6D2B79F5) | 0;
+        let t = Math.imul(MCTS.rngSeed ^ (MCTS.rngSeed >>> 15), 1 | MCTS.rngSeed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      }
+
+      function mctsUct(node, parentN) {
+        if (node.N === 0) return Infinity;
+        const q = node.W / node.N;
+        return q + MCTS.c * Math.sqrt(Math.log(Math.max(1, parentN)) / node.N);
+      }
+
+      function mctsReset() {
+        MCTS.root = cloneMctsNode(MCTS_SPEC, null);
+        MCTS.iterations = 0;
+        MCTS.phase = 0;
+        MCTS.selPath = [];
+        MCTS.expandedNode = null;
+        MCTS.rolloutReward = null;
+        MCTS.backpropPath = [];
+        MCTS.rngSeed = 42;
+        updateMctsPhaseHighlight(-1);
+        document.getElementById('mctsPhaseBadge').textContent = 'Ready';
+        document.getElementById('mctsLogText').innerHTML =
+          'Click <strong class="text-mBlue">Next Phase</strong> to watch UCT descend from $s_0$, expand a frontier child, run a simulated rollout, and backpropagate the return.';
+        renderMath(document.getElementById('mctsLogText'));
+        updateMctsStats();
+        drawMCTS();
+      }
+
+      function updateMctsPhaseHighlight(activeIdx) {
+        const borders = ['border-mBlue', 'border-mGold', 'border-mPurple', 'border-mGreen'];
+        for (let i = 0; i < 4; i++) {
+          const el = document.getElementById('mctsPhaseCard' + i);
+          if (!el) continue;
+          el.classList.remove('border-mBlue', 'border-mGold', 'border-mPurple', 'border-mGreen', 'bg-panelLight');
+          if (i === activeIdx) {
+            el.classList.add(borders[i], 'bg-panelLight');
+          } else {
+            el.classList.add('border-hairline');
+          }
+        }
+      }
+
+      function mctsDoSelection() {
+        MCTS.expandedNode = null;
+        MCTS.rolloutReward = null;
+        MCTS.backpropPath = [];
+        const path = [MCTS.root];
+        let cur = MCTS.root;
+        while (cur.children.length === cur.specChildren.length && cur.children.length > 0) {
+          let bestChild = cur.children[0];
+          let bestScore = -Infinity;
+          for (const ch of cur.children) {
+            const sc = mctsUct(ch, cur.N);
+            if (sc > bestScore) {
+              bestScore = sc;
+              bestChild = ch;
+            }
+          }
+          cur = bestChild;
+          path.push(cur);
+        }
+        MCTS.selPath = path;
+        MCTS.phase = 1;
+        updateMctsPhaseHighlight(0);
+        document.getElementById('mctsPhaseBadge').textContent = '1. Selection';
+        const leaf = path[path.length - 1];
+        document.getElementById('mctsLogText').innerHTML =
+          `Followed highest UCT along <strong class="text-mBlue font-monoNum">${path.map((n) => n.label).join(' &rarr; ')}</strong>. Stopped at <strong class="text-ink">${leaf.label}</strong> (${leaf.children.length < leaf.specChildren.length ? 'has untried actions' : 'depth-2 frontier leaf'}).`;
+      }
+
+      function mctsDoExpansion() {
+        const leaf = MCTS.selPath[MCTS.selPath.length - 1];
+        if (leaf.children.length < leaf.specChildren.length) {
+          const nextSpec = leaf.specChildren[leaf.children.length];
+          const child = cloneMctsNode(nextSpec, leaf);
+          child.expanded = true;
+          leaf.children.push(child);
+          MCTS.expandedNode = child;
+          MCTS.selPath.push(child);
+          document.getElementById('mctsLogText').innerHTML =
+            `Expanded new frontier child <strong class="text-mGold font-monoNum">${child.label}</strong> (${child.action}) from parent ${leaf.label}.`;
+        } else {
+          MCTS.expandedNode = leaf;
+          document.getElementById('mctsLogText').innerHTML =
+            `Node <strong class="text-mGold font-monoNum">${leaf.label}</strong> is already a terminal leaf in our tree — proceeding straight to Simulation from ${leaf.label}.`;
+        }
+        MCTS.phase = 2;
+        updateMctsPhaseHighlight(1);
+        document.getElementById('mctsPhaseBadge').textContent = '2. Expansion';
+      }
+
+      function mctsDoSimulation() {
+        const node = MCTS.expandedNode || MCTS.selPath[MCTS.selPath.length - 1];
+        // Sample stochastic rollout return around node.trueMean clipped to [0, 1]
+        const noise = (mctsRand() + mctsRand() - 1) * 0.24;
+        const G = Math.max(0.02, Math.min(0.99, node.trueMean + noise));
+        MCTS.rolloutReward = G;
+        MCTS.phase = 3;
+        updateMctsPhaseHighlight(2);
+        document.getElementById('mctsPhaseBadge').textContent = '3. Simulation';
+        document.getElementById('mctsLogText').innerHTML =
+          `Simulated rollout from <strong class="text-mPurple font-monoNum">${node.label}</strong> yielded discounted return <strong class="text-mPurple font-monoNum">G = ${G.toFixed(3)}</strong>.`;
+      }
+
+      function mctsDoBackprop() {
+        const G = MCTS.rolloutReward;
+        const path = MCTS.selPath;
+        for (const n of path) {
+          n.N += 1;
+          n.W += G;
+        }
+        MCTS.backpropPath = path.slice();
+        MCTS.iterations += 1;
+        MCTS.phase = 0;
+        updateMctsPhaseHighlight(3);
+        document.getElementById('mctsPhaseBadge').textContent = '4. Backprop';
+        document.getElementById('mctsLogText').innerHTML =
+          `Backpropagated <strong class="text-mGreen font-monoNum">G = ${G.toFixed(3)}</strong> up <strong class="text-mGreen font-monoNum">${path.slice().reverse().map((n) => n.label).join(' &rarr; ')}</strong>, incrementing $N$ and updating $\\bar{Q}$.`;
+        renderMath(document.getElementById('mctsLogText'));
+      }
+
+      function mctsStepOnePhase() {
+        if (MCTS.phase === 0) mctsDoSelection();
+        else if (MCTS.phase === 1) mctsDoExpansion();
+        else if (MCTS.phase === 2) mctsDoSimulation();
+        else mctsDoBackprop();
+        updateMctsStats();
+        drawMCTS();
+      }
+
+      function mctsRunIterations(count) {
+        for (let i = 0; i < count; i++) {
+          while (true) {
+            if (MCTS.phase === 0) mctsDoSelection();
+            else if (MCTS.phase === 1) mctsDoExpansion();
+            else if (MCTS.phase === 2) mctsDoSimulation();
+            else {
+              mctsDoBackprop();
+              break;
+            }
+          }
+        }
+        updateMctsStats();
+        drawMCTS();
+      }
+
+      function updateMctsStats() {
+        document.getElementById('mctsIterCount').textContent = String(MCTS.iterations);
+        const kids = MCTS.root.children;
+        if (kids.length === 0) {
+          document.getElementById('mctsBestAction').textContent = '—';
+          document.getElementById('mctsRootUctList').innerHTML = '<div class="text-slateMute">No children expanded yet.</div>';
+          return;
+        }
+        let best = kids[0];
+        for (const ch of kids) {
+          if ((ch.W / Math.max(1, ch.N)) > (best.W / Math.max(1, best.N))) best = ch;
+        }
+        document.getElementById('mctsBestAction').textContent = `${best.action} (${(best.W / Math.max(1, best.N)).toFixed(2)})`;
+
+        const listHtml = MCTS.root.specChildren.map((spec) => {
+          const ch = kids.find((k) => k.id === spec.id);
+          if (!ch) {
+            return `<div class="flex justify-between text-slateMute"><span>${spec.action}</span><span>Unexpanded (UCT = &infin;)</span></div>`;
+          }
+          const q = ch.N > 0 ? ch.W / ch.N : 0;
+          const uct = mctsUct(ch, MCTS.root.N);
+          const isBest = ch.id === best.id;
+          return `<div class="flex justify-between ${isBest ? 'text-mGreen font-semibold' : 'text-slateMute'}">
+            <span>${ch.action} (N=${ch.N})</span>
+            <span>Q=${q.toFixed(2)} &middot; UCT=${isFinite(uct) ? uct.toFixed(2) : '&infin;'}</span>
+          </div>`;
+        }).join('');
+        document.getElementById('mctsRootUctList').innerHTML = listHtml;
+      }
+
+      function drawMCTS() {
+        const { ctx, w, h } = setupCanvas(MCTS.canvas);
+        ctx.clearRect(0, 0, w, h);
+
+        // Compute fixed aesthetic coordinates for all potential tree positions
+        const pos = {
+          root: { x: w * 0.50, y: 54 },
+          L: { x: w * 0.20, y: 168 },
+          C: { x: w * 0.50, y: 168 },
+          R: { x: w * 0.80, y: 168 },
+          L1: { x: w * 0.11, y: 286 },
+          L2: { x: w * 0.29, y: 286 },
+          C1: { x: w * 0.41, y: 286 },
+          C2: { x: w * 0.59, y: 286 },
+          R1: { x: w * 0.71, y: 286 },
+          R2: { x: w * 0.89, y: 286 },
+        };
+
+        const selIds = new Set(MCTS.selPath.map((n) => n.id));
+        const bpIds = new Set(MCTS.backpropPath.map((n) => n.id));
+
+        // Draw faint ghost slots for unexpanded nodes so structure is crystal clear
+        function drawGhostEdges(spec) {
+          for (const ch of spec.children || []) {
+            const p1 = pos[spec.id], p2 = pos[ch.id];
+            ctx.save();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.13)';
+            ctx.setLineDash([4, 5]);
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+            ctx.restore();
+            drawGhostEdges(ch);
+          }
+        }
+        drawGhostEdges(MCTS_SPEC);
+
+        // Draw actual expanded tree edges & nodes
+        function drawEdges(node) {
+          const p1 = pos[node.id];
+          for (const ch of node.children) {
+            const p2 = pos[ch.id];
+            const inBp = bpIds.has(node.id) && bpIds.has(ch.id);
+            const inSel = selIds.has(node.id) && selIds.has(ch.id);
+            ctx.save();
+            ctx.strokeStyle = inBp ? COLORS.green : inSel ? COLORS.blue : '#33415c';
+            ctx.lineWidth = inBp || inSel ? 3.2 : Math.min(5, 1.4 + Math.log2(1 + ch.N) * 0.7);
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+            ctx.restore();
+            drawEdges(ch);
+          }
+        }
+        drawEdges(MCTS.root);
+
+        // If in Simulation phase, draw dashed rollout wave below expanded node
+        if (MCTS.phase === 3 && MCTS.expandedNode && MCTS.rolloutReward !== null) {
+          const p = pos[MCTS.expandedNode.id];
+          ctx.save();
+          ctx.strokeStyle = COLORS.purple;
+          ctx.lineWidth = 2.4;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y + 24);
+          ctx.bezierCurveTo(p.x - 16, p.y + 42, p.x + 16, p.y + 56, p.x, Math.min(h - 22, p.y + 72));
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = COLORS.purple;
+          ctx.font = 'bold 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`G = ${MCTS.rolloutReward.toFixed(2)}`, p.x, Math.min(h - 8, p.y + 84));
+          ctx.restore();
+        }
+
+        function drawNodes(node) {
+          const p = pos[node.id];
+          const isExp = MCTS.expandedNode && MCTS.expandedNode.id === node.id && (MCTS.phase === 2 || MCTS.phase === 3);
+          const inBp = bpIds.has(node.id);
+          const inSel = selIds.has(node.id);
+          const r = node.id === 'root' ? 28 : 24;
+
+          ctx.save();
+          if (isExp || inBp || inSel) {
+            ctx.shadowColor = isExp ? COLORS.gold : inBp ? COLORS.green : COLORS.blue;
+            ctx.shadowBlur = 16;
+          }
+          ctx.fillStyle = '#0e1422';
+          ctx.strokeStyle = isExp ? COLORS.gold : inBp ? COLORS.green : inSel ? COLORS.blue : '#425275';
+          ctx.lineWidth = isExp || inBp || inSel ? 2.8 : 1.8;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          // Node label + mean Q + N
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = COLORS.ink;
+          ctx.font = 'bold 12px "JetBrains Mono", monospace';
+          ctx.fillText(node.label, p.x, p.y - 8);
+
+          const qStr = node.N > 0 ? (node.W / node.N).toFixed(2) : '—';
+          ctx.fillStyle = node.N > 0 ? COLORS.teal : COLORS.muted;
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.fillText(`Q:${qStr}`, p.x, p.y + 4);
+
+          ctx.fillStyle = COLORS.blue;
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.fillText(`N=${node.N}`, p.x, p.y + 15);
+
+          for (const ch of node.children) drawNodes(ch);
+        }
+        drawNodes(MCTS.root);
+      }
+
+      document.getElementById('mctsStepPhase').addEventListener('click', mctsStepOnePhase);
+      document.getElementById('mctsIter1').addEventListener('click', () => mctsRunIterations(1));
+      document.getElementById('mctsIter10').addEventListener('click', () => mctsRunIterations(10));
+      document.getElementById('mctsIter50').addEventListener('click', () => mctsRunIterations(50));
+      document.getElementById('mctsReset').addEventListener('click', mctsReset);
+      document.getElementById('mctsCSlider').addEventListener('input', (e) => {
+        MCTS.c = parseFloat(e.target.value);
+        document.getElementById('mctsCVal').textContent = MCTS.c.toFixed(2);
+        updateMctsStats();
+      });
+
+      /* -------------------------------------------------------------------
+         HORIZON COMPRESSION CALCULATOR (OPTIONS + MCTS)
+      ------------------------------------------------------------------- */
+      function updateHorizonCalc() {
+        const H = parseInt(document.getElementById('hcHSlider').value, 10);
+        const k = parseInt(document.getElementById('hcKSlider').value, 10);
+        document.getElementById('hcHVal').textContent = String(H);
+        document.getElementById('hcKVal').textContent = String(k);
+        const prim = Math.pow(3, H);
+        const effH = Math.ceil(H / k);
+        const opt = Math.pow(3, effH);
+        const ratio = Math.round(prim / opt);
+        document.getElementById('hcPrimNodes').textContent = prim.toLocaleString();
+        document.getElementById('hcOptNodes').innerHTML = `${opt.toLocaleString()} <span class="text-[11px] font-normal text-mTeal">(${ratio.toLocaleString()}&times; smaller)</span>`;
+      }
+      document.getElementById('hcHSlider').addEventListener('input', updateHorizonCalc);
+      document.getElementById('hcKSlider').addEventListener('input', updateHorizonCalc);
+
+      /* -------------------------------------------------------------------
+         ANIMATION LOOP & INITIALIZATION
+      ------------------------------------------------------------------- */
+      let lastTs = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        drawFourRooms(dt);
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', () => {
+        drawFourRooms(0);
+        drawSMDP();
+        drawMCTS();
+      });
+
+      window.addEventListener('load', () => {
+        frReset();
+        // Start with 3 sweeps in Options mode so the user immediately sees the room-to-room jump!
+        frStepBellmanSweep();
+        frStepBellmanSweep();
+        frStepBellmanSweep();
+
+        updateSMDP();
+        renderPacmanQuiz();
+        renderArbMatrix();
+        mctsReset();
+        // Seed 6 quick MCTS iterations so the tree is immediately alive & legible on load
+        mctsRunIterations(6);
+        updateHorizonCalc();
+        updateScrollSpy();
+
+        renderMath(document.body);
+        setTimeout(() => renderMath(document.body), 450);
+
+        lastTs = performance.now();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>

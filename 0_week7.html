@@ -734,14 +734,14 @@
         <div id="lock-bound" class="scroll-mt-20 space-y-4">
           <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-white">Complexity Proof: Why $\mathcal{O}(n^2 k)$ Is Optimal</h3>
           <p class="essay-p">
-            In a deterministic MDP with $n$ states and $k$ actions, there are exactly $n \cdot k$ state-action edges. Because the shortest path to any reachable unknown edge takes at most $n$ steps, the agent can take at most $n \cdot (n \cdot k) = \mathcal{O}(n^2 k)$ exploration steps before every reachable transition is known. Can any algorithm beat $\Omega(n^2)$? No! The Combination Lock forces any agent to walk $1 + 2 + \dots + n = \frac{n(n+1)}{2} = \Omega(n^2)$ steps — literally the area of a triangle.
+            In a deterministic MDP with $n$ states and $k$ actions, there are exactly $n \cdot k$ state-action edges. Because the shortest path to any reachable unknown edge takes at most $n$ steps, the agent can take at most $n \cdot (n \cdot k) = \mathcal{O}(n^2 k)$ exploration steps before every reachable transition is known. Can any algorithm beat $\Omega(n^2 k)$? No! In the Combination Lock with $k$ actions, an adversary forces the agent to try up to $k-1$ resetting actions at each pin $i$, walking $(k-1)(1 + 2 + \dots + n) = (k-1)\frac{n(n+1)}{2} = \Omega(n^2 k)$ steps — literally $(k-1)$ copies of a triangle's area.
           </p>
 
           <div class="manim-card p-4 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
                 <span class="font-mono text-[11px] uppercase tracking-widest text-manimBlue">Interactive Lab 2.2</span>
-                <h4 class="font-serif text-xl sm:text-2xl font-semibold text-white">Triangular Area Proof: $\sum_{i=1}^n i = \frac{n(n+1)}{2} = \Omega(n^2)$</h4>
+                <h4 class="font-serif text-xl sm:text-2xl font-semibold text-white">Triangular Area Proof: $(k-1)\sum_{i=1}^n i = (k-1)\frac{n(n+1)}{2} = \Omega(n^2 k)$</h4>
               </div>
               <button id="tri-replay" class="btn-manim active">&#8635; Replay Walk</button>
             </div>
@@ -841,7 +841,7 @@
           </p>
 
           <div class="theorem-box px-5 py-3 text-center">
-            $$|T_1 - T_2| \le \alpha, \; |R_1 - R_2| \le \alpha \implies |V_1^\pi(s) - V_2^\pi(s)| \le \frac{\alpha + \gamma \alpha \frac{R_{\max}}{1-\gamma}}{(1-\gamma)^2} \le \epsilon$$
+            $$\|T_1 - T_2\|_1 \le \alpha, \; |R_1 - R_2| \le \alpha \implies |V_1^\pi(s) - V_2^\pi(s)| \le \frac{\alpha + \gamma \alpha \frac{R_{\max}}{1-\gamma}}{1-\gamma} = \frac{\alpha}{1-\gamma} + \frac{\gamma \alpha R_{\max}}{(1-\gamma)^2} \le \epsilon$$
           </div>
 
           <div class="manim-card p-4 sm:p-6">
@@ -890,11 +890,11 @@
               </div>
               <div class="p-3 rounded-xl bg-[#0b0e17] border border-manimRed/35">
                 <div class="text-[10px] text-manimMuted uppercase">Guaranteed Value Error Bound</div>
-                <div id="sim-bound" class="text-base font-bold text-manimRed mt-0.5">&le; 2.50</div>
+                <div id="sim-bound" class="text-base font-bold text-manimRed mt-0.5">&le; 0.50</div>
               </div>
               <div class="p-3 rounded-xl bg-[#0b0e17] border border-manimGreen/35">
                 <div class="text-[10px] text-manimMuted uppercase">$\alpha$ Needed for $\epsilon = 0.5$</div>
-                <div id="sim-req-alpha" class="text-base font-bold text-manimGreen mt-0.5">0.0040</div>
+                <div id="sim-req-alpha" class="text-base font-bold text-manimGreen mt-0.5">0.0200</div>
               </div>
             </div>
             <p class="font-sans text-xs text-manimMuted mt-3 leading-relaxed">
@@ -963,7 +963,7 @@
             <ul class="space-y-1.5 text-xs text-manimText">
               <li>&bull; Value Iteration &amp; Policy Iteration</li>
               <li>&bull; Requires known $T$ and $R$</li>
-              <li>&bull; Solved in polynomial time</li>
+              <li>&bull; Polynomial time for <em>fixed</em> $\gamma$ (see Week 8 LP analysis)</li>
             </ul>
           </div>
 
@@ -1112,7 +1112,7 @@
                 </tr>
                 <tr class="hover:bg-white/[0.02]">
                   <td class="py-3 px-5 font-semibold text-manimBlue">Deterministic Bound</td>
-                  <td class="py-3 px-5">$\mathcal{O}(n^2 k)$ steps to explore completely — proven tight ($\Omega(n^2)$) by the Combination Lock triangle.</td>
+                  <td class="py-3 px-5">$\mathcal{O}(n^2 k)$ steps to explore completely — proven tight ($\Omega(n^2 k)$) by the Combination Lock triangle.</td>
                 </tr>
                 <tr class="hover:bg-white/[0.02]">
                   <td class="py-3 px-5 font-semibold text-manimRed">Simulation Lemma</td>
@@ -1131,7 +1131,14 @@
           </div>
         </div>
 
-        <footer class="text-center font-sans text-xs text-manimMuted pt-4 pb-8">
+        
+    <!-- Previous / Next Week Navigation -->
+    <nav class="cs7642-week-nav" aria-label="Week navigation" style="max-width:1280px;margin:2.5rem auto 1.5rem;padding:16px 20px;border-radius:16px;background:linear-gradient(160deg,rgba(20,27,42,0.9),rgba(11,14,20,0.96));border:1px solid rgba(88,196,221,0.2);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+      <a href="0_week6.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(88,196,221,0.28);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span style="color:#58C4DD;font-family:'JetBrains Mono',monospace;">&larr; W06</span><span>POMDPs</span></a>
+      <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;background:rgba(88,196,221,0.1);border:1px solid rgba(88,196,221,0.35);color:#58C4DD;text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">All 14 Weeks</a>
+      <a href="0_week8.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(244,208,63,0.35);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span>Exact MDPs & LP</span><span style="color:#F4D03F;font-family:'JetBrains Mono',monospace;">W08 &rarr;</span></a>
+    </nav>
+<footer class="text-center font-sans text-xs text-manimMuted pt-4 pb-8">
           Crafted as an interactive Manim-inspired visual companion for Georgia Tech CS 7642 &middot; Week 7 Lecture.
         </footer>
       </section>
@@ -1825,9 +1832,9 @@
       'dw-fb': {
         title: 'Do Well $\\implies$ Find Best (Pigeonhole Principle)',
         color: 'text-manimGreen',
-        body: 'Suppose after $\\tau$ steps your average reward is within $\\epsilon/2$ of optimal. Which arm should you output as "best"? Return the <strong>plurality arm</strong> (the one pulled most often). By the Pigeonhole Principle, if all arms pulled frequently were bad, your average reward could never have been high!',
-        math: '$$\\text{Plurality arm pulled } \\ge \\frac{\\tau}{k} \\text{ times} \\implies \\mu_{\\text{plurality}} \\ge \\mu^* - \\epsilon$$',
-        visual: '<div class="flex items-center gap-1 h-4 mt-2 rounded overflow-hidden font-mono text-[10px]"><div class="w-[10%] bg-slate-600 text-center">a1</div><div class="w-[12%] bg-slate-600 text-center">a2</div><div class="flex-1 bg-manimGreen/85 text-obsidian text-center font-bold">Plurality Arm (Must be &epsilon;-optimal!)</div></div>',
+        body: 'Run the Do Well algorithm with tighter accuracy <strong>$\\epsilon/k$</strong>: after $\\tau$ steps, your average reward is at least $\\mu^* - \\epsilon/k$. Return the <strong>plurality arm</strong> (the one pulled most often). By the Pigeonhole Principle, it was pulled at least $\\tau/k$ times—so it must satisfy $\\mu_{\\text{plurality}} \\ge \\mu^* - \\epsilon$ (otherwise losing $&gt; \\epsilon$ on at least $1/k$ of pulls would drop the overall average below $\\mu^* - \\epsilon/k$)!',
+        math: '$$\\text{Avg} \\ge \\mu^* - \\frac{\\epsilon}{k} \\;\\land\\; \\text{Plurality pulls} \\ge \\frac{\\tau}{k} \\implies \\mu_{\\text{plurality}} \\ge \\mu^* - \\epsilon$$',
+        visual: '<div class="flex items-center gap-1 h-4 mt-2 rounded overflow-hidden font-mono text-[10px]"><div class="w-[10%] bg-slate-600 text-center">a1</div><div class="w-[12%] bg-slate-600 text-center">a2</div><div class="flex-1 bg-manimGreen/85 text-obsidian text-center font-bold">Plurality Arm (≥ τ/k pulls ⇒ ε-optimal!)</div></div>',
       },
       'node-fb': null,
       'node-fm': null,
@@ -2455,7 +2462,7 @@
         ctx.font = '600 12px JetBrains Mono, monospace';
         ctx.fillStyle = C.yellow;
         ctx.textAlign = 'right';
-        ctx.fillText(`Area = ½ n(n+1) = Ω(n²)`, w - padR, padT + 20);
+        ctx.fillText(`Total = (k−1)·½ n(n+1) = Ω(n²k)`, w - padR, padT + 20);
       }
     });
 
@@ -2651,9 +2658,9 @@
     function updateSimLemma() {
       const { alpha, gamma, rmax } = simState;
       const vmax = rmax / (1 - gamma);
-      const bound = (alpha + gamma * alpha * vmax) / Math.pow(1 - gamma, 2);
+      const bound = (alpha + gamma * alpha * vmax) / (1 - gamma);
       // Required alpha to keep bound <= 0.5
-      const factor = (1 + gamma * vmax) / Math.pow(1 - gamma, 2);
+      const factor = (1 + gamma * vmax) / (1 - gamma);
       const reqAlpha = 0.5 / factor;
 
       document.getElementById('sim-alpha-val').textContent = alpha.toFixed(3);
@@ -2670,7 +2677,7 @@
       drawManimBackdrop(ctx, w, h, 30);
       const { alpha, gamma, rmax } = simState;
       const vmax = rmax / (1 - gamma);
-      const bound = (alpha + gamma * alpha * vmax) / Math.pow(1 - gamma, 2);
+      const bound = (alpha + gamma * alpha * vmax) / (1 - gamma);
 
       // Left 65%: Cumulative Discounted Value & Error Envelope over horizon t = 0..25
       const splitX = w * 0.65;

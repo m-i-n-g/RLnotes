@@ -499,7 +499,7 @@
       to { stroke-dashoffset: -22; }
     }
 
-    /* Stochastic Folding Animation */
+    /* Stochastic Folding & Minimax Solve Animation */
     .chance-sub {
       transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
       transform-box: fill-box;
@@ -526,6 +526,28 @@
     .folded .folded-badge {
       opacity: 1;
       transform: scale(1);
+    }
+    .solved-badge {
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.4s ease 0.1s, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .solved .solved-badge {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .s2-edge {
+      transition: stroke 0.35s ease, stroke-width 0.35s ease, opacity 0.35s ease;
+    }
+    .solved .s2-opt-edge {
+      stroke: #f7d046;
+      stroke-width: 4.5;
+      filter: drop-shadow(0 0 7px rgba(247, 208, 70, 0.85));
+    }
+    .solved .s2-dim-edge {
+      opacity: 0.28;
     }
 
     /* Information Set Pulse */
@@ -1130,106 +1152,141 @@
         <div class="card">
           <div class="flex-between">
             <div>
-              <h3 style="font-size:1.35rem;">Interactive Chance-Node Collapse</h3>
-              <p style="font-size:0.88rem; margin-top:4px;">Toggle folding to watch probabilistic sub-trees contract into deterministic expected-value leaves.</p>
+              <h3 style="font-size:1.35rem;">Interactive 2-Player Stochastic Game Tree (Chance-Node Collapse)</h3>
+              <p style="font-size:0.88rem; margin-top:4px;">Player <strong class="c-blue">A (MAX)</strong> moves first; if A goes Right, Player <strong class="c-red">B (MIN)</strong> responds. Fold the purple chance nodes into expected values, then solve by Minimax!</p>
             </div>
-            <button id="foldBtn" class="btn btn-purple" onclick="toggleChanceFold()">&#9889; Fold Chance Nodes</button>
+            <div class="btn-row">
+              <button id="s2Btn0" class="btn btn-blue" onclick="setStochasticStep(0)">1. Full Tree</button>
+              <button id="s2Btn1" class="btn" onclick="setStochasticStep(1)">&#9889; 2. Fold Chance</button>
+              <button id="s2Btn2" class="btn" onclick="setStochasticStep(2)">&#9733; 3. Solve Minimax</button>
+            </div>
           </div>
 
           <div id="stochasticStage" class="inner-stage">
-            <svg viewBox="0 0 760 315">
-              <!-- Root A -> Left Chance, Middle Chance, Right Deterministic -->
-              <line x1="380" y1="46" x2="175" y2="136" stroke="#58c4dd" stroke-width="3" />
-              <line x1="380" y1="46" x2="430" y2="136" stroke="#58c4dd" stroke-width="3" />
-              <line x1="380" y1="46" x2="645" y2="136" stroke="#58c4dd" stroke-width="3" />
+            <svg viewBox="0 0 760 365">
+              <!-- Root A -> Left Chance (C1) and Right Player B (MIN) -->
+              <line id="s2-edge-AL" class="s2-edge s2-dim-edge" x1="340" y1="42" x2="165" y2="134" stroke="#58c4dd" stroke-width="3" />
+              <line id="s2-edge-AR" class="s2-edge s2-opt-edge" x1="340" y1="42" x2="525" y2="134" stroke="#58c4dd" stroke-width="3" />
 
-              <!-- Branch Titles -->
-              <rect x="210" y="74" width="90" height="22" rx="6" fill="#0d1118" stroke="#58c4dd" stroke-opacity="0.4" />
-              <text x="255" y="89" text-anchor="middle" fill="#58c4dd" font-family="monospace" font-size="11">Left Branch</text>
+              <!-- A Branch Labels -->
+              <rect x="215" y="72" width="54" height="22" rx="6" fill="#0d1118" stroke="#58c4dd" stroke-opacity="0.45" />
+              <text x="242" y="87" text-anchor="middle" fill="#58c4dd" font-family="monospace" font-size="11" font-weight="700">A: L</text>
 
-              <rect x="366" y="74" width="98" height="22" rx="6" fill="#0d1118" stroke="#58c4dd" stroke-opacity="0.4" />
-              <text x="415" y="89" text-anchor="middle" fill="#58c4dd" font-family="monospace" font-size="11">Middle Branch</text>
+              <rect x="424" y="72" width="54" height="22" rx="6" fill="#0d1118" stroke="#58c4dd" stroke-opacity="0.45" />
+              <text x="451" y="87" text-anchor="middle" fill="#58c4dd" font-family="monospace" font-size="11" font-weight="700">A: R</text>
 
-              <rect x="502" y="74" width="94" height="22" rx="6" fill="#0d1118" stroke="#58c4dd" stroke-opacity="0.4" />
-              <text x="549" y="89" text-anchor="middle" fill="#58c4dd" font-family="monospace" font-size="11">Right Branch</text>
+              <!-- Player B -> Left Chance (C2) and Right Deterministic Leaf (+3) -->
+              <line id="s2-edge-BL" class="s2-edge s2-opt-edge" x1="525" y1="134" x2="425" y2="224" stroke="#fc6255" stroke-width="3" />
+              <line id="s2-edge-BR" class="s2-edge s2-dim-edge" x1="525" y1="134" x2="645" y2="224" stroke="#fc6255" stroke-width="3" />
 
-              <!-- Collapsible Probabilistic Sub-branches -->
+              <!-- B Branch Labels -->
+              <rect x="438" y="164" width="54" height="22" rx="6" fill="#0d1118" stroke="#fc6255" stroke-opacity="0.45" />
+              <text x="465" y="179" text-anchor="middle" fill="#fc6255" font-family="monospace" font-size="11" font-weight="700">B: L</text>
+
+              <rect x="572" y="164" width="54" height="22" rx="6" fill="#0d1118" stroke="#fc6255" stroke-opacity="0.45" />
+              <text x="599" y="179" text-anchor="middle" fill="#fc6255" font-family="monospace" font-size="11" font-weight="700">B: R</text>
+
+              <!-- Collapsible Probabilistic Sub-branches: C1 -->
               <g class="chance-sub">
-                <!-- Left Chance: 0.5(+4) + 0.5(-20) -->
-                <line x1="175" y1="136" x2="90"  y2="246" stroke="#b689ff" stroke-width="2.5" stroke-dasharray="5 4" />
-                <line x1="175" y1="136" x2="260" y2="246" stroke="#b689ff" stroke-width="2.5" stroke-dasharray="5 4" />
-                <rect x="104" y="178" width="42" height="20" rx="5" fill="#0d1118" />
-                <text x="125" y="192" text-anchor="middle" fill="#b689ff" font-family="monospace" font-size="12" font-weight="700">0.5</text>
-                <rect x="206" y="178" width="42" height="20" rx="5" fill="#0d1118" />
-                <text x="227" y="192" text-anchor="middle" fill="#b689ff" font-family="monospace" font-size="12" font-weight="700">0.5</text>
+                <!-- C1 (A -> L): 0.5(+4) + 0.5(-20) -->
+                <line x1="165" y1="134" x2="85"  y2="246" stroke="#b689ff" stroke-width="2.5" stroke-dasharray="5 4" />
+                <line x1="165" y1="134" x2="245" y2="246" stroke="#b689ff" stroke-width="2.5" stroke-dasharray="5 4" />
+                <rect x="97"  y="178" width="40" height="20" rx="5" fill="#0d1118" />
+                <text x="117" y="192" text-anchor="middle" fill="#b689ff" font-family="monospace" font-size="12" font-weight="700">0.5</text>
+                <rect x="193" y="178" width="40" height="20" rx="5" fill="#0d1118" />
+                <text x="213" y="192" text-anchor="middle" fill="#b689ff" font-family="monospace" font-size="12" font-weight="700">0.5</text>
 
-                <rect x="62" y="238" width="56" height="34" rx="9" fill="#182030" stroke="#83c167" stroke-width="2" />
-                <text x="90" y="260" text-anchor="middle" fill="#83c167" font-family="monospace" font-weight="700" font-size="15">+4</text>
-                <rect x="232" y="238" width="56" height="34" rx="9" fill="#182030" stroke="#fc6255" stroke-width="2" />
-                <text x="260" y="260" text-anchor="middle" fill="#fc6255" font-family="monospace" font-weight="700" font-size="15">-20</text>
-
-                <!-- Middle Chance: 0.8(-5) + 0.2(+10) -->
-                <line x1="430" y1="136" x2="355" y2="246" stroke="#b689ff" stroke-width="2.5" stroke-dasharray="5 4" />
-                <line x1="430" y1="136" x2="505" y2="246" stroke="#b689ff" stroke-width="2.5" stroke-dasharray="5 4" />
-                <rect x="366" y="178" width="42" height="20" rx="5" fill="#0d1118" />
-                <text x="387" y="192" text-anchor="middle" fill="#b689ff" font-family="monospace" font-size="12" font-weight="700">0.8</text>
-                <rect x="454" y="178" width="42" height="20" rx="5" fill="#0d1118" />
-                <text x="475" y="192" text-anchor="middle" fill="#b689ff" font-family="monospace" font-size="12" font-weight="700">0.2</text>
-
-                <rect x="327" y="238" width="56" height="34" rx="9" fill="#182030" stroke="#fc6255" stroke-width="2" />
-                <text x="355" y="260" text-anchor="middle" fill="#fc6255" font-family="monospace" font-weight="700" font-size="15">-5</text>
-                <rect x="477" y="238" width="56" height="34" rx="9" fill="#182030" stroke="#83c167" stroke-width="2" />
-                <text x="505" y="260" text-anchor="middle" fill="#83c167" font-family="monospace" font-weight="700" font-size="15">+10</text>
+                <rect x="57"  y="238" width="56" height="34" rx="9" fill="#182030" stroke="#83c167" stroke-width="2" />
+                <text x="85"  y="260" text-anchor="middle" fill="#83c167" font-family="monospace" font-weight="700" font-size="15">+4</text>
+                <rect x="217" y="238" width="56" height="34" rx="9" fill="#182030" stroke="#fc6255" stroke-width="2" />
+                <text x="245" y="260" text-anchor="middle" fill="#fc6255" font-family="monospace" font-weight="700" font-size="15">-20</text>
               </g>
 
-              <!-- Root Decision Node -->
-              <circle cx="380" cy="46" r="24" fill="#141923" stroke="#58c4dd" stroke-width="3" />
-              <text x="380" y="51" text-anchor="middle" fill="#58c4dd" font-weight="700" font-size="14">A</text>
+              <!-- Collapsible Probabilistic Sub-branches: C2 -->
+              <g class="chance-sub">
+                <!-- C2 (A -> R -> B -> L): 0.8(-5) + 0.2(+10) -->
+                <line x1="425" y1="224" x2="355" y2="324" stroke="#b689ff" stroke-width="2.5" stroke-dasharray="5 4" />
+                <line x1="425" y1="224" x2="495" y2="324" stroke="#b689ff" stroke-width="2.5" stroke-dasharray="5 4" />
+                <rect x="364" y="264" width="40" height="20" rx="5" fill="#0d1118" />
+                <text x="384" y="278" text-anchor="middle" fill="#b689ff" font-family="monospace" font-size="12" font-weight="700">0.8</text>
+                <rect x="446" y="264" width="40" height="20" rx="5" fill="#0d1118" />
+                <text x="466" y="278" text-anchor="middle" fill="#b689ff" font-family="monospace" font-size="12" font-weight="700">0.2</text>
 
-              <!-- Right Deterministic Baseline Leaf (-5) -->
-              <rect x="605" y="118" width="80" height="40" rx="10" fill="#182030" stroke="#9fb0c7" stroke-width="2" />
-              <text x="645" y="138" text-anchor="middle" fill="#f0f4f8" font-family="monospace" font-weight="700" font-size="16">-5</text>
-              <text x="645" y="152" text-anchor="middle" fill="#9fb0c7" font-size="9">Deterministic</text>
+                <rect x="327" y="314" width="56" height="34" rx="9" fill="#182030" stroke="#fc6255" stroke-width="2" />
+                <text x="355" y="336" text-anchor="middle" fill="#fc6255" font-family="monospace" font-weight="700" font-size="15">-5</text>
+                <rect x="467" y="314" width="56" height="34" rx="9" fill="#182030" stroke="#83c167" stroke-width="2" />
+                <text x="495" y="336" text-anchor="middle" fill="#83c167" font-family="monospace" font-weight="700" font-size="15">+10</text>
+              </g>
+
+              <!-- Root Decision Node: Player A (MAX) -->
+              <circle cx="340" cy="42" r="24" fill="#141923" stroke="#58c4dd" stroke-width="3" />
+              <text x="340" y="40" text-anchor="middle" fill="#58c4dd" font-weight="700" font-size="14">A</text>
+              <text x="340" y="53" text-anchor="middle" fill="#9fb0c7" font-family="monospace" font-size="8.5">MAX</text>
+
+              <!-- Player B Decision Node (MIN) -->
+              <circle cx="525" cy="134" r="24" fill="#141923" stroke="#fc6255" stroke-width="3" />
+              <text x="525" y="132" text-anchor="middle" fill="#fc6255" font-weight="700" font-size="14">B</text>
+              <text x="525" y="145" text-anchor="middle" fill="#f9a8a0" font-family="monospace" font-size="8.5">MIN</text>
+
+              <!-- B -> R Deterministic Leaf (+3) -->
+              <rect x="605" y="203" width="82" height="42" rx="10" fill="#182030" stroke="#83c167" stroke-width="2" />
+              <text x="646" y="224" text-anchor="middle" fill="#83c167" font-family="monospace" font-weight="700" font-size="16">+3</text>
+              <text x="646" y="238" text-anchor="middle" fill="#9fb0c7" font-size="9">Deterministic</text>
 
               <!-- Purple Chance Circles -->
               <g class="chance-circle">
-                <circle cx="175" cy="136" r="26" fill="#1f172e" stroke="#b689ff" stroke-width="3" />
-                <text x="175" y="133" text-anchor="middle" fill="#b689ff" font-weight="700" font-size="13">C&#8321;</text>
-                <text x="175" y="147" text-anchor="middle" fill="#d8b4fe" font-family="monospace" font-size="8.5">CHANCE</text>
+                <circle cx="165" cy="134" r="25" fill="#1f172e" stroke="#b689ff" stroke-width="3" />
+                <text x="165" y="131" text-anchor="middle" fill="#b689ff" font-weight="700" font-size="13">C&#8321;</text>
+                <text x="165" y="145" text-anchor="middle" fill="#d8b4fe" font-family="monospace" font-size="8.5">CHANCE</text>
               </g>
               <g class="chance-circle">
-                <circle cx="430" cy="136" r="26" fill="#1f172e" stroke="#b689ff" stroke-width="3" />
-                <text x="430" y="133" text-anchor="middle" fill="#b689ff" font-weight="700" font-size="13">C&#8322;</text>
-                <text x="430" y="147" text-anchor="middle" fill="#d8b4fe" font-family="monospace" font-size="8.5">CHANCE</text>
+                <circle cx="425" cy="224" r="25" fill="#1f172e" stroke="#b689ff" stroke-width="3" />
+                <text x="425" y="221" text-anchor="middle" fill="#b689ff" font-weight="700" font-size="13">C&#8322;</text>
+                <text x="425" y="235" text-anchor="middle" fill="#d8b4fe" font-family="monospace" font-size="8.5">CHANCE</text>
               </g>
 
               <!-- Folded Expected-Value Badges -->
               <g class="folded-badge">
-                <rect x="122" y="114" width="106" height="46" rx="12" fill="#141923" stroke="#fc6255" stroke-width="3" />
-                <text x="175" y="135" text-anchor="middle" fill="#fc6255" font-family="monospace" font-weight="700" font-size="17">E = -8</text>
-                <text x="175" y="150" text-anchor="middle" fill="#9fb0c7" font-size="9.5">2 - 10 = -8</text>
+                <rect x="110" y="111" width="110" height="46" rx="12" fill="#141923" stroke="#fc6255" stroke-width="3" />
+                <text x="165" y="132" text-anchor="middle" fill="#fc6255" font-family="monospace" font-weight="700" font-size="16">E = -8</text>
+                <text x="165" y="147" text-anchor="middle" fill="#9fb0c7" font-size="9.5">2 &minus; 10 = &minus;8</text>
 
-                <rect x="372" y="114" width="116" height="46" rx="12" fill="#141923" stroke="#83c167" stroke-width="3" filter="drop-shadow(0 0 10px rgba(131,193,103,0.55))" />
-                <text x="430" y="135" text-anchor="middle" fill="#83c167" font-family="monospace" font-weight="700" font-size="17">E = -2 ★</text>
-                <text x="430" y="150" text-anchor="middle" fill="#83c167" font-size="9.5">Best (-2 &gt; -5 &gt; -8)</text>
+                <rect x="370" y="201" width="110" height="46" rx="12" fill="#141923" stroke="#83c167" stroke-width="3" filter="drop-shadow(0 0 8px rgba(131,193,103,0.45))" />
+                <text x="425" y="222" text-anchor="middle" fill="#83c167" font-family="monospace" font-weight="700" font-size="16">E = -2</text>
+                <text x="425" y="237" text-anchor="middle" fill="#9fb0c7" font-size="9.5">&minus;4 + 2 = &minus;2</text>
+              </g>
+
+              <!-- Minimax Solved Badges (Step 3) -->
+              <g class="solved-badge">
+                <!-- B minimizes min(-2, +3) = -2 -->
+                <rect x="560" y="109" width="174" height="48" rx="10" fill="#141923" stroke="#fc6255" stroke-width="2.5" filter="drop-shadow(0 0 8px rgba(252,98,85,0.45))" />
+                <text x="647" y="129" text-anchor="middle" fill="#fc6255" font-family="monospace" font-weight="700" font-size="12.5">B picks L: -2</text>
+                <text x="647" y="146" text-anchor="middle" fill="#f0f4f8" font-family="monospace" font-size="10">min(&minus;2, +3) = &minus;2</text>
+
+                <!-- A maximizes max(-8, -2) = -2 -->
+                <rect x="378" y="18" width="194" height="48" rx="10" fill="#141923" stroke="#f7d046" stroke-width="2.5" filter="drop-shadow(0 0 10px rgba(247,208,70,0.55))" />
+                <text x="475" y="38" text-anchor="middle" fill="#f7d046" font-family="monospace" font-weight="700" font-size="13">A picks R: -2 ★</text>
+                <text x="475" y="55" text-anchor="middle" fill="#83c167" font-family="monospace" font-size="10">max(&minus;8, &minus;2) = &minus;2</text>
               </g>
             </svg>
           </div>
 
           <div class="grid-2">
             <div class="math-block">
-              <div class="mono c-purple" style="font-size:0.72rem; margin-bottom:4px;">LEFT BRANCH EXPECTED VALUE</div>
+              <div class="mono c-purple" style="font-size:0.72rem; margin-bottom:4px;">C&#8321; (A &rarr; L) EXPECTED VALUE</div>
               0.5(+4) + 0.5(&minus;20) = 2 &minus; 10 = <strong class="c-red">&minus;8</strong>
             </div>
             <div class="math-block">
-              <div class="mono c-purple" style="font-size:0.72rem; margin-bottom:4px;">MIDDLE BRANCH EXPECTED VALUE</div>
+              <div class="mono c-purple" style="font-size:0.72rem; margin-bottom:4px;">C&#8322; (A &rarr; R &rarr; B &rarr; L) EXPECTED VALUE</div>
               0.8(&minus;5) + 0.2(+10) = &minus;4 + 2 = <strong class="c-green">&minus;2</strong>
             </div>
           </div>
 
-          <div class="callout">
-            <strong class="c-gold">Key Takeaway:</strong> Randomness alone does <strong>not</strong> break the game.
-            Once chance nodes are folded into expected values, <strong>Minimax &equiv; Maximin</strong> and an optimal <strong>pure strategy</strong> still always exists.
+          <div id="s2StatusNote" class="callout" style="margin-top:14px;">
+            <strong class="c-gold">2-Player Minimax Folding:</strong>
+            First fold each chance node into its expectation (<strong class="c-red">C&#8321; = &minus;8</strong>, <strong class="c-green">C&#8322; = &minus;2</strong>).
+            Then apply standard Minimax backward induction: Player <strong class="c-red">B (MIN)</strong> picks <strong>L</strong> since <span class="mono">min(&minus;2, +3) = &minus;2</span>, and Player <strong class="c-blue">A (MAX)</strong> picks <strong>R</strong> since <span class="mono">max(&minus;8, &minus;2) = &minus;2</span>.
+            Randomness alone does <strong>not</strong> break the game—<strong>Minimax &equiv; Maximin = &minus;2</strong> and an optimal <strong>pure strategy</strong> (<span class="mono">A: R, B: L</span>) still always exists!
           </div>
         </div>
       </section>
@@ -1661,7 +1718,14 @@
           </div>
         </div>
 
-        <footer style="text-align:center; padding-top:8px;" class="mono c-muted">
+        
+    <!-- Previous / Next Week Navigation -->
+    <nav class="cs7642-week-nav" aria-label="Week navigation" style="max-width:1280px;margin:2.5rem auto 1.5rem;padding:16px 20px;border-radius:16px;background:linear-gradient(160deg,rgba(20,27,42,0.9),rgba(11,14,20,0.96));border:1px solid rgba(88,196,221,0.2);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+      <a href="0_week8.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(88,196,221,0.28);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span style="color:#58C4DD;font-family:'JetBrains Mono',monospace;">&larr; W08</span><span>Exact MDPs & LP</span></a>
+      <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;background:rgba(88,196,221,0.1);border:1px solid rgba(88,196,221,0.35);color:#58C4DD;text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">All 14 Weeks</a>
+      <a href="0_week10.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(244,208,63,0.35);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span>Game Theory Reloaded</span><span style="color:#F4D03F;font-family:'JetBrains Mono',monospace;">W10 &rarr;</span></a>
+    </nav>
+<footer style="text-align:center; padding-top:8px;" class="mono c-muted">
           3Blue1Brown (Manim) Style Visual Explainer &bull; Week 9: From RL to Game Theory
         </footer>
       </section>
@@ -1998,20 +2062,30 @@
     }
 
     /* =========================================================================
-       3. SCENE 02: STOCHASTIC CHANCE-NODE FOLDING
+       3. SCENE 02: 2-PLAYER STOCHASTIC CHANCE-NODE FOLDING & MINIMAX SOLVE
        ========================================================================= */
-    let folded = false;
-    function toggleChanceFold() {
-      folded = !folded;
-      document.getElementById('stochasticStage').classList.toggle('folded', folded);
-      const btn = document.getElementById('foldBtn');
-      if (folded) {
-        btn.className = 'btn btn-gold';
-        btn.innerHTML = '&#8634; Expand Tree (Show Probabilities)';
+    let stochasticStep = 0; // 0: Full tree, 1: Fold chance nodes, 2: Minimax solve
+    function setStochasticStep(step) {
+      stochasticStep = step;
+      const stage = document.getElementById('stochasticStage');
+      stage.classList.toggle('folded', step >= 1);
+      stage.classList.toggle('solved', step >= 2);
+
+      document.getElementById('s2Btn0').className = 'btn' + (step === 0 ? ' btn-blue' : '');
+      document.getElementById('s2Btn1').className = 'btn' + (step === 1 ? ' btn-purple' : '');
+      document.getElementById('s2Btn2').className = 'btn' + (step === 2 ? ' btn-gold' : '');
+
+      const note = document.getElementById('s2StatusNote');
+      if (step === 0) {
+        note.innerHTML = `<strong class="c-purple">Step 1 (Full Stochastic Tree):</strong> Player <strong class="c-blue">A (MAX)</strong> chooses <strong>L</strong> (chance node C&#8321;) or <strong>R</strong> (handing control to Player <strong class="c-red">B (MIN)</strong>, who picks between chance node C&#8322; and deterministic leaf <strong class="c-green">+3</strong>). Click <strong>2. Fold Chance</strong> to collapse Nature's moves.`;
+      } else if (step === 1) {
+        note.innerHTML = `<strong class="c-purple">Step 2 (Chance Nodes Folded):</strong> C&#8321; collapses to <strong class="c-red">E = &minus;8</strong> and C&#8322; collapses to <strong class="c-green">E = &minus;2</strong>. The game is now an ordinary deterministic 2-player tree! Click <strong>3. Solve Minimax</strong> to run backward induction.`;
       } else {
-        btn.className = 'btn btn-purple';
-        btn.innerHTML = '&#9889; Fold Chance Nodes';
+        note.innerHTML = `<strong class="c-gold">Step 3 (Minimax Solved):</strong> Player <strong class="c-red">B (MIN)</strong> minimizes <span class="mono">min(&minus;2, +3) = &minus;2</span> (choosing <strong>L</strong>), and Player <strong class="c-blue">A (MAX)</strong> maximizes <span class="mono">max(&minus;8, &minus;2) = &minus;2</span> (choosing <strong>R</strong>). <strong>Minimax &equiv; Maximin = &minus;2</strong> with optimal pure strategy <span class="mono">(A: R, B: L)</span>!`;
       }
+    }
+    function toggleChanceFold() {
+      setStochasticStep((stochasticStep + 1) % 3);
     }
 
     /* =========================================================================

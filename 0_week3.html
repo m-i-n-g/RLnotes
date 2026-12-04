@@ -768,6 +768,10 @@
           <span class="c-green">big enough</span> to overcome any bad initial guess (<span class="math-inline" data-tex="\sum \alpha_T = \infty"></span>), yet
           <span class="c-gold">shrinking fast enough</span> that late random outliers stop shaking your estimate (<span class="math-inline" data-tex="\sum \alpha_T^2 < \infty"></span>). Notice how <span class="c-green font-mono-code">1/T</span> hits the exact target <span class="c-blue font-mono-code">1.90</span> while <span class="c-red font-mono-code">1/T²</span> freezes too early and constant <span class="c-gold font-mono-code">0.15</span> jitters forever!
         </div>
+
+        <div class="narrator-box purple p-4 text-xs sm:text-sm text-[#cbd5e1] leading-relaxed">
+          <strong class="c-purple">Robbins–Monro General p-Series Rule:</strong> For any polynomial schedule <span class="math-inline" data-tex="\alpha_T = 1/T^p"></span>, the first condition <span class="math-inline" data-tex="\sum_{T=1}^\infty T^{-p} = \infty"></span> requires <span class="math-inline" data-tex="p \le 1"></span>, while the second condition <span class="math-inline" data-tex="\sum_{T=1}^\infty T^{-2p} < \infty"></span> requires <span class="math-inline" data-tex="2p > 1 \iff p > \tfrac{1}{2}"></span>. Hence <span class="math-inline" data-tex="\alpha_T = 1/T^p"></span> converges <strong>if and only if</strong> <span class="math-inline" data-tex="p \in (\tfrac{1}{2},\, 1]"></span>—for example, <span class="c-green font-mono-code">1/T^(2/3)</span> converges (often faster empirically than <span class="font-mono-code">1/T</span>), whereas <span class="c-red font-mono-code">1/√T</span> (<span class="font-mono-code">p = 0.5</span>) fails <span class="math-inline" data-tex="\sum \alpha_T^2 < \infty"></span>!
+        </div>
       </div>
     </section>
 
@@ -908,11 +912,16 @@
           </div>
 
           <div class="lg:col-span-4 manim-subcard p-4 flex flex-col justify-between space-y-2">
-            <div class="text-xs font-mono-code uppercase c-red">Unified TD(λ) Rule</div>
+            <div class="text-xs font-mono-code uppercase c-red">Unified TD(λ) Rule (4 Steps)</div>
+            <div class="math-block text-xs" data-tex="\textcolor{#FC6255}{e(s_{t-1})} \leftarrow \textcolor{#FC6255}{e(s_{t-1})} + 1"></div>
             <div class="math-block text-xs" data-tex="\textcolor{#FC6255}{\delta_t} = \textcolor{#F7DC6F}{r_t} + \textcolor{#B48EAD}{\gamma}\textcolor{#58C4DD}{V(s_t)} - \textcolor{#58C4DD}{V(s_{t-1})}"></div>
-            <div class="math-block text-xs" data-tex="\textcolor{#58C4DD}{V(s)} \leftarrow \textcolor{#58C4DD}{V(s)} + \alpha \cdot \textcolor{#FC6255}{\delta_t} \cdot \textcolor{#FC6255}{e(s)}"></div>
-            <div class="math-block text-xs" data-tex="\textcolor{#FC6255}{e(s)} \leftarrow \textcolor{#B48EAD}{\lambda\gamma}\,\textcolor{#FC6255}{e(s)}"></div>
+            <div class="math-block text-xs" data-tex="\textcolor{#58C4DD}{V(s)} \leftarrow \textcolor{#58C4DD}{V(s)} + \alpha \cdot \textcolor{#FC6255}{\delta_t} \cdot \textcolor{#FC6255}{e(s)} \;\;\forall s"></div>
+            <div class="math-block text-xs" data-tex="\textcolor{#FC6255}{e(s)} \leftarrow \textcolor{#B48EAD}{\lambda\gamma}\,\textcolor{#FC6255}{e(s)} \;\;\forall s"></div>
           </div>
+        </div>
+
+        <div class="narrator-box p-3.5 text-xs text-[#cbd5e1] leading-relaxed">
+          <strong class="c-teal">Notation Note (Indexing Conventions in CS 7642):</strong> Lectures (Littman) index transitions as <span class="math-inline" data-tex="(s_{t-1},\, r_t,\, s_t)"></span>, incrementing <span class="math-inline" data-tex="e(s_{t-1})"></span> and computing <span class="math-inline" data-tex="\delta_t = r_t + \gamma V(s_t) - V(s_{t-1})"></span>. Sutton &amp; Barto shift indices by <span class="font-mono-code">+1</span> to <span class="math-inline" data-tex="(S_t,\, R_{t+1},\, S_{t+1})"></span>, incrementing <span class="math-inline" data-tex="e(S_t)"></span> with <span class="math-inline" data-tex="\delta_t = R_{t+1} + \gamma V(S_{t+1}) - V(S_t)"></span>. Both denote the exact same transition!
         </div>
       </div>
 
@@ -960,7 +969,7 @@
                 <div class="text-[10.5px] text-[#94A3B8]">Uses all 5 visits to S₃</div>
               </div>
               <div class="p-3 rounded-xl bg-[#090b10] border border-[#83C167]/40">
-                <div class="text-[11px] font-mono-code c-green uppercase">True V*(S₂)</div>
+                <div class="text-[11px] font-mono-code c-green uppercase">True V(S₂)</div>
                 <div class="text-2xl font-bold font-mono-code c-green mt-0.5">3.90</div>
                 <div class="text-[10.5px] text-[#94A3B8]">Ground truth (0.9/0.1)</div>
               </div>
@@ -1013,7 +1022,7 @@
               <canvas id="kstepWeightsCanvas" class="w-full h-full block rounded-lg bg-[#090b10]"></canvas>
             </div>
             <div id="kstepFormulaCaption" class="text-xs font-mono-code text-[#94A3B8] pt-1">
-              E₁ = r₁ + γV(S₂) [TD(0)] ··· E_∞ = r₁ + γr₂ + ... [TD(1)]
+              E₁ = r₁ + γV(S₂) [TD(0)] ··· E≥9 lumps tail mass λ⁸ for λ &lt; 1 (becomes E∞ at λ = 1)
             </div>
           </div>
 
@@ -1183,6 +1192,83 @@
           </div>
         </div>
       </div>
+      <!-- 3.4: Cutting the SAR Sequence: V, Q, and Continuation Function C(s,a) -->
+      <div class="manim-card p-5 sm:p-7 space-y-5">
+        <div>
+          <h3 class="text-xl font-semibold mb-1">3.4 Cutting the SAR Sequence: <span class="c-blue">V(s)</span>, <span class="c-green">Q(s,a)</span>, and Continuation <span class="c-gold">C(s,a)</span></h3>
+          <p class="text-sm text-[#94A3B8]">
+            A trajectory alternates <span class="font-mono-code text-[#ECEFF4]">… → s → a → r → s' → a' → r' → …</span>. Depending on <em>where you slice</em> that sequence before taking expected future return, you get three equivalent optimal value functions—each needing different pieces of the MDP model (<span class="c-teal font-mono-code">T</span>, <span class="c-gold font-mono-code">R</span>).
+          </p>
+        </div>
+
+        <!-- 3 Cut Points Diagram -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div class="manim-subcard p-3.5 border-[#58C4DD]/35 space-y-1">
+            <div class="font-mono-code c-blue font-semibold">CUT 1 · BEFORE ACTION a → V*(s)</div>
+            <div class="font-mono-code text-[#94A3B8]">s <span class="c-blue font-bold">|</span> a → r → s' → …</div>
+            <p class="text-[#cbd5e1]">Value upon arriving in state <span class="font-mono-code">s</span>. Choosing <span class="font-mono-code">π*(s)</span> requires <strong>both T and R</strong>.</p>
+          </div>
+          <div class="manim-subcard p-3.5 border-[#83C167]/35 space-y-1">
+            <div class="font-mono-code c-green font-semibold">CUT 2 · BEFORE REWARD r → Q*(s,a)</div>
+            <div class="font-mono-code text-[#94A3B8]">s → a <span class="c-green font-bold">|</span> r → s' → …</div>
+            <p class="text-[#cbd5e1]">Immediate reward plus future value after committing to <span class="font-mono-code">(s,a)</span>. Acting greedily needs <strong>neither T nor R</strong>!</p>
+          </div>
+          <div class="manim-subcard p-3.5 border-[#F7DC6F]/35 space-y-1">
+            <div class="font-mono-code c-gold font-semibold">CUT 3 · AFTER REWARD r → C*(s,a)</div>
+            <div class="font-mono-code text-[#94A3B8]">s → a → r <span class="c-gold font-bold">|</span> s' → …</div>
+            <p class="text-[#cbd5e1]"><strong>Continuation function:</strong> discounted future return <em>after</em> receiving <span class="font-mono-code">R(s,a)</span>. Acting greedily needs <strong>only R</strong> (not T).</p>
+          </div>
+        </div>
+
+        <!-- Continuation Bellman Equation -->
+        <div class="formula-box p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-mono-code uppercase c-gold">Bellman Optimality Equation for Continuation C*(s, a)</span>
+            <span class="text-[11px] font-mono-code text-[#64748B]">Pure future value after taking a in s</span>
+          </div>
+          <div class="bg-[#090b10] p-3 rounded-lg border border-[#F7DC6F]/30 overflow-x-auto">
+            <div class="math-block" data-tex="\textcolor{#F7DC6F}{C^*(s,a)} = \textcolor{#B48EAD}{\gamma} \sum_{\textcolor{#5CD0B3}{s'}} \textcolor{#5CD0B3}{T(s,a,s')} \max_{a'} \Big[ \textcolor{#F7DC6F}{R(s',a')} + \textcolor{#F7DC6F}{C^*(s',a')} \Big]"></div>
+          </div>
+        </div>
+
+        <!-- 3x3 V / Q / C Equivalence Table -->
+        <div class="overflow-x-auto rounded-xl border border-[#1f2638] bg-[#090b10]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[#1f2638] bg-[#141925] font-mono-code uppercase tracking-wider text-[#94A3B8]">
+                <th class="py-2.5 px-3">Target</th>
+                <th class="py-2.5 px-3">In terms of <span class="c-blue">V*</span></th>
+                <th class="py-2.5 px-3">In terms of <span class="c-green">Q*</span></th>
+                <th class="py-2.5 px-3">In terms of <span class="c-gold">C*</span></th>
+                <th class="py-2.5 px-3">Model needed for π*(s)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#1f2638]/75 text-[#d7e0ee]">
+              <tr>
+                <td class="py-2.5 px-3 font-mono-code font-bold c-blue whitespace-nowrap">V*(s)</td>
+                <td class="py-2.5 px-3"><span class="math-inline" data-tex="\max_a \big[R(s,a) + \gamma \sum_{s'} T(s,a,s') V^*(s')\big]"></span></td>
+                <td class="py-2.5 px-3"><span class="math-inline" data-tex="\max_a Q^*(s,a)"></span></td>
+                <td class="py-2.5 px-3"><span class="math-inline" data-tex="\max_a \big[R(s,a) + C^*(s,a)\big]"></span></td>
+                <td class="py-2.5 px-3 font-mono-code c-red">T &amp; R</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-mono-code font-bold c-green whitespace-nowrap">Q*(s,a)</td>
+                <td class="py-2.5 px-3"><span class="math-inline" data-tex="R(s,a) + \gamma \sum_{s'} T(s,a,s') V^*(s')"></span></td>
+                <td class="py-2.5 px-3"><span class="math-inline" data-tex="R(s,a) + \gamma \sum_{s'} T(s,a,s') \max_{a'} Q^*(s',a')"></span></td>
+                <td class="py-2.5 px-3"><span class="math-inline" data-tex="R(s,a) + C^*(s,a)"></span></td>
+                <td class="py-2.5 px-3 font-mono-code c-green">None (Model-Free!)</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-mono-code font-bold c-gold whitespace-nowrap">C*(s,a)</td>
+                <td class="py-2.5 px-3"><span class="math-inline" data-tex="\gamma \sum_{s'} T(s,a,s') V^*(s')"></span></td>
+                <td class="py-2.5 px-3"><span class="math-inline" data-tex="Q^*(s,a) - R(s,a)"></span></td>
+                <td class="py-2.5 px-3"><span class="math-inline" data-tex="\gamma \sum_{s'} T(s,a,s') \max_{a'} [R(s',a') + C^*(s',a')]"></span></td>
+                <td class="py-2.5 px-3 font-mono-code c-gold">R only (no T)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- ====================================================================== -->
@@ -1306,6 +1392,23 @@
         </div>
       </div>
 
+      <!-- Direct Linear-System Policy Eval & Modified Policy Iteration Theory Callouts -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="narrator-box p-5 space-y-2 text-xs sm:text-sm text-[#cbd5e1] leading-relaxed">
+          <div class="text-xs font-mono-code uppercase c-blue font-semibold">Direct Policy Evaluation · Exact Linear System O(n³)</div>
+          <p>
+            For a fixed policy <span class="math-inline" data-tex="\pi"></span>, the Bellman expectation equation is linear in <span class="math-inline" data-tex="V^\pi"></span>: <span class="math-inline" data-tex="n = |S|"></span> equations in <span class="math-inline" data-tex="n"></span> unknowns! In matrix form, <span class="math-inline" data-tex="(I - \gamma P^\pi)V^\pi = R^\pi \implies V^\pi = (I - \gamma P^\pi)^{-1} R^\pi"></span>. Solving directly (e.g., Gaussian elimination) gives exact <span class="math-inline" data-tex="V^\pi"></span> in <span class="font-mono-code c-blue">O(n³)</span> time—ideal for small MDPs, whereas iterative sweeping scales better for large <span class="font-mono-code">n</span>.
+          </p>
+        </div>
+
+        <div class="narrator-box gold p-5 space-y-2 text-xs sm:text-sm text-[#cbd5e1] leading-relaxed">
+          <div class="text-xs font-mono-code uppercase c-gold font-semibold">Modified Policy Iteration · k-Step Evaluation Bridge</div>
+          <p>
+            Why choose only between full convergence (<span class="font-mono-code c-blue">k = ∞</span> sweeps, standard Policy Iteration) and a single sweep (<span class="font-mono-code c-green">k = 1</span>, standard Value Iteration)? <strong>Modified Policy Iteration</strong> runs <strong>k evaluation sweeps</strong> per improvement step, smoothly bridging VI and PI while keeping convergence guaranteed!
+          </p>
+        </div>
+      </div>
+
       <!-- Final Chapter Takeaway Summary -->
       <div class="manim-card p-6 sm:p-8 border-[#58C4DD]/30 bg-gradient-to-br from-[#111520] via-[#111520] to-[#131d2b]">
         <div class="text-xs font-mono-code uppercase tracking-widest c-teal mb-2">Week 3 Mental Map · Putting It Together</div>
@@ -1387,7 +1490,14 @@
       </div>
     </section>
 
-  </main>
+  
+    <!-- Previous / Next Week Navigation -->
+    <nav class="cs7642-week-nav" aria-label="Week navigation" style="max-width:1280px;margin:2.5rem auto 1.5rem;padding:16px 20px;border-radius:16px;background:linear-gradient(160deg,rgba(20,27,42,0.9),rgba(11,14,20,0.96));border:1px solid rgba(88,196,221,0.2);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+      <a href="0_week2.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(88,196,221,0.28);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span style="color:#58C4DD;font-family:'JetBrains Mono',monospace;">&larr; W02</span><span>MDPs & RL Basics</span></a>
+      <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;background:rgba(88,196,221,0.1);border:1px solid rgba(88,196,221,0.35);color:#58C4DD;text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">All 14 Weeks</a>
+      <a href="0_week4.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(244,208,63,0.35);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span>Convergence & Control</span><span style="color:#F4D03F;font-family:'JetBrains Mono',monospace;">W04 &rarr;</span></a>
+    </nav>
+</main>
 
   <footer class="border-t border-[#1f2638] py-8 mt-12 text-center text-xs text-[#64748B] font-mono-code">
     OMSCS CS7642 Reinforcement Learning · Week 3 Interactive Visual Explainer
@@ -2297,7 +2407,8 @@
           const { ctx, w, h } = i1;
           ctx.clearRect(0, 0, w, h);
 
-          const labels = ['E₁', 'E₂', 'E₃', 'E₄', 'E₅', 'E₆', 'E₇', 'E₈', 'E_∞'];
+          const tailLabel = lam >= 0.999 ? 'E∞' : 'E≥9';
+          const labels = ['E₁', 'E₂', 'E₃', 'E₄', 'E₅', 'E₆', 'E₇', 'E₈', tailLabel];
           const weights = [];
           if (lam >= 0.999) {
             for (let k = 1; k <= 8; k++) weights.push(0);

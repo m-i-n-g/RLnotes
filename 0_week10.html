@@ -1492,7 +1492,7 @@
               <!-- Dynamically rendered crisp Manim-style SVG -->
             </div>
             <p id="fsmRuleDesc" style="font-size:0.88rem; color:var(--text-muted); margin:0.6rem 0 0; line-height:1.45;">
-              <strong>Win-Stay, Lose-Shift:</strong> Play <span class="text-blue">C</span> if both players agreed last round — <span class="var">(C,C)</span> or <span class="var">(D,D)</span>. Play <span class="text-red">D</span> if you disagreed — <span class="var">(C,D)</span> or <span class="var">(D,C)</span>.
+              <strong>Win-Stay, Lose-Shift:</strong> Play <span class="text-blue">C</span> if both players agreed last round — <span class="var">(C,C)</span> or <span class="var">(D,D)</span>. Play <span class="text-red">D</span> if you disagreed — <span class="var">(C,D)</span> or <span class="var">(D,C)</span>. (Pavlov vs. Pavlov is Subgame Perfect when deviating 1 round pays <span class="math-tex" data-tex="0 - 6\gamma \le -1 - \gamma">0 − 6γ ≤ −1 − γ</span> before re-syncing, i.e., <span class="math-tex" data-tex="\gamma \ge 1/5 = 0.2">γ ≥ 1/5 = 0.2</span>, compared to Tit-for-Tat’s <span class="math-tex" data-tex="\gamma \ge 1/6">γ ≥ 1/6</span> threshold.)
             </p>
           </div>
 
@@ -1504,11 +1504,11 @@
             <div class="grid-2" style="gap:0.75rem;">
               <div class="stat-card" style="padding:0.7rem 0.9rem;">
                 <div class="stat-label">P1 Total (14 Rounds)</div>
-                <div class="stat-value text-blue" id="arenaP1Total">-19</div>
+                <div class="stat-value text-blue" id="arenaP1Total">-18</div>
               </div>
               <div class="stat-card" style="padding:0.7rem 0.9rem;">
                 <div class="stat-label">P2 Total (14 Rounds)</div>
-                <div class="stat-value text-red" id="arenaP2Total">-28</div>
+                <div class="stat-value text-red" id="arenaP2Total">-27</div>
               </div>
             </div>
             <div class="callout green" id="arenaDiagnosisBox" style="margin:0; padding:0.9rem 1.1rem;">
@@ -1535,7 +1535,7 @@
       <div class="callout purple">
         <span class="callout-label text-purple">Computational Folk Theorem (Littman &amp; Stone)</span>
         <p style="margin:0; font-size:0.94rem;">
-          Can we automatically construct credible equilibria for arbitrary games? Michael Littman and Peter Stone proved a landmark result: for <strong>any repeated 2-player bimatrix game</strong>, we can compute a <strong>subgame-perfect Nash equilibrium in polynomial time</strong> using Pavlov-like finite state machines that combine mutual cooperation with finite, self-restoring punishment phases.
+          Can we automatically construct credible equilibria for arbitrary games? Michael Littman and Peter Stone proved a landmark result: for <strong>any average-reward repeated 2-player bimatrix game</strong>, we can compute a <strong>subgame-perfect Nash equilibrium in polynomial time</strong> by splitting into three cases—(1) <em>mutual benefit</em> (Pavlov-like mutual cooperation with finite, self-restoring punishment), (2) <em>zero-sum-like</em> (solved via Linear Programming), and (3) <em>mixed</em> (solved via best response).
         </p>
       </div>
     </section>
@@ -1599,8 +1599,14 @@
               When Player 2’s gain is strictly Player 1’s loss, you know your opponent’s exact motive: minimize your score. Replacing <span class="var">max</span> in Bellman’s equation with <span class="var">max-min</span> yields <strong>Minimax-Q</strong>:
             </p>
 
-            <div class="math-box" style="font-size:0.92rem; border-color: rgba(131,193,103,0.3);">
+            <div class="math-box" style="font-size:0.9rem; border-color: rgba(131,193,103,0.3); margin-bottom:0.55rem;">
+              <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--green); margin-bottom:0.25rem;">Bellman Optimality Equation</div>
               <span class="math-tex-display" data-tex="Q^*(s, (a,b)) = R(s,(a,b)) + \gamma \sum_{s'} T(s,(a,b),s') \max_{\pi} \min_{b'} \sum_{a'} \pi(a') Q^*(s',(a',b'))">Q*(s,(a,b)) = R + γ Σ T · max_π min_b' Σ π(a') Q*(s',(a',b'))</span>
+            </div>
+
+            <div class="math-box" style="font-size:0.88rem; border-color: rgba(88,196,221,0.3); margin-top:0;">
+              <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--blue); margin-bottom:0.25rem;">Minimax-Q TD Learning Update (Littman, 1994)</div>
+              <span class="math-tex-display" data-tex="Q(s,a,b) \leftarrow (1-\alpha)\,Q(s,a,b) + \alpha \Big[ r + \gamma \, \max_{\pi} \min_{b'} \sum_{a'} \pi(a')\, Q(s',a',b') \Big]">Q(s,a,b) ← (1−α)Q(s,a,b) + α [ r + γ max_π min_b' Σ π(a') Q(s',a',b') ]</span>
             </div>
 
             <div class="canvas-stage" style="height: 240px; margin: 0.9rem 0;">
@@ -1634,7 +1640,16 @@
             </div>
 
             <p style="font-size:0.92rem;">
-              In general-sum games, your opponent wants to maximize <em>their own</em> reward. Try replacing <span class="var">minimax</span> with <span class="var">Nash</span> in <strong>Battle of the Sexes</strong>—two Nash equilibria exist, so acting independently causes crashes!
+              In general-sum games, your opponent wants to maximize <em>their own</em> reward. Replacing <span class="var">minimax</span> with a bimatrix <span class="var">Nash</span> operator yields <strong>Nash-Q</strong> (each agent tracks both <span class="math-tex" data-tex="Q_1">Q₁</span> and <span class="math-tex" data-tex="Q_2">Q₂</span>):
+            </p>
+
+            <div class="math-box" style="font-size:0.88rem; border-color: rgba(252,98,85,0.35); margin-bottom:0.8rem;">
+              <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--red); margin-bottom:0.25rem;">Nash-Q TD Learning Update (Hu &amp; Wellman, 2003)</div>
+              <span class="math-tex-display" data-tex="Q_i(s,a,b) \leftarrow (1-\alpha)\,Q_i(s,a,b) + \alpha \Big[ r_i + \gamma \, \operatorname{Nash}_i\big(Q_1(s'),\, Q_2(s')\big) \Big]">Qᵢ(s,a,b) ← (1−α)Qᵢ(s,a,b) + α [ rᵢ + γ Nashᵢ(Q₁(s'), Q₂(s')) ]</span>
+            </div>
+
+            <p style="font-size:0.86rem; color:var(--text-muted); margin-top:-0.25rem; margin-bottom:0.75rem;">
+              Try this in <strong>Battle of the Sexes</strong>—two Nash equilibria exist, so acting independently causes crashes!
             </p>
 
             <!-- Battle of the Sexes Interactive Simulator -->
@@ -1858,7 +1873,7 @@
               <tr>
                 <td><strong class="text-blue">Grim Trigger vs. Pavlov</strong></td>
                 <td>Grim Trigger is unforgiving; Pavlov self-corrects via Win-Stay, Lose-Shift</td>
-                <td>Pavlov achieves <strong>Subgame Perfection (SPE)</strong>—threats remain credible even after accidental noise.</td>
+                <td>Pavlov achieves <strong>Subgame Perfection (SPE)</strong>—threats remain credible even after accidental noise (SPE for these PD payoffs when <span class="math-tex" data-tex="\gamma \ge 1/5 = 0.2">γ ≥ 1/5 = 0.2</span>, compared to TfT’s <span class="math-tex" data-tex="\gamma \ge 1/6">γ ≥ 1/6</span> threshold).</td>
               </tr>
               <tr>
                 <td><strong class="text-green">Zero-Sum Games (Minimax-Q)</strong></td>
@@ -1875,7 +1890,14 @@
         </div>
       </div>
     </section>
-  </main>
+  
+    <!-- Previous / Next Week Navigation -->
+    <nav class="cs7642-week-nav" aria-label="Week navigation" style="max-width:1280px;margin:2.5rem auto 1.5rem;padding:16px 20px;border-radius:16px;background:linear-gradient(160deg,rgba(20,27,42,0.9),rgba(11,14,20,0.96));border:1px solid rgba(88,196,221,0.2);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+      <a href="0_week9.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(88,196,221,0.28);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span style="color:#58C4DD;font-family:'JetBrains Mono',monospace;">&larr; W09</span><span>Game Theory</span></a>
+      <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;background:rgba(88,196,221,0.1);border:1px solid rgba(88,196,221,0.35);color:#58C4DD;text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">All 14 Weeks</a>
+      <a href="0_week11.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(244,208,63,0.35);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span>Beyond Nash & Mechanisms</span><span style="color:#F4D03F;font-family:'JetBrains Mono',monospace;">W11 &rarr;</span></a>
+    </nav>
+</main>
 
   <footer>
     Interactive Visual Explainer • Georgia Tech OMSCS CS 7642 (Reinforcement Learning) — Week 10: Game Theory &amp; MARL.
@@ -2996,7 +3018,7 @@
           </svg>`;
       } else {
         titleEl.textContent = 'Pavlov (Win-Stay, Lose-Shift) FSM';
-        descEl.innerHTML = '<strong>Pavlov Rule:</strong> Play <span class="text-blue">C</span> if both agreed last round (<span class="var">C,C</span> or <span class="var">D,D</span>). Play <span class="text-red">D</span> if you disagreed (<span class="var">C,D</span> or <span class="var">D,C</span>).';
+        descEl.innerHTML = '<strong>Pavlov Rule:</strong> Play <span class="text-blue">C</span> if both agreed last round (<span class="var">C,C</span> or <span class="var">D,D</span>). Play <span class="text-red">D</span> if you disagreed (<span class="var">C,D</span> or <span class="var">D,C</span>). (SPE when 1-round deviation pays <span class="var">0 − 6γ ≤ −1 − γ</span> before re-syncing &rArr; <strong>γ ≥ 1/5 = 0.2</strong>, vs. TfT’s <strong>γ ≥ 1/6</strong>.)';
         container.innerHTML = `
           <svg viewBox="0 0 420 205" style="width:100%; max-width:420px; height:auto;">
             <defs>
@@ -3024,7 +3046,7 @@
               <text x="314" y="108" fill="#eceff4" font-size="13" font-weight="700" text-anchor="middle">Play D</text>
               <text x="314" y="124" fill="#fc6255" font-size="10" text-anchor="middle">1-Step Punish</text>
             </g>
-            <text x="210" y="190" fill="#83c167" font-size="11" font-weight="600" text-anchor="middle">Self-correcting &amp; Subgame Perfect!</text>
+            <text x="210" y="190" fill="#83c167" font-size="11" font-weight="600" text-anchor="middle">Self-correcting &amp; Subgame Perfect (γ ≥ 1/5 = 0.2)!</text>
           </svg>`;
       }
     }

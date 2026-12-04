@@ -1518,7 +1518,14 @@
       </div>
     </section>
 
-  </main>
+  
+    <!-- Previous / Next Week Navigation -->
+    <nav class="cs7642-week-nav" aria-label="Week navigation" style="max-width:1280px;margin:2.5rem auto 1.5rem;padding:16px 20px;border-radius:16px;background:linear-gradient(160deg,rgba(20,27,42,0.9),rgba(11,14,20,0.96));border:1px solid rgba(88,196,221,0.2);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+      <a href="0_week4.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(88,196,221,0.28);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span style="color:#58C4DD;font-family:'JetBrains Mono',monospace;">&larr; W04</span><span>Convergence & Control</span></a>
+      <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;background:rgba(88,196,221,0.1);border:1px solid rgba(88,196,221,0.35);color:#58C4DD;text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">All 14 Weeks</a>
+      <a href="0_week6.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(244,208,63,0.35);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span>POMDPs</span><span style="color:#F4D03F;font-family:'JetBrains Mono',monospace;">W06 &rarr;</span></a>
+    </nav>
+</main>
 
   <footer>
     OMSCS CS 7642 • Reinforcement Learning • Week 5 Interactive Visual Explainer — Self-Contained 3Blue1Brown-Style Edition
@@ -1948,8 +1955,8 @@
           },
           grad: {
             col: COL.cyan, cls: 'c-cyan',
-            title: 'Gradient Step: ∇_w Q(s, a) = f(s)',
-            body: 'For linear approximation <span class="math">Q(s,a) = f(s)<sup>T</sup>w</span>, the gradient with respect to <span class="vec c-yellow">w</span> is simply the feature vector <span class="math c-cyan">f(s)</span>.'
+            title: 'Gradient Step: ∇_w Q(s, a) = f(s, a)',
+            body: 'For linear approximation <span class="math">Q(s, a) = f(s, a)<sup>T</sup>w</span> (equivalently <span class="math">f(s)<sup>T</sup>w<sup>a</sup></span> with action-specific weights <span class="vec c-yellow">w</span><sup class="c-yellow">a</sup> and <span class="math c-cyan">∇<sub>w<sup>a</sup></sub> Q(s, a) = f(s)</span>), the gradient with respect to <span class="vec c-yellow">w</span> is the state-action feature vector <span class="math c-cyan">f(s, a)</span>.'
           }
         };
 
@@ -3174,7 +3181,7 @@
             }, 380);
           }
         });
-        gSlider.addEventListener('input', () => { gVal.textContent = parseFloat(gSlider.value).toFixed(2); updateStats(); });
+        gSlider.addEventListener('input', () => { gVal.textContent = parseFloat(gSlider.value).toFixed(2); reset(); });
         modeBtns.forEach(btn => {
           btn.addEventListener('click', () => {
             mode = btn.dataset.cmode;

@@ -349,8 +349,8 @@
             $$|\Gamma_t| = |A| \cdot |\Gamma_{t-1}|^{|Z|}$$
           </div>
           <p class="text-lg text-manimMuted leading-relaxed">
-            Doubly-exponential growth! Thankfully, most generated vectors are <span class="text-manimRed font-semibold">dominated</span>—they lie strictly beneath other vectors everywhere.
-            Using <strong class="text-manimWhite">Linear Programming (Purging)</strong>, we prune dominated lines, keeping only the minimal upper envelope.
+            Doubly-exponential growth! Thankfully, most generated vectors are <span class="text-manimRed font-semibold">redundant</span>.
+            Simple <em>pointwise domination</em> ($\alpha_i(s) \le \alpha_j(s)\ \forall s$) can be checked directly without an LP, but a vector can avoid pointwise domination by any single vector and still lie strictly beneath the <strong class="text-manimWhite">upper envelope</strong> formed by a combination of others—which is why <strong class="text-manimWhite">Linear Programming (Purging)</strong> is needed to detect and prune all redundant $\alpha$-vectors.
           </p>
         </div>
       </div>
@@ -526,13 +526,14 @@
           <div class="md:col-span-7 bg-manimBg/80 rounded-xl p-3.5 border border-manimBorder space-y-2.5">
             <div class="flex items-center justify-between text-xs">
               <span class="text-manimMuted">Memoryless Stochastic Policy $p = \Pr(\text{Move Right} \mid z_{\text{aliased}})$</span>
-              <span id="trap-p-label" class="font-mono font-bold text-manimGold">p = 0.67 (2/3)</span>
+              <span id="trap-p-label" class="font-mono font-bold text-manimGold">p = 0.72 (p* ≈ 0.72 Optimal ★)</span>
             </div>
-            <input id="trap-p-slider" type="range" min="0" max="1" step="0.01" value="0.67" class="w-full manim-slider manim-slider-gold" />
+            <input id="trap-p-slider" type="range" min="0" max="1" step="0.01" value="0.72" class="w-full manim-slider manim-slider-gold" />
             <div class="flex flex-wrap gap-1.5 pt-1">
               <button data-p="0" class="trap-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-manimRed/15 border border-manimRed/40 text-manimRed hover:bg-manimRed/25 transition">Deterministic Left (p=0)</button>
               <button data-p="0.5" class="trap-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-manimPanel border border-manimBorder text-manimMuted hover:text-manimWhite transition">Uniform (p=1/2)</button>
-              <button data-p="0.6667" class="trap-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-manimGold/15 border border-manimGold/50 text-manimGold hover:bg-manimGold/25 transition">Optimal Stochastic (p=2/3) ★</button>
+              <button data-p="0.6667" class="trap-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-manimBlue/15 border border-manimBlue/40 text-manimBlue hover:bg-manimBlue/25 transition">Quiz (p=2/3)</button>
+              <button data-p="0.719223" class="trap-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-manimGold/15 border border-manimGold/50 text-manimGold hover:bg-manimGold/25 transition">Optimal Steps (p*≈0.72) ★</button>
               <button data-p="1" class="trap-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-manimRed/15 border border-manimRed/40 text-manimRed hover:bg-manimRed/25 transition">Deterministic Right (p=1)</button>
             </div>
           </div>
@@ -540,7 +541,7 @@
           <div class="md:col-span-5 bg-manimBg/80 rounded-xl p-3.5 border border-manimBorder grid grid-cols-2 gap-3 font-mono text-xs">
             <div>
               <div class="text-manimMuted text-[11px]">Theoretical Avg Steps</div>
-              <div id="trap-theo-val" class="text-lg font-bold text-manimGold">3.00</div>
+              <div id="trap-theo-val" class="text-lg font-bold text-manimGold">2.94</div>
             </div>
             <div>
               <div class="text-manimMuted text-[11px]">Empirical Avg Steps</div>
@@ -552,6 +553,9 @@
             </div>
           </div>
         </div>
+        <p class="font-sans text-xs text-manimMuted leading-relaxed border-t border-manimBorder/60 pt-3">
+          <strong class="text-manimGold">Lecture Quiz Note:</strong> CS 7642 Lecture Quiz 6 evaluated <em>discounted reward</em> ($\gamma = 1/2$, where $p = 2/3$ achieves discounted value $0.50$ and beats the $50/50$ coin flip), while minimizing <em>undiscounted expected steps</em> $E(p) = \frac{1}{3}\!\left(\frac{2}{p^2} + \frac{1}{p} + \frac{1}{1-p}\right)$ uniquely minimizes at $p^* \approx 0.719$ ($\approx 2.94$ steps) and yields exactly $3.00$ steps at $p = 2/3$.
+        </p>
       </div>
     </section>
 
@@ -757,12 +761,12 @@
               <tr class="hover:bg-manimRed/5 transition">
                 <td class="py-4 px-5 font-sans font-semibold text-manimRed whitespace-nowrap"><a href="#sec-pwlc" class="hover:underline">4. Purging (LP) ↗</a></td>
                 <td class="py-4 px-5 font-mono text-sm text-manimWhite/90">$|\Gamma_t| = |A|\cdot|\Gamma_{t-1}|^{|Z|}$</td>
-                <td class="py-4 px-5 text-manimMuted">Uses Linear Programming to prune dominated $\alpha$-vectors that never achieve the maximum anywhere.</td>
+                <td class="py-4 px-5 text-manimMuted">Uses Linear Programming to prune redundant $\alpha$-vectors—both pointwise-dominated lines and non-dominated lines buried below the upper envelope.</td>
               </tr>
               <tr class="hover:bg-manimGreen/5 transition">
                 <td class="py-4 px-5 font-sans font-semibold text-manimGreen whitespace-nowrap"><a href="#sec-rl" class="hover:underline">5. Memoryless Policy ↗</a></td>
                 <td class="py-4 px-5 font-mono text-sm text-manimWhite/90">$\pi(a \mid z) \in [0, 1]$</td>
-                <td class="py-4 px-5 text-manimMuted">Unlike MDPs, optimal memoryless POMDP policies are often <em>stochastic</em> (e.g., $p = 2/3$) to escape symmetry traps.</td>
+                <td class="py-4 px-5 text-manimMuted">Unlike MDPs, optimal memoryless POMDP policies are often <em>stochastic</em> (e.g., $p^* \approx 0.719$ for min steps; $p = 2/3$ beats $50/50$ in the $\gamma = 1/2$ quiz) to escape symmetry traps.</td>
               </tr>
               <tr class="hover:bg-manimPurple/5 transition">
                 <td class="py-4 px-5 font-sans font-semibold text-manimPurple whitespace-nowrap"><a href="#sec-bayesian" class="hover:underline">6. Bayesian RL ↗</a></td>
@@ -780,7 +784,14 @@
       </div>
     </section>
 
-  </main>
+  
+    <!-- Previous / Next Week Navigation -->
+    <nav class="cs7642-week-nav" aria-label="Week navigation" style="max-width:1280px;margin:2.5rem auto 1.5rem;padding:16px 20px;border-radius:16px;background:linear-gradient(160deg,rgba(20,27,42,0.9),rgba(11,14,20,0.96));border:1px solid rgba(88,196,221,0.2);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+      <a href="0_week5.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(88,196,221,0.28);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span style="color:#58C4DD;font-family:'JetBrains Mono',monospace;">&larr; W05</span><span>Generalization & VFA</span></a>
+      <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;background:rgba(88,196,221,0.1);border:1px solid rgba(88,196,221,0.35);color:#58C4DD;text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">All 14 Weeks</a>
+      <a href="0_week7.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(244,208,63,0.35);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span>Optimism & R_max</span><span style="color:#F4D03F;font-family:'JetBrains Mono',monospace;">W07 &rarr;</span></a>
+    </nav>
+</main>
 
   <footer class="border-t border-manimBorder py-8 text-center font-sans text-xs text-manimMuted">
     Georgia Tech CS 7642 Reinforcement Learning • Week 6 Interactive Study Guide
@@ -1849,8 +1860,10 @@
         const GOAL_CELL = 2;
         const MAX_STEPS = 45;
 
+        const P_OPT = 0.719223; // unique global minimum of (2/p^2 + 1/p + 1/(1-p))/3
+
         const state = {
-          p: 2 / 3,
+          p: P_OPT,
           agentPos: 0,
           dispPos: 0,
           running: false,
@@ -1867,16 +1880,18 @@
 
         // Exact analytical expected steps from uniform aliased start {S1, S2, S4}:
         // E(S1) = 1/p + 1/p^2, E(S2) = 1/p^2, E(S4) = 1/(1-p)
-        // Average = (1/3) * (1/p^2 + 1/p + 1/(1-p)), minimized uniquely at p = 2/3 -> 3.00!
+        // Average = (1/3) * (2/p^2 + 1/p + 1/(1-p)), minimized uniquely at p* ≈ 0.719 -> 2.94 steps (and E(2/3) = 3.00 exact).
         function theoreticalExpectedSteps(p) {
           if (p <= 0.001 || p >= 0.999) return Infinity;
-          return (1 / (p * p) + 1 / p + 1 / (1 - p)) / 3;
+          return (2 / (p * p) + 1 / p + 1 / (1 - p)) / 3;
         }
+        const E_OPT = theoreticalExpectedSteps(P_OPT);
 
         function setPolicyP(val) {
           state.p = clamp(val, 0, 1);
           pSlider.value = state.p.toFixed(2);
-          const frac = Math.abs(state.p - 2 / 3) < 0.015 ? ' (2/3 Optimal ★)' :
+          const frac = Math.abs(state.p - P_OPT) < 0.01 ? ' (p* ≈ 0.72 Optimal ★)' :
+                       Math.abs(state.p - 2 / 3) < 0.01 ? ' (2/3 • 3.00 steps)' :
                        Math.abs(state.p - 0.5) < 0.01 ? ' (1/2)' :
                        state.p <= 0.005 ? ' (Det. Left)' :
                        state.p >= 0.995 ? ' (Det. Right)' : '';
@@ -1979,7 +1994,7 @@
         runBtn.addEventListener('click', startEpisode);
         batchBtn.addEventListener('click', runBatch300);
 
-        setPolicyP(2 / 3);
+        setPolicyP(P_OPT);
 
         return function renderTrap(time) {
           const { ctx, w, h } = resizeHiDPI(canvas);
@@ -2086,7 +2101,7 @@
           ctx.moveTo(gL, gT); ctx.lineTo(gL, gB); ctx.lineTo(gR, gB);
           ctx.stroke();
 
-          // Plot exact curve E(p) = (1/3)(1/p^2 + 1/p + 1/(1-p))
+          // Plot exact curve E(p) = (1/3)(2/p^2 + 1/p + 1/(1-p))
           ctx.beginPath();
           let started = false;
           for (let i = 1; i < 200; i++) {
@@ -2105,15 +2120,15 @@
           ctx.stroke();
           ctx.shadowBlur = 0;
 
-          // Highlight Global Minimum at p = 2/3, E = 3.00
-          const optX = gL + (2 / 3) * gW;
-          const optY = gB - (3 / maxE) * gH;
+          // Highlight Global Minimum at p* ≈ 0.719, E* ≈ 2.94
+          const optX = gL + P_OPT * gW;
+          const optY = gB - (E_OPT / maxE) * gH;
           drawGlowingLine(ctx, optX, gB, optX, optY, 'rgba(247, 213, 96, 0.5)', 1.5, 0, [3, 3]);
           drawGlowingDot(ctx, optX, optY, 5.5, C.gold, 12);
           ctx.fillStyle = C.gold;
           ctx.font = '600 11px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
-          ctx.fillText('Global Min: p = 2/3 (3.00 steps)', optX, optY - 11);
+          ctx.fillText(`Global Min: p* ≈ 0.719 (${E_OPT.toFixed(2)} steps)`, Math.min(optX, gR - 125), optY - 11);
 
           // Highlight current selected p
           const curE = theoreticalExpectedSteps(state.p);
@@ -2133,8 +2148,8 @@
           ctx.fillStyle = C.muted;
           ctx.font = '500 10px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
-          [0, 0.25, 0.5, 0.67, 1].forEach(pv => {
-            ctx.fillText(pv === 0.67 ? '2/3' : pv.toFixed(2), gL + pv * gW, gB + 16);
+          [0, 0.25, 0.5, P_OPT, 1].forEach(pv => {
+            ctx.fillText(pv === P_OPT ? '0.72' : pv.toFixed(2), gL + pv * gW, gB + 16);
           });
           ctx.fillStyle = C.white;
           ctx.font = '600 11px "Inter", sans-serif';

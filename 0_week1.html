@@ -392,7 +392,7 @@
               <div class="py-1.5 px-1 rounded-lg bg-manimGold/15 border border-manimGold/40 text-amber-200">Value</div>
               <div class="py-1.5 px-1 rounded-lg bg-manimGreen/15 border border-manimGreen/40 text-emerald-200">Model</div>
             </div>
-            <p class="text-[11px] text-slate-400 leading-relaxed">Moving right improves sample efficiency and direct learning, at the expense of higher computational cost.</p>
+            <p class="text-[11px] text-slate-400 leading-relaxed">Moving right improves sample efficiency by adding indirect/supervised structure (learning values or models first) at higher computational cost; moving left optimizes policies more directly.</p>
           </div>
         </div>
       </div>
@@ -602,11 +602,11 @@
               <rect id="pixelColorPreview" x="16" y="38" width="162" height="26" rx="6" fill="rgb(88, 196, 221)" stroke="#ECEFF4" stroke-opacity="0.3" />
               <text id="pixelRgbText" x="16" y="86" fill="#ECEFF4" font-size="12" font-family="JetBrains Mono">R: 88  G: 196  B: 221</text>
               <text x="16" y="110" fill="#94a3b8" font-size="11">Combinations per pixel:</text>
-              <text x="16" y="130" fill="#F4D03F" font-size="13" font-family="JetBrains Mono" font-weight="600">255³ = 16,581,375</text>
+              <text x="16" y="130" fill="#F4D03F" font-size="13" font-family="JetBrains Mono" font-weight="600">256³ = 16,777,216</text>
             </g>
           </svg>
 
-          <!-- Interactive Scale Comparison Bar (83 digits vs 242,580 digits) -->
+          <!-- Interactive Scale Comparison Bar (83 digits vs 242,751 digits) -->
           <div class="rounded-xl bg-obsidian/85 border border-slate-700/70 p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-mono text-slate-300 uppercase">Number of Digits (Log₁₀ Scale!)</span>
@@ -630,7 +630,7 @@
             <div class="space-y-1">
               <div class="flex justify-between text-xs">
                 <span class="text-manimPurple font-medium">Possible 210×160 RGB Frames</span>
-                <span class="font-mono text-manimGold font-semibold">242,580 digits!</span>
+                <span class="font-mono text-manimGold font-semibold">242,751 digits!</span>
               </div>
               <div class="w-full h-3.5 rounded-full bg-slate-800 overflow-hidden">
                 <div id="barAtari" class="h-full bg-gradient-to-r from-manimPurple via-manimBlue to-manimGold rounded-full manim-smooth" style="width: 100%;"></div>
@@ -652,8 +652,8 @@
               In tiny toy grids, we can store a lookup table for every state. In the real world—like camera frames or Atari pixels—the state space explodes combinatorially:
             </p>
             <div class="p-4 rounded-xl bg-obsidian/90 border border-manimPurple/30 text-center overflow-x-auto">
-              <div class="katex-block text-manimGold" data-tex="(255^3)^{210 \times 160} = (16{,}581{,}375)^{33{,}600} \approx 10^{242{,}580}">
-                (255³)^(210×160) = (16,581,375)^33,600
+              <div class="katex-block text-manimGold" data-tex="(256^3)^{210 \times 160} = (16{,}777{,}216)^{33{,}600} = 2^{806{,}400} \approx 10^{242{,}751}">
+                (256³)^(210×160) = 2^806,400 ≈ 10^242,751
               </div>
             </div>
             <p class="text-sm text-slate-300 leading-relaxed">
@@ -1013,15 +1013,15 @@
               <div class="space-y-1.5">
                 <div class="flex items-start gap-2 text-slate-300">
                   <span class="w-2 h-2 rounded-full bg-manimRed mt-1.5 shrink-0"></span>
-                  <span><strong class="text-manimRed">R(s) &lt; -1.62:</strong> Staying alive hurts worse than the pit—agent intentionally dives into <span class="font-mono">-1</span> to end the episode ASAP.</span>
+                  <span><strong class="text-manimRed">R(s) ≤ -1.65:</strong> Staying alive hurts worse than the pit—both <span class="font-mono">(4,1)</span> and <span class="font-mono">(3,2)</span> dive into <span class="font-mono">-1</span> to end the episode ASAP (classic Russell &amp; Norvig <span class="font-mono">-1.6284</span> is for <span class="font-mono">γ = 1</span>).</span>
                 </div>
                 <div class="flex items-start gap-2 text-slate-300">
                   <span class="w-2 h-2 rounded-full bg-manimGold mt-1.5 shrink-0"></span>
-                  <span><strong class="text-manimGold">-1.62 &lt; R(s) &lt; -0.08:</strong> Agent takes bold shortcuts right past the <span class="font-mono">-1</span> pit to save step penalties.</span>
+                  <span><strong class="text-manimGold">-1.65 &lt; R(s) ≤ -0.05:</strong> Bold shortcuts—at <span class="font-mono">γ = 0.996</span>, <span class="font-mono">(3,1)</span> flips from LEFT to UP around <span class="font-mono">-0.05</span>, <span class="font-mono">(2,1)</span> flips from LEFT to RIGHT around <span class="font-mono">-0.09</span>, and <span class="font-mono">(4,1)</span> flips into the pit around <span class="font-mono">-0.46</span>.</span>
                 </div>
                 <div class="flex items-start gap-2 text-slate-300">
                   <span class="w-2 h-2 rounded-full bg-manimBlue mt-1.5 shrink-0"></span>
-                  <span><strong class="text-manimBlue">-0.08 &lt; R(s) &lt; 0:</strong> Gentle urgency—steers safely around the obstacle and away from the pit toward <span class="font-mono">+1</span>.</span>
+                  <span><strong class="text-manimBlue">-0.05 &lt; R(s) ≤ 0:</strong> Gentle urgency—steers safely around the obstacle and away from the pit toward <span class="font-mono">+1</span>.</span>
                 </div>
                 <div class="flex items-start gap-2 text-slate-300">
                   <span class="w-2 h-2 rounded-full bg-manimGreen mt-1.5 shrink-0"></span>
@@ -1103,7 +1103,14 @@
     <!-- ==================================================================== -->
     <!-- PAGE FOOTER                                                          -->
     <!-- ==================================================================== -->
-    <footer class="mt-8 pt-6 border-t border-manimBlue/15 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+    
+    <!-- Previous / Next Week Navigation -->
+    <nav class="cs7642-week-nav" aria-label="Week navigation" style="max-width:1280px;margin:2.5rem auto 1.5rem;padding:16px 20px;border-radius:16px;background:linear-gradient(160deg,rgba(20,27,42,0.9),rgba(11,14,20,0.96));border:1px solid rgba(88,196,221,0.2);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+      <span style="display:inline-flex;align-items:center;padding:10px 14px;border-radius:12px;border:1px dashed rgba(148,163,184,0.2);color:#64748b;font-family:'JetBrains Mono',monospace;font-size:12px;">Start of Course</span>
+      <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;background:rgba(88,196,221,0.1);border:1px solid rgba(88,196,221,0.35);color:#58C4DD;text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">All 14 Weeks</a>
+      <a href="0_week2.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(244,208,63,0.35);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span>MDPs & RL Basics</span><span style="color:#F4D03F;font-family:'JetBrains Mono',monospace;">W02 &rarr;</span></a>
+    </nav>
+<footer class="mt-8 pt-6 border-t border-manimBlue/15 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
       <div class="font-mono">OMSCS CS 7642 · Week 1: Foundations of Reinforcement Learning</div>
       <div class="flex items-center gap-3">
         <a href="index.html" class="px-3.5 py-2 rounded-xl bg-panel hover:bg-panelLight border border-manimBlue/25 text-slate-200 manim-smooth">← All Weeks</a>
@@ -2485,20 +2492,20 @@
             desc: `At R(s) = +${r.toFixed(2)}, simply staying alive pays out every single turn (infinite discounted return ≈ +${(r / (1 - VI_GAMMA)).toFixed(0)}). Both +1 and -1 end this gravy train—so π* deliberately steers away from BOTH terminal states, bouncing safely off walls forever!`,
           };
         }
-        if (r <= -1.62) {
+        if (r <= -1.65) {
           return {
             badge: 'REGIME · DESPERATE EXIT',
             color: '#FC6255',
             title: 'Harsh Living Penalty: Dive Into the -1 Pit!',
-            desc: `At R(s) = ${r.toFixed(2)}, every extra step hurts more than the -1 pit itself! Notice how tiles (3,2) and (4,1) flip straight toward the red -1 pit: ending the episode immediately is mathematically cheaper than wandering around.`,
+            desc: `At R(s) = ${r.toFixed(2)} (with γ = ${VI_GAMMA}), every extra step hurts more than the -1 pit itself! Both (4,1) and (3,2) now point straight into the red -1 pit—ending the episode immediately is cheaper than wandering around (the classic -1.6284 cutoff assumes γ = 1).`,
           };
         }
-        if (r <= -0.085) {
+        if (r <= -0.05) {
           return {
             badge: 'REGIME · BOLD SHORTCUTTER',
             color: '#F4D03F',
             title: 'Moderate Penalty: Risk the Pit for Speed',
-            desc: `At R(s) = ${r.toFixed(2)}, taking the long safe detour around the left side of the wall costs too many step penalties. The agent flips (2,1) and (3,1) to rush straight up past the -1 pit, accepting a 10% slip risk to finish sooner.`,
+            desc: `At R(s) = ${r.toFixed(2)} (with γ = ${VI_GAMMA}), the safe detour costs too many step penalties. Around R ≤ -0.05, (3,1) flips from LEFT to UP; around R ≤ -0.09, (2,1) flips RIGHT to join the shortcut past the -1 pit; and below R ≤ -0.46, even (4,1) gives up escaping and dives straight into the pit.`,
           };
         }
         return {
@@ -2549,7 +2556,7 @@
             if (arrowG) {
               arrowG.style.transform = `rotate(${DIRS[act].angle}deg)`;
               // Tint arrow green when positive immortality, coral when diving into pit, gold otherwise
-              const col = r > 0.005 ? '#83C167' : (r <= -1.62 ? '#FC6255' : '#F4D03F');
+              const col = r > 0.005 ? '#83C167' : (r <= -1.65 ? '#FC6255' : '#F4D03F');
               arrowG.querySelector('line').setAttribute('stroke', col);
               arrowG.querySelector('polygon').setAttribute('fill', col);
             }
@@ -2615,6 +2622,7 @@
         ch4AgentPos = { x: START_CELL.x, y: START_CELL.y };
         let steps = 0;
         let cumReward = 0;
+        let discReturn = 0;
         const maxSteps = 25;
 
         const token = document.getElementById('ch4AgentToken');
@@ -2634,31 +2642,34 @@
           const policy = ch4CurrentSolution.policy;
           const act = policy[cellKey(ch4AgentPos.x, ch4AgentPos.y)];
           const res = sampleMove(ch4AgentPos.x, ch4AgentPos.y, act);
-          steps++;
+          discReturn += Math.pow(VI_GAMMA, steps) * liveR;
           cumReward += liveR;
+          steps++;
           ch4AgentPos = { x: res.x, y: res.y };
           moveToken(ch4AgentPos.x, ch4AgentPos.y);
 
           const slipTxt = res.kind === 'ok' ? '' : ' (slipped!)';
           if (isGoal(res.x, res.y)) {
+            discReturn += Math.pow(VI_GAMMA, steps) * 1.0;
             cumReward += 1.0;
-            status.innerHTML = `<span class="text-manimGreen">✓ Reached +1 Goal in ${steps} steps! Total return: ${cumReward.toFixed(2)}</span>`;
+            status.innerHTML = `<span class="text-manimGreen">✓ Reached +1 Goal in ${steps} steps! Discounted G (γ=${VI_GAMMA}): ${discReturn.toFixed(2)} · Raw: ${cumReward.toFixed(2)}</span>`;
             clearInterval(ch4AgentTimer);
             ch4AgentTimer = null;
             document.getElementById('btnStopPolicy').classList.add('hidden');
           } else if (isPit(res.x, res.y)) {
+            discReturn += Math.pow(VI_GAMMA, steps) * (-1.0);
             cumReward -= 1.0;
-            status.innerHTML = `<span class="text-manimRed">✗ Entered -1 Pit in ${steps} steps! Total return: ${cumReward.toFixed(2)}</span>`;
+            status.innerHTML = `<span class="text-manimRed">✗ Entered -1 Pit in ${steps} steps! Discounted G (γ=${VI_GAMMA}): ${discReturn.toFixed(2)} · Raw: ${cumReward.toFixed(2)}</span>`;
             clearInterval(ch4AgentTimer);
             ch4AgentTimer = null;
             document.getElementById('btnStopPolicy').classList.add('hidden');
           } else if (steps >= maxSteps) {
-            status.innerHTML = `<span class="text-manimGold">∞ Still alive after ${maxSteps} steps (return: ${cumReward.toFixed(2)})—avoiding terminal states!</span>`;
+            status.innerHTML = `<span class="text-manimGold">∞ Still alive after ${maxSteps} steps (Discounted G: ${discReturn.toFixed(2)} · Raw: ${cumReward.toFixed(2)})—avoiding terminal states!</span>`;
             clearInterval(ch4AgentTimer);
             ch4AgentTimer = null;
             document.getElementById('btnStopPolicy').classList.add('hidden');
           } else {
-            status.innerHTML = `Step ${steps}: π* chose <strong class="text-manimGold">${act}</strong>${slipTxt} → (${res.x},${res.y}) · Return: ${cumReward.toFixed(2)}`;
+            status.innerHTML = `Step ${steps}: π* chose <strong class="text-manimGold">${act}</strong>${slipTxt} → (${res.x},${res.y}) · G: ${discReturn.toFixed(2)} (raw: ${cumReward.toFixed(2)})`;
           }
         }, 400);
       });

@@ -845,7 +845,7 @@
           <div class="pt-2 border-t border-manimBorder space-y-2">
             <div class="text-xs font-semibold text-manimWhite">Key Equations from Week 2</div>
             <div class="p-2.5 rounded-lg bg-manimBg border border-manimBorder overflow-x-auto">
-              <div class="math-inline text-xs" data-tex="\sum_{s' \in S} p(s' \mid s, a) = 1, \quad \forall s \in S,\, \forall a \in A(s)"></div>
+              <div class="math-inline text-xs" data-tex="\sum_{s' \in S^+} p(s' \mid s, a) = 1, \quad \forall s \in S,\, \forall a \in A(s)"></div>
             </div>
             <div class="p-2.5 rounded-lg bg-manimBg border border-manimBorder overflow-x-auto">
               <div class="math-inline text-xs" data-tex="r(s, a, s') = \mathbb{E}[R_t \mid S_{t-1}=s, A_{t-1}=a, S_t=s']"></div>
@@ -1086,7 +1086,7 @@
             <div class="flex items-center gap-2">
               <button id="ch4-slip-toggle" type="button"
                 class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-manimPurple/20 border border-manimPurple/50 text-manimPurple transition">
-                Floor: <strong id="ch4-slip-label">Slippery (40% slip)</strong>
+                Floor: <strong id="ch4-slip-label">Slippery (Step-2 slip + 40%)</strong>
               </button>
               <button id="ch4-run-behaviors" type="button"
                 class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-manimGreen text-manimBg hover:bg-manimGreen/90 transition">
@@ -1468,6 +1468,36 @@
             <strong class="text-manimYellow">Why discount?</strong> A <code class="font-mono">+1</code> reward right now is worth more than <code class="font-mono">+1</code> at step 1,000. In continuing tasks (no terminal state), <span class="math-inline" data-tex="\gamma < 1"></span> guarantees the infinite sum stays finite—and <span class="text-manimBlue font-semibold">G<sub>t</sub> = R<sub>t+1</sub> + &gamma;G<sub>t+1</sub></span> is the exact seed of next week's Bellman Equations!
           </p>
         </div>
+
+        <!-- Key Theory Callouts: Truncation, Horizon/Stationarity & Geometric Bound -->
+        <div class="bg-manimCard border border-manimBorder rounded-2xl p-5 space-y-3 text-xs text-manimMuted leading-relaxed">
+          <span class="text-[11px] font-mono uppercase tracking-wider text-manimYellow">Essential MDP Nuances</span>
+
+          <div class="p-3 rounded-xl bg-manimBg border border-manimRed/35 space-y-1">
+            <div class="font-semibold text-manimRed">Truncation &ne; Termination</div>
+            <p>
+              A natural <strong>terminal state</strong> genuinely ends the task, so its remaining value is <span class="math-inline" data-tex="V(s_{\text{term}}) = 0"></span>. An artificial <strong>time-limit truncation</strong> only cuts off the simulator clock—future rewards still exist, so bootstrapping must <em>not</em> treat <span class="math-inline" data-tex="V(s_T)"></span> as zero!
+            </p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-manimBg border border-manimPurple/35 space-y-1">
+            <div class="font-semibold text-manimPurple">Finite-Horizon &pi;(s, t) vs. Stationarity of Preferences</div>
+            <p>
+              With a fixed deadline <span class="math-inline" data-tex="T"></span>, the optimal action depends on steps remaining—a <strong>non-stationary policy</strong> <span class="math-inline" data-tex="\pi(s, t)"></span>. Infinite-horizon geometric discounting satisfies <strong>stationarity of preferences</strong> (delaying two reward streams equally preserves preference), ensuring an optimal <strong>stationary policy</strong> <span class="math-inline" data-tex="\pi^*(s)"></span> exists.
+            </p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-manimBg border border-manimGreen/35 space-y-1.5">
+            <div class="font-semibold text-manimGreen">Geometric Upper Bound &amp; 2-Line Proof</div>
+            <p>If <span class="math-inline" data-tex="R(s_t) \le R_{\max}"></span> and <span class="math-inline" data-tex="0 \le \gamma < 1"></span>, total return is strictly bounded:</p>
+            <div class="p-2 rounded-lg bg-[#0a0d13] border border-manimBorder overflow-x-auto text-center">
+              <div class="math-inline text-xs" data-tex="\sum_{t=0}^{\infty} \gamma^t R(s_t) \le \frac{R_{\max}}{1 - \gamma}"></div>
+            </div>
+            <p class="font-mono text-[11px] text-manimWhite/90">
+              Proof: Let <span class="math-inline" data-tex="x = 1 + \gamma + \gamma^2 + \dots = 1 + \gamma x \implies x = \frac{1}{1-\gamma}"></span>.
+            </p>
+          </div>
+        </div>
       </aside>
     </section>
 
@@ -1532,7 +1562,14 @@
         </div>
       </div>
     </section>
-  </main>
+  
+    <!-- Previous / Next Week Navigation -->
+    <nav class="cs7642-week-nav" aria-label="Week navigation" style="max-width:1280px;margin:2.5rem auto 1.5rem;padding:16px 20px;border-radius:16px;background:linear-gradient(160deg,rgba(20,27,42,0.9),rgba(11,14,20,0.96));border:1px solid rgba(88,196,221,0.2);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+      <a href="0_week1.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(88,196,221,0.28);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span style="color:#58C4DD;font-family:'JetBrains Mono',monospace;">&larr; W01</span><span>Foundations of RL</span></a>
+      <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;background:rgba(88,196,221,0.1);border:1px solid rgba(88,196,221,0.35);color:#58C4DD;text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">All 14 Weeks</a>
+      <a href="0_week3.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(244,208,63,0.35);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span>TD(λ) & Bellman Dynamics</span><span style="color:#F4D03F;font-family:'JetBrains Mono',monospace;">W03 &rarr;</span></a>
+    </nav>
+</main>
 
   <!-- ==================== FOOTER ==================== -->
   <footer class="border-t border-manimBorder/70 py-5 px-4 sm:px-6 text-xs text-manimMuted">
@@ -1928,6 +1965,36 @@
         document.getElementById('ch2-p2')
       ];
       let pVals = [0.7, 0.2, 0.1];
+      let currentRewMode = 'sas';
+      const CH2_OUTCOME_REWARDS = [1.0, -0.1, -5.0];
+
+      function renderRewDetail() {
+        const expRew = pVals[0] * CH2_OUTCOME_REWARDS[0] + pVals[1] * CH2_OUTCOME_REWARDS[1] + pVals[2] * CH2_OUTCOME_REWARDS[2];
+        const expSign = expRew >= 0 ? '+' : '';
+        const expColor = expRew >= 0 ? 'text-manimGreen' : 'text-manimRed';
+
+        const htmlMap = {
+          sas: `<div class="text-manimYellow font-semibold">Most Explicit &amp; Complete</div>
+                <div class="font-mono text-[11px] space-y-1 text-manimWhite">
+                  <div>R(s, East, <span class="text-manimGreen">s'₁=Goal</span>) = <span class="text-manimGreen">+1.0</span></div>
+                  <div>R(s, East, <span class="text-manimBlue">s'₂=Stay</span>) = <span class="text-manimYellow">-0.1</span> (step cost)</div>
+                  <div>R(s, East, <span class="text-manimRed">s'₃=Hole</span>) = <span class="text-manimRed">-5.0</span> (penalty)</div>
+                </div>
+                <p class="text-[11px] text-manimMuted">You can always ignore <em>a</em> or <em>s'</em> if unused, but you can't recover them from R(s)!</p>`,
+          sa: `<div class="text-manimBlue font-semibold">State-Action Average (Synced with Sliders)</div>
+               <div class="font-mono text-[11px] text-manimWhite space-y-1">
+                 <div>R(s, East) = E[R<sub>t</sub> | s, East] = <span class="${expColor} font-bold">${expSign}${expRew.toFixed(2)}</span></div>
+                 <div class="text-[10.5px] text-manimMuted">= ${pVals[0].toFixed(2)}(+1.0) + ${pVals[1].toFixed(2)}(-0.1) + ${pVals[2].toFixed(2)}(-5.0)</div>
+               </div>
+               <p class="text-[11px] text-manimMuted">Collapses all stochastic next states <span class="font-mono">s'</span> into one expectation—drag the transition sliders above to watch it update live!</p>`,
+          s: `<div class="text-manimPurple font-semibold">State-Only Reward</div>
+              <div class="font-mono text-[11px] text-manimWhite">
+                R(s) = <span class="text-manimPurple">-0.04</span> (living reward)
+              </div>
+              <p class="text-[11px] text-manimMuted">Depends solely on being in state <span class="font-mono">s</span>—cannot distinguish whether an expensive action or lucky slip happened.</p>`
+        };
+        document.getElementById('ch2-rew-detail').innerHTML = htmlMap[currentRewMode];
+      }
 
       function renderTransitionModel() {
         pVals.forEach((p, idx) => {
@@ -1938,6 +2005,7 @@
           line.setAttribute('stroke-opacity', (0.25 + p * 0.75).toFixed(2));
           pSliders[idx].value = Math.round(p * 100);
         });
+        renderRewDetail();
       }
 
       pSliders.forEach((slider, changedIdx) => {
@@ -1958,47 +2026,21 @@
           renderTransitionModel();
         });
       });
-      renderTransitionModel();
-
-      // Reward Signature Comparator
-      const rewModes = {
-        sas: {
-          html: `<div class="text-manimYellow font-semibold">Most Explicit &amp; Complete</div>
-                 <div class="font-mono text-[11px] space-y-1 text-manimWhite">
-                   <div>R(s, East, <span class="text-manimGreen">s'₁=Goal</span>) = <span class="text-manimGreen">+1.0</span></div>
-                   <div>R(s, East, <span class="text-manimBlue">s'₂=Stay</span>) = <span class="text-manimYellow">-0.1</span> (step cost)</div>
-                   <div>R(s, East, <span class="text-manimRed">s'₃=Hole</span>) = <span class="text-manimRed">-5.0</span> (penalty)</div>
-                 </div>
-                 <p class="text-[11px] text-manimMuted">You can always ignore <em>a</em> or <em>s'</em> if unused, but you can't recover them from R(s)!</p>`
-        },
-        sa: {
-          html: `<div class="text-manimBlue font-semibold">State-Action Average</div>
-                 <div class="font-mono text-[11px] text-manimWhite">
-                   R(s, East) = E[R<sub>t</sub> | s, East] = <span class="text-manimBlue">+0.18</span>
-                 </div>
-                 <p class="text-[11px] text-manimMuted">Collapses all stochastic next states <span class="font-mono">s'</span> into one expectation for taking East in state <span class="font-mono">s</span>.</p>`
-        },
-        s: {
-          html: `<div class="text-manimPurple font-semibold">State-Only Reward</div>
-                 <div class="font-mono text-[11px] text-manimWhite">
-                   R(s) = <span class="text-manimPurple">-0.04</span> (living reward)
-                 </div>
-                 <p class="text-[11px] text-manimMuted">Depends solely on being in state <span class="font-mono">s</span>—cannot distinguish whether an expensive action or lucky slip happened.</p>`
-        }
-      };
 
       function setRewMode(mode) {
+        currentRewMode = mode;
         document.querySelectorAll('.ch2-rew-btn').forEach((b) => {
           const act = b.dataset.rewMode === mode;
           b.className = act
             ? 'ch2-rew-btn flex-1 py-1.5 rounded-md text-xs font-mono font-semibold transition bg-manimYellow text-manimBg'
             : 'ch2-rew-btn flex-1 py-1.5 rounded-md text-xs font-mono font-semibold transition text-manimMuted hover:text-manimWhite';
         });
-        document.getElementById('ch2-rew-detail').innerHTML = rewModes[mode].html;
+        renderRewDetail();
       }
       document.querySelectorAll('.ch2-rew-btn').forEach((b) => {
         b.addEventListener('click', () => setRewMode(b.dataset.rewMode));
       });
+      renderTransitionModel();
       setRewMode('sas');
 
       /* ======================================================================
@@ -2255,7 +2297,7 @@
 
       document.getElementById('ch4-slip-toggle').addEventListener('click', () => {
         ch4Slippery = !ch4Slippery;
-        document.getElementById('ch4-slip-label').textContent = ch4Slippery ? 'Slippery (40% slip)' : 'Deterministic (0% slip)';
+        document.getElementById('ch4-slip-label').textContent = ch4Slippery ? 'Slippery (Step-2 slip + 40%)' : 'Deterministic (0% slip)';
       });
 
       document.getElementById('ch4-run-behaviors').addEventListener('click', () => {
@@ -2275,9 +2317,9 @@
         stPol.textContent = 'Running...';
         stPol.className = 'text-xs font-mono text-manimYellow';
 
-        // Guarantee at least one slip on step 1 if slippery so demo is crystal clear
+        // Guarantee a slip on step 2 (planStep === 1) + 40% slip chance on other steps when slippery
         ch4RaceTimer = setInterval(() => {
-          const slipped = ch4Slippery && (planStep === 1 ? true : Math.random() < 0.35);
+          const slipped = ch4Slippery && (planStep === 1 ? true : Math.random() < 0.40);
 
           // Fixed Plan: only 3 hardcoded moves
           if (planStep < 3) {
@@ -2322,9 +2364,9 @@
       let ch4Gamma = 0.80;
 
       const ch4Trajectories = [
-        { prob: 0.6, color: '#58C4DD', rewards: [0.0, 0.5, 1.0, 0.5, -0.2] },
-        { prob: 0.1, color: '#F4D03F', rewards: [0.0, -0.2, 0.0, 1.0, 1.0] },
-        { prob: 0.3, color: '#9A72AC', rewards: [0.5, 0.5, 0.5, 0.0, -0.2] }
+        { prob: 0.6, color: '#58C4DD', rewards: [0, 1, 0, 0, 0] },
+        { prob: 0.1, color: '#F4D03F', rewards: [0, 0, 0, 1, 0] },
+        { prob: 0.3, color: '#9A72AC', rewards: [0, 1, 0, 0, -0.2] }
       ];
 
       function renderCh4EvalPipeline() {

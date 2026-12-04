@@ -397,7 +397,7 @@
             </div>
             <h3 class="text-2xl font-semibold text-white">The $\gamma$-Contraction Mapping &amp; Effective Horizon</h3>
             <p class="font-sans text-sm text-manimMuted mt-1">
-              Drag <span class="text-manimCyan font-semibold">$Q_1$</span> and <span class="text-manimCoral font-semibold">$Q_2$</span> anywhere in the $(V(s_1), V(s_2))$ plane. Apply the true Bellman operator $B$ to watch the $L_\infty$ bounding square shrink by at least $\gamma$ at every step toward the glowing fixed point <span class="text-manimGold font-semibold">$V^*$</span>.
+              Drag <span class="text-manimCyan font-semibold">$Q_1$</span> and <span class="text-manimCoral font-semibold">$Q_2$</span> anywhere in the 2-state value plane $(V(s_1), V(s_2))$ <span class="text-manimText/80">(visualized here on state-value vectors; the exact same $L_\infty$ contraction holds on $Q(s,a)$ vectors)</span>. Apply the true Bellman operator $B$ to watch the $L_\infty$ bounding square shrink by at least $\gamma$ at every step toward the glowing fixed point <span class="text-manimGold font-semibold">$V^*$</span>.
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -567,7 +567,7 @@
         </div>
 
         <p class="font-sans text-xs sm:text-sm text-manimMuted leading-relaxed">
-          <strong class="text-white">Polynomial Complexity Guarantee:</strong> Recovering the exact optimal policy $\pi^*$ takes time polynomial in $|S|$, $|A|$, $R_{\max}$, $\frac{1}{1-\gamma}$, and the bit-precision of the MDP parameters—even though $V_t$ only reaches $V^*$ asymptotically.
+          <strong class="text-white">Polynomial Complexity &amp; The $\gamma$ Bit-Length Caveat:</strong> Recovering the exact optimal policy $\pi^*$ via VI takes time polynomial in $|S|$, $|A|$, $R_{\max}$, $\frac{1}{1-\gamma}$, and $\text{bits}(T, R)$—even though $V_t$ only reaches $V^*$ asymptotically. <strong class="text-manimCoral">Crucial Week 8 Caveat:</strong> $\frac{1}{1-\gamma}$ is <em>exponential</em> in $\text{bits}(\gamma)$ (e.g., $\gamma = 1 - 2^{-B}$ takes $B$ bits to encode, yet $\frac{1}{1-\gamma} = 2^B$). Therefore VI is only polynomial-time for <em>fixed</em> $\gamma$, NOT truly polynomial in the full input bit-length—which is the exact theoretical motivation for <strong class="text-manimGold">Linear Programming</strong> below.
         </p>
       </div>
     </section>
@@ -677,7 +677,7 @@
                 </div>
 
                 <p class="font-sans text-xs text-manimMuted leading-relaxed">
-                  <strong class="text-manimCoral">Practical Caveat:</strong> Although theoretically polynomial-time, solving an LP with millions of constraints in large MDPs is much slower than iterative methods like VI or PI.
+                  <strong class="text-manimCoral">Practical Tradeoff:</strong> Although LP is the only known truly polynomial-time exact MDP solver, solving an LP with millions of constraints in large MDPs is slower than iterative methods like VI or PI—yet it carries a major <strong class="text-manimGreen">practical bonus</strong>: you can effortlessly add extra linear constraints (e.g., safety limits or resource budgets).
                 </p>
               </div>
               <div class="flex flex-wrap gap-2">
@@ -780,6 +780,9 @@
             </div>
           </div>
         </div>
+        <p class="font-sans text-xs sm:text-sm text-manimMuted leading-relaxed border-t border-white/10 pt-3">
+          <strong class="text-manimGold">Practical Advantage of LP:</strong> Beyond being the only known <em>truly</em> polynomial-time exact MDP solver (including in $\text{bits}(\gamma)$), the LP formulation makes it easy to bolt on <strong class="text-white">extra linear constraints</strong>—such as safety limits, resource/budget caps, or minimum visitation bounds—directly into the solver.
+        </p>
       </div>
     </section>
 
@@ -819,7 +822,7 @@
             </div>
             <h3 class="text-2xl font-semibold text-white">The 4-Step Proof: Why Policy Iteration Never Regresses</h3>
             <p class="font-sans text-sm text-manimMuted mt-1">
-              Let $\pi_1$ be our current policy, $\pi_2(s) = \arg\max_a Q_1(s,a)$ be the greedy improvement, and $B_2$ be the Bellman evaluation operator for $\pi_2$. Step through the proof showing $Q_1 \le Q_2$.
+              Let $\pi_1$ be our current policy, $\pi_2(s) = \arg\max_a Q_1(s,a)$ be the greedy improvement, and $B_2$ be the Bellman evaluation operator for $\pi_2$. Step through the proof showing $Q_1 \le Q_2$ <span class="text-manimText/80">(plotted below via the corresponding state-value profiles $V_1(s) = Q_1(s,\pi_1(s))$ and $[B_2 V_1](s) = Q_1(s,\pi_2(s))$ across $s_1, s_2, s_3$)</span>.
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -863,7 +866,7 @@
                 <span class="font-mono text-xs text-manimText">$Q_1 \le B_2 Q_1 \le \dots \le B_2^k Q_1$</span>
               </div>
               <p class="font-sans text-xs text-manimMuted leading-snug">
-                Applying $B_2$ repeatedly builds a strictly non-decreasing staircase of value functions.
+                Applying $B_2$ repeatedly builds a monotonically non-decreasing staircase of value functions.
               </p>
             </button>
 
@@ -937,8 +940,8 @@
 
             <div class="space-y-2 font-sans text-xs text-manimMuted border-t border-white/10 pt-3">
               <div><strong class="text-manimGreen">1. Non-deprovement:</strong> Every step satisfies $Q^{\pi_{t+1}} \ge Q^{\pi_t}$.</div>
-              <div><strong class="text-manimGold">2. No Local Optima:</strong> Stopping means $B_2 Q_1 = Q_1 \implies Q_1 = Q^*$.</div>
-              <div><strong class="text-manimCyan">3. Finite Termination:</strong> At most $|A|^{|S|}$ policies exist—revisiting is impossible.</div>
+              <div><strong class="text-manimGold">2. No Local Optima (vs. $k$-means):</strong> Unlike $k$-means—which improves a single global scalar and can stall in local optima—PI improves <em>pointwise in every state</em> via policy domination, so stopping ($B_2 Q_1 = Q_1$) forces $Q_1 = Q^*$.</div>
+              <div><strong class="text-manimCyan">3. Iteration Bounds:</strong> Known worst-case bounds range from $\Omega(n)$ (lower) to $|A|^{|S|}$ (upper); whether standard PI is strictly polynomial in general remains an open question.</div>
             </div>
           </div>
         </div>
@@ -974,19 +977,19 @@
                 <tr class="summary-row selected" data-algo="vi">
                   <td class="py-4 px-4 font-semibold text-manimCyan whitespace-nowrap">Value Iteration (VI)</td>
                   <td class="py-4 px-4 text-manimText/90">Updates values directly using the $\max_a$ Bellman operator</td>
-                  <td class="py-4 px-4 text-manimText/90">Exact optimal policy $\pi^*$ extracted in polynomial steps</td>
-                  <td class="py-4 px-4 text-manimMuted">$\gamma$-contraction in $L_\infty$ + Cramer’s rule gap guarantees steady progress.</td>
+                  <td class="py-4 px-4 text-manimText/90">Exact $\pi^*$ in poly-time for <em>fixed</em> $\gamma$ (NOT truly poly in $\text{bits}(\gamma)$, since $\frac{1}{1-\gamma}$ is exponential in $\text{bits}(\gamma)$)</td>
+                  <td class="py-4 px-4 text-manimMuted">$\gamma$-contraction in $L_\infty$ + Cramer’s rule gap guarantees steady progress for fixed $\gamma$.</td>
                 </tr>
                 <tr class="summary-row" data-algo="lp">
                   <td class="py-4 px-4 font-semibold text-manimGold whitespace-nowrap">Linear Programming (LP)</td>
                   <td class="py-4 px-4 text-manimText/90">Solves whole MDP at once via exact LP optimization solver</td>
-                  <td class="py-4 px-4 text-manimText/90">Exact, polynomial-time solution</td>
-                  <td class="py-4 px-4 text-manimMuted"><strong class="text-manimText">Primal</strong> pushes values down against constraints; <strong class="text-manimText">Dual</strong> maximizes reward flow.</td>
+                  <td class="py-4 px-4 text-manimText/90">Only known truly polynomial-time exact MDP solver (in full input bit-length, including $\text{bits}(\gamma)$)</td>
+                  <td class="py-4 px-4 text-manimMuted"><strong class="text-manimText">Primal</strong> pushes values down against constraints; <strong class="text-manimText">Dual</strong> maximizes reward flow. Practical bonus: easily adds linear safety/budget constraints.</td>
                 </tr>
                 <tr class="summary-row" data-algo="pi">
                   <td class="py-4 px-4 font-semibold text-manimGreen whitespace-nowrap">Policy Iteration (PI)</td>
                   <td class="py-4 px-4 text-manimText/90">Evaluates current policy fully (linear solve), then acts greedily</td>
-                  <td class="py-4 px-4 text-manimText/90">Exact convergence in finite steps ($\le |A|^{|S|}$)</td>
+                  <td class="py-4 px-4 text-manimText/90">Exact convergence in finite steps (bounds range from $\Omega(n)$ to $|A|^{|S|}$; whether PI is poly-time in general remains an open question)</td>
                   <td class="py-4 px-4 text-manimMuted">Value improvement + Monotonicity guarantees strict ascent &amp; no local optima.</td>
                 </tr>
               </tbody>
@@ -1031,7 +1034,14 @@
       </div>
     </section>
 
-  </main>
+  
+    <!-- Previous / Next Week Navigation -->
+    <nav class="cs7642-week-nav" aria-label="Week navigation" style="max-width:1280px;margin:2.5rem auto 1.5rem;padding:16px 20px;border-radius:16px;background:linear-gradient(160deg,rgba(20,27,42,0.9),rgba(11,14,20,0.96));border:1px solid rgba(88,196,221,0.2);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+      <a href="0_week7.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(88,196,221,0.28);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span style="color:#58C4DD;font-family:'JetBrains Mono',monospace;">&larr; W07</span><span>Optimism & R_max</span></a>
+      <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;background:rgba(88,196,221,0.1);border:1px solid rgba(88,196,221,0.35);color:#58C4DD;text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">All 14 Weeks</a>
+      <a href="0_week9.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(244,208,63,0.35);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span>Game Theory</span><span style="color:#F4D03F;font-family:'JetBrains Mono',monospace;">W09 &rarr;</span></a>
+    </nav>
+</main>
 
   <!-- ===================================================================== -->
   <!-- COMPLETE MATHEMATICAL ENGINE & INTERACTIVE CANVAS RENDERERS           -->
@@ -2994,10 +3004,10 @@
         ctx.fillStyle = COLORS.gold;
         ctx.font = '600 13px "Inter", sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText('One Greedy Step: Q₁(s, π₁(s)) ≤ maxₐ Q₁(s,a) = [B₂Q₁](s)', padL + 8, padT - 14);
+        ctx.fillText('One Greedy Step: V₁(s) = Q₁(s, π₁(s)) ≤ maxₐ Q₁(s,a) = [B₂V₁](s)', padL + 8, padT - 14);
       } else if (pi3a.step === 2) {
-        // Visually illustrate Monotonicity: V_B = Q1, V_A = B2 Q1, showing nonnegative weighted sum -> B2(V_A) >= B2(V_B)
-        drawProfile(b2Chain[1], COLORS.gold, 2.5, 0.9, false, 'V_A = B₂Q₁');
+        // Visually illustrate Monotonicity: V_B = V1, V_A = B2 V1, showing nonnegative weighted sum -> B2(V_A) >= B2(V_B)
+        drawProfile(b2Chain[1], COLORS.gold, 2.5, 0.9, false, 'V_A = B₂V₁');
         const nextLift = [0, 1, 2].map(s => lerp(b2Chain[1][s], b2Chain[2][s], e));
         drawProfile(nextLift, COLORS.green, 3, 1, false, 'B₂²Q₁');
 

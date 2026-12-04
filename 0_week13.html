@@ -843,6 +843,11 @@
         <span class="insight-tag">Intuition</span>
         Multiplying by any positive scalar <span class="math c-gold"><i>c</i> &gt; 0</span> stretches every bar proportionally, and adding a constant <span class="math c-teal"><i>b</i></span> puts every action on the exact same elevator of height <span class="math c-teal"><i>b</i>/(1&minus;&gamma;)</span>. Only when <span class="math c-coral"><i>c</i> &le; 0</span> does the ranking collapse or invert!
       </div>
+
+      <div class="insight coral">
+        <span class="insight-tag" style="color:var(--coral);">Episodic MDP Trap</span>
+        The uniform elevator <span class="math c-teal"><i>b</i> / (1 &minus; &gamma;)</span> assumes a <strong>continuing (infinite-horizon) MDP</strong>. In an <strong>episodic MDP</strong> with absorbing terminal states (which stop paying rewards after termination at step <span class="math"><i>T</i></span>), adding a constant <span class="math c-teal"><i>b</i></span> shifts returns by <span class="math c-coral"><i>b</i>(1 &minus; &gamma;<sup><i>T</i></sup>)/(1 &minus; &gamma;)</span>, which depends on episode length <span class="math"><i>T</i></span> and <strong>breaks &pi;*</strong>: <span class="math c-teal"><i>b</i> &gt; 0</span> incentivizes delaying termination to farm <span class="math c-teal">+<i>b</i></span>, while <span class="math c-coral"><i>b</i> &lt; 0</span> incentivizes rushing into termination (even a bad terminal state)—unless absorbing states also pay <span class="math c-teal"><i>b</i></span> forever.
+      </div>
     </section>
 
 
@@ -992,6 +997,11 @@
         <span class="insight-tag" style="color:var(--teal);">Stage 1</span>
         Expand the discounted shaping bonuses along any trajectory <span class="math"><i>s</i><sub>0</sub> &rarr; <i>s</i><sub>1</sub> &rarr; <i>s</i><sub>2</sub> &rarr; <i>s</i><sub>3</sub> &rarr; &hellip;</span>. Every transition contributes <span class="math c-lav">&gamma;<sup><i>t</i></sup>(&minus;&Psi;(<i>s<sub>t</sub></i>) + &gamma;&Psi;(<i>s</i><sub><i>t</i>+1</sub>))</span>.
       </div>
+
+      <div class="insight gold">
+        <span class="insight-tag" style="color:var(--gold);">Episodic Terminal Condition</span>
+        In an <strong>episodic MDP</strong> terminating at state <span class="math"><i>s<sub>T</sub></i></span>, the telescoping sum equals <span class="math"><i>G</i><sub>0</sub> + &gamma;<sup><i>T</i></sup>&Psi;(<i>s<sub>T</sub></i>) &minus; &Psi;(<i>s</i><sub>0</sub>)</span>. Preserving the optimal policy <span class="math c-gold">&pi;*</span> therefore <strong>requires <span class="math c-teal">&Psi;(<i>s</i><sub>terminal</sub>) = 0</span></strong> (Ng et al., 1999; Grze&#347;, 2017)—otherwise the leftover terminal term <span class="math c-coral">&gamma;<sup><i>T</i></sup>&Psi;(<i>s<sub>T</sub></i>)</span> depends on trajectory length <span class="math"><i>T</i></span> and biases <span class="math">&pi;*</span>! (Notice Chapter 4's Q-learning simulator already enforces <span class="math c-teal">&Psi;(<i>s</i><sub>goal</sub>) = 0</span>.)
+      </div>
     </section>
 
 
@@ -1117,9 +1127,9 @@
               <tr>
                 <td style="white-space:nowrap;"><a href="#chapter-1" class="c-cyan">01 · Positive Scale &amp; Shift</a></td>
                 <td><span class="math">R&prime; = cR + b &nbsp;(c &gt; 0)</span></td>
-                <td class="c-teal" style="font-weight:700;">Yes (always)</td>
+                <td class="c-teal" style="font-weight:700;">Yes (continuing / infinite-horizon)</td>
                 <td><span class="math">Q&prime;* = cQ* + b/(1&minus;&gamma;)</span></td>
-                <td>Stretches bars equally and adds a uniform elevator; <span class="math c-coral">c &le; 0</span> breaks or flips <span class="math">&pi;*</span>.</td>
+                <td>Uniform elevator in continuing MDPs; in episodic MDPs <span class="math c-coral">b &ne; 0</span> biases episode length <span class="math">T</span>, and <span class="math c-coral">c &le; 0</span> breaks/flips <span class="math">&pi;*</span>.</td>
               </tr>
               <tr>
                 <td style="white-space:nowrap;"><a href="#chapter-2" class="c-coral">02 · Naive Dense Hints</a></td>
@@ -1148,7 +1158,14 @@
       </div>
     </section>
 
-  </main>
+  
+    <!-- Previous / Next Week Navigation -->
+    <nav class="cs7642-week-nav" aria-label="Week navigation" style="max-width:1280px;margin:2.5rem auto 1.5rem;padding:16px 20px;border-radius:16px;background:linear-gradient(160deg,rgba(20,27,42,0.9),rgba(11,14,20,0.96));border:1px solid rgba(88,196,221,0.2);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+      <a href="0_week12.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(88,196,221,0.28);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span style="color:#58C4DD;font-family:'JetBrains Mono',monospace;">&larr; W12</span><span>Coordinating & Coaching</span></a>
+      <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;background:rgba(88,196,221,0.1);border:1px solid rgba(88,196,221,0.35);color:#58C4DD;text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">All 14 Weeks</a>
+      <a href="0_week14.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(244,208,63,0.35);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span>Options & MCTS</span><span style="color:#F4D03F;font-family:'JetBrains Mono',monospace;">W14 &rarr;</span></a>
+    </nav>
+</main>
 
   <footer class="page-footer">
     <div class="page-footer-inner">

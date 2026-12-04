@@ -760,7 +760,7 @@
           <div>
             <div class="subhead c-green">Interactive Lab · Maximum Likelihood IRL (MLIRL)</div>
             <h3>5×5 Gridworld Reward Reverse-Engineering</h3>
-            <p class="small">Watch the golden expert path <span class="math c-gold">D</span> reach the green Apple Goal while dodging blue hazards and crossing orange/red cells.</p>
+            <p class="small">Watch the golden expert path <span class="math c-gold">D</span> reach the green Apple Goal while dodging blue hazards and crossing red cells.</p>
           </div>
           <div class="btn-group">
             <button id="mlirl-run" class="btn btn-primary">▶ Run MLIRL</button>
@@ -823,7 +823,10 @@
                 <span class="math-upright">)</span>
               </div>
               <p id="mlirl-status" class="small mt-1" style="color:#d0d8e4;">
-                Iteration 0: Flat reward guess (0.0). Press Run MLIRL to watch rewards rise on the green Apple Goal and drop on dodged blue hazards.
+                Iteration 0: Flat reward guess (0.0). Press Run MLIRL to watch rewards rise on the green Apple Goal and fall on dodged cells purely from visitation matching.
+              </p>
+              <p class="small mt-1" style="color:var(--muted); font-size:0.78rem;">
+                <em>Note:</em> This lab visualizes <strong>feature-expectation matching</strong> (MaxEnt / MLIRL gradient ascent): each step updates <span class="math c-green">R</span> purely via <span class="math">μ<sub>D</sub> − μ<sub>π</sub></span> (expert vs. current policy state visitations) with zero access to hidden tile labels.
               </p>
             </div>
           </div>
@@ -885,23 +888,39 @@
           <!-- Right: Live Color-Coded Bayes' Rule Formula & S-Curve -->
           <div class="col-6" style="display:flex; flex-direction:column; gap:0.9rem;">
             <div class="card" style="border-color:rgba(88,196,221,0.35);">
-              <div class="flex-between">
+              <div class="flex-between mb-1">
                 <span class="subhead c-blue">Bayes' Rule Policy Shaping</span>
                 <span id="ps-sel-badge" class="mono c-gold" style="font-size:0.75rem; font-weight:700;">Action: RIGHT</span>
               </div>
 
-              <!-- Pure HTML/CSS Stacked Fraction -->
-              <div class="math-display">
-                <span class="math">P(<span class="c-gold">a</span> | <span class="c-green">Δ<sub>a</sub></span>)</span>
-                <span class="math-upright">=</span>
-                <span class="math-frac">
-                  <span class="num"><span class="math c-blue">C</span><sup><span class="c-green">Δ<sub>a</sub></span></sup></span>
-                  <span class="den"><span class="math c-blue">C</span><sup><span class="c-green">Δ<sub>a</sub></span></sup> + (1 − <span class="math c-blue">C</span>)<sup><span class="c-green">Δ<sub>a</sub></span></sup></span>
-                </span>
+              <!-- Mode Toggle: Highlander vs General -->
+              <div class="grid-2 mb-1" style="gap:0.5rem;">
+                <button id="ps-mode-highlander" class="btn btn-primary" style="padding:0.4rem 0.6rem; font-size:0.75rem;">⚔ Highlander (Unique Optimal)</button>
+                <button id="ps-mode-general" class="btn" style="padding:0.4rem 0.6rem; font-size:0.75rem;">⚖ General (Indep. Binomial)</button>
+              </div>
+
+              <!-- Both CS 7642 Policy Shaping Formulas -->
+              <div class="grid-2" style="gap:0.55rem; margin-bottom:0.55rem;">
+                <div id="ps-formula-highlander" style="background:#0c1018; border-radius:10px; border:1px solid var(--blue); padding:0.45rem 0.55rem; transition:border-color 0.2s;">
+                  <div class="mono c-blue" style="font-size:0.65rem; font-weight:700; margin-bottom:2px;">HIGHLANDER (MULTINOMIAL · 1 OPTIMAL)</div>
+                  <div class="math-display" style="font-size:0.88rem; padding:0.15rem 0;">
+                    <span class="math">P(<span class="c-gold">a</span> | data) ∝ <span class="c-blue">C</span><sup><span class="c-green">δ<sub>a</sub></span></sup>(1−<span class="c-blue">C</span>)<sup><span class="c-muted">Σ<sub>j≠a</sub>δ<sub>j</sub></span></sup></span>
+                  </div>
+                </div>
+                <div id="ps-formula-general" style="background:#0c1018; border-radius:10px; border:1px solid var(--border); padding:0.45rem 0.55rem; transition:border-color 0.2s;">
+                  <div class="mono c-muted" style="font-size:0.65rem; font-weight:700; margin-bottom:2px;">GENERAL (INDEPENDENT PER-ACTION)</div>
+                  <div class="math-display" style="font-size:0.88rem; padding:0.15rem 0;">
+                    <span class="math">P(<span class="c-gold">a</span> opt | <span class="c-green">Δ<sub>a</sub></span>) = </span>
+                    <span class="math-frac">
+                      <span class="num"><span class="math c-blue">C</span><sup><span class="c-green">Δ<sub>a</sub></span></sup></span>
+                      <span class="den"><span class="math c-blue">C</span><sup><span class="c-green">Δ<sub>a</sub></span></sup> + (1−<span class="math c-blue">C</span>)<sup><span class="c-green">Δ<sub>a</sub></span></sup></span>
+                    </span>
+                  </div>
+                </div>
               </div>
 
               <!-- Live Substituted Numerical Formula -->
-              <div id="ps-live-calc" class="math-display" style="font-size:1.05rem; background:#0c1018; border-radius:10px; border:1px solid var(--border); padding:0.55rem;"></div>
+              <div id="ps-live-calc" class="math-display" style="font-size:0.98rem; background:#0c1018; border-radius:10px; border:1px solid var(--border); padding:0.55rem;"></div>
             </div>
 
             <div class="card">
@@ -980,7 +999,7 @@
           <div class="btn-group" style="align-items:center;">
             <div class="stat-box" style="padding:0.35rem 0.75rem; display:flex; align-items:center; gap:0.5rem;">
               <span class="stat-label">KL Divergence</span>
-              <span id="ttd-kl-readout" class="mono c-teal" style="font-weight:700;">0.004</span>
+              <span id="ttd-kl-readout" class="mono c-teal" style="font-weight:700;">0.041</span>
             </div>
             <button id="ttd-sim-btn" class="btn btn-gold">✦ Simulate 25 Playthroughs</button>
           </div>
@@ -1004,6 +1023,7 @@
               <div class="math-display mt-1" style="font-size:0.9rem; padding:0.35rem 0;">
                 <span class="math">D<sub>KL</sub>(<span class="c-purple">P<sub>target</sub></span> || <span class="c-blue">P<sub>agent</sub></span>)</span>
               </div>
+              <p id="ttd-kl-note" class="small" style="font-size:0.76rem; color:var(--muted); margin-top:0.25rem;"></p>
             </div>
 
             <div class="card">
@@ -1065,8 +1085,8 @@
                 <td class="c-purple" style="font-weight:700;">TTD-MDP</td>
                 <td>Guide players through varied, high-quality stories</td>
                 <td><span class="math">min D<sub>KL</sub>(P<sub>target</sub>(τ) || P<sub>agent</sub>(τ))</span></td>
-                <td>Exponential trajectory tree branching</td>
-                <td>Target distributions preserve replayability; branch pruning makes it tractable.</td>
+                <td>Exponential trajectory tree size</td>
+                <td>Target distributions preserve replayability; linear-time solvable in tree size via (1) acyclic trajectory tree, (2) additive KL decomposition across steps, and (3) dependence only on next-state distributions.</td>
               </tr>
             </tbody>
           </table>
@@ -1074,7 +1094,14 @@
       </div>
     </section>
 
-  </main>
+  
+    <!-- Previous / Next Week Navigation -->
+    <nav class="cs7642-week-nav" aria-label="Week navigation" style="max-width:1280px;margin:2.5rem auto 1.5rem;padding:16px 20px;border-radius:16px;background:linear-gradient(160deg,rgba(20,27,42,0.9),rgba(11,14,20,0.96));border:1px solid rgba(88,196,221,0.2);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+      <a href="0_week11.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(88,196,221,0.28);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span style="color:#58C4DD;font-family:'JetBrains Mono',monospace;">&larr; W11</span><span>Beyond Nash & Mechanisms</span></a>
+      <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;background:rgba(88,196,221,0.1);border:1px solid rgba(88,196,221,0.35);color:#58C4DD;text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">All 14 Weeks</a>
+      <a href="0_week13.html" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:rgba(20,27,42,0.92);border:1px solid rgba(244,208,63,0.35);color:#ECEFF4;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;transition:border-color 0.2s;"><span>Reward Shaping</span><span style="color:#F4D03F;font-family:'JetBrains Mono',monospace;">W13 &rarr;</span></a>
+    </nav>
+</main>
 
   <!-- ===================================================================== -->
   <!-- SELF-CONTAINED MANIM RENDERING & SIMULATION ENGINE                    -->
@@ -1862,8 +1889,7 @@
           ml.stepStage = 4; highlightMlirlStep(4);
           const muPi = expectedVis(ml.pi);
           for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-            let g = muDemo[r][c] - muPi[r][c];
-            if (types[r][c] === 'blue') g -= 0.4 * muPi[r][c];
+            const g = muDemo[r][c] - muPi[r][c];
             ml.R[r][c] = Math.max(-9.5, Math.min(10.5, ml.R[r][c] + 1.45 * g - 0.02 * ml.R[r][c]));
           }
           ml.iter++;
@@ -1871,7 +1897,7 @@
           ml.prob = demoProb(ml.pi);
           document.getElementById('mlirl-prob-text').textContent = (ml.prob * 100).toFixed(2) + '%';
           document.getElementById('mlirl-status').textContent =
-            `Iteration ${ml.iter}: Pr(D | π) = ${(ml.prob * 100).toFixed(2)}%. Inferred rewards rise on the green Apple Goal and fall on dodged blue hazards.`;
+            `Iteration ${ml.iter}: Pr(D | π) = ${(ml.prob * 100).toFixed(2)}%. Rewards update strictly via μ_D − μ_π, rising on the green Apple Goal and falling on avoided off-path cells.`;
           drawMlirlChart();
         }
         function resetMlirl() {
@@ -1932,7 +1958,7 @@
             else if (val < -0.15) fill = `rgba(88,196,221,${Math.min(0.55, 0.14 + (Math.abs(val) / 8) * 0.45)})`;
             rrect(ctx, x + 3, y + 3, cell - 6, cell - 6, 8);
             ctx.fillStyle = fill; ctx.fill();
-            ctx.strokeStyle = tp === 'goal' ? PAL.green : tp === 'blue' ? PAL.blue : tp === 'red' ? '#E67E22' : 'rgba(148,163,184,0.22)';
+            ctx.strokeStyle = tp === 'goal' ? PAL.green : tp === 'blue' ? PAL.blue : tp === 'red' ? PAL.red : 'rgba(148,163,184,0.22)';
             ctx.lineWidth = tp === 'empty' ? 1 : 2.2;
             ctx.stroke();
 
@@ -1940,7 +1966,7 @@
             if (tp === 'start') { ctx.fillStyle = PAL.gold; ctx.fillText('START', x + 7, y + 14); }
             else if (tp === 'goal') { ctx.fillStyle = PAL.green; ctx.fillText('APPLE', x + 7, y + 14); }
             else if (tp === 'blue') { ctx.fillStyle = PAL.blue; ctx.fillText('BLUE', x + 7, y + 14); }
-            else if (tp === 'red') { ctx.fillStyle = '#F39C12'; ctx.fillText('RED', x + 7, y + 14); }
+            else if (tp === 'red') { ctx.fillStyle = PAL.red; ctx.fillText('RED', x + 7, y + 14); }
 
             ctx.font = '700 10px monospace'; ctx.textAlign = 'right';
             ctx.fillStyle = val > 0.2 ? PAL.green : val < -0.2 ? PAL.blue : PAL.muted;
@@ -1993,34 +2019,48 @@
           { lbl: 'DOWN',  sym: '↓', q: 0.70 },
           { lbl: 'LEFT',  sym: '←', q: -1.65 }
         ];
-        const ps = { yes: [0, 2, 0, 0], no: [0, 0, 0, 2], C: 0.80, exp: 35, sel: 1 };
+        const ps = { yes: [0, 2, 0, 0], no: [0, 0, 0, 2], C: 0.80, exp: 35, sel: 1, mode: 'highlander' };
 
         function bayesP(delta, C) {
           const a = Math.pow(C, delta), b = Math.pow(1 - C, delta);
           return a / (a + b);
         }
+        function highlanderDist(deltas, C) {
+          const sumD = deltas.reduce((a, b) => a + b, 0);
+          const logC = Math.log(C), logMC = Math.log(1 - C);
+          const logW = deltas.map(d => d * logC + (sumD - d) * logMC);
+          const maxLW = Math.max(...logW);
+          const w = logW.map(lw => Math.exp(lw - maxLW));
+          const sW = w.reduce((a, b) => a + b, 0);
+          return w.map(v => v / sW);
+        }
         function calcDist() {
-          const rawH = ACTS.map((_, i) => bayesP(ps.yes[i] - ps.no[i], ps.C));
-          const sH = rawH.reduce((a, b) => a + b, 0);
-          const piH = rawH.map(v => v / sH);
+          const deltas = ACTS.map((_, i) => ps.yes[i] - ps.no[i]);
+          const indepH = deltas.map(d => bayesP(d, ps.C));
+          const highH = highlanderDist(deltas, ps.C);
+          const humanDisplay = ps.mode === 'highlander' ? highH : indepH;
+
+          const sIndep = indepH.reduce((a, b) => a + b, 0) || 1;
+          const humanNorm = ps.mode === 'highlander' ? highH : indepH.map(v => v / sIndep);
 
           const temp = (ps.exp / 100) * 3.1;
           const rawA = ACTS.map(a => Math.exp(temp * a.q));
           const sA = rawA.reduce((a, b) => a + b, 0);
           const piA = rawA.map(v => v / sA);
 
-          const rawM = piH.map((h, i) => h * piA[i]);
+          // Combined Bayesian action policy: P_combined(a) ∝ P_human(a) · π_A(a)
+          const rawM = humanDisplay.map((h, i) => h * piA[i]);
           const sM = rawM.reduce((a, b) => a + b, 0);
           const piMult = rawM.map(v => v / sM);
 
-          const piAvg = piH.map((h, i) => 0.5 * (h + piA[i]));
+          const piAvg = humanNorm.map((h, i) => 0.5 * (h + piA[i]));
 
           let optM = 0, optA = 0;
           for (let i = 1; i < 4; i++) {
             if (piMult[i] > piMult[optM]) optM = i;
             if (piAvg[i] > piAvg[optA]) optA = i;
           }
-          return { piH, piA, piMult, piAvg, optM, optA };
+          return { deltas, indepH, highH, humanDisplay, piA, piMult, piAvg, optM, optA };
         }
 
         function drawPsCurve() {
@@ -2039,23 +2079,53 @@
           ctx.beginPath(); ctx.moveTo(padL, toY(0.5)); ctx.lineTo(padL + pw, toY(0.5)); ctx.moveTo(toX(0), padT); ctx.lineTo(toX(0), padT + ph); ctx.stroke();
           ctx.setLineDash([]);
 
-          ctx.strokeStyle = PAL.blue; ctx.lineWidth = 2.6;
+          const deltas = ACTS.map((_, i) => ps.yes[i] - ps.no[i]);
+          const evalAt = (d) => {
+            if (ps.mode === 'general') return bayesP(d, ps.C);
+            const copy = deltas.slice();
+            copy[ps.sel] = d;
+            return highlanderDist(copy, ps.C)[ps.sel];
+          };
+
+          // Reference General binomial S-curve when in Highlander mode
+          if (ps.mode === 'highlander') {
+            ctx.save();
+            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = 'rgba(148,163,184,0.45)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            for (let i = 0; i <= 100; i++) {
+              const d = -6 + (i / 100) * 12;
+              const x = toX(d), y = toY(bayesP(d, ps.C));
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.strokeStyle = ps.mode === 'highlander' ? PAL.green : PAL.blue;
+          ctx.lineWidth = 2.6;
           ctx.beginPath();
           for (let i = 0; i <= 100; i++) {
             const d = -6 + (i / 100) * 12;
-            const x = toX(d), y = toY(bayesP(d, ps.C));
+            const x = toX(d), y = toY(evalAt(d));
             if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
           }
           ctx.stroke();
 
-          const selD = Math.max(-6, Math.min(6, ps.yes[ps.sel] - ps.no[ps.sel]));
-          const sx = toX(selD), sy = toY(bayesP(selD, ps.C));
+          const selD = Math.max(-6, Math.min(6, deltas[ps.sel]));
+          const sx = toX(selD), sy = toY(evalAt(selD));
           ctx.fillStyle = PAL.gold; ctx.shadowBlur = 12; ctx.shadowColor = PAL.gold;
           ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill();
           ctx.shadowBlur = 0;
 
           ctx.font = '600 10px monospace'; ctx.fillStyle = PAL.muted; ctx.textAlign = 'center';
-          ctx.fillText('Net Feedback Δₐ = #yes − #no', padL + pw / 2, h - 6);
+          ctx.fillText(
+            ps.mode === 'highlander'
+              ? `Highlander π_H(${ACTS[ps.sel].lbl}) vs. δ (dashed = General)`
+              : `General P(${ACTS[ps.sel].lbl} opt | Δₐ) vs. Net Feedback Δₐ`,
+            padL + pw / 2, h - 6
+          );
           ctx.textAlign = 'right';
           ctx.fillText('1.0', padL - 5, padT + 4); ctx.fillText('0.5', padL - 5, toY(0.5) + 3); ctx.fillText('0.0', padL - 5, padT + ph + 3);
           ctx.restore();
@@ -2064,12 +2134,15 @@
         function drawPsCombine() {
           const { ctx, w, h } = combEntry.state;
           ctx.clearRect(0, 0, w, h);
-          const { piH, piA, piMult, piAvg, optM, optA } = calcDist();
+          const { humanDisplay, piA, piMult, piAvg, optM, optA } = calcDist();
+          const hTitle = ps.mode === 'highlander'
+            ? 'Human π_H (Highlander, Σ=1)'
+            : 'Human P(a opt|Δₐ) (Indep.)';
           const groups = [
-            { title: 'Human π_H', data: piH, col: PAL.green, opt: -1 },
-            { title: 'Agent π_A', data: piA, col: PAL.blue, opt: -1 },
-            { title: 'Bayesian Multiply (π_H · π_A)', data: piMult, col: PAL.gold, opt: optM },
-            { title: 'Naive Average ½(π_H + π_A)', data: piAvg, col: PAL.purple, opt: optA }
+            { title: hTitle, data: humanDisplay, col: PAL.green, opt: -1 },
+            { title: 'Agent π_A (Σ=1)', data: piA, col: PAL.blue, opt: -1 },
+            { title: 'Bayesian Multiply (∝ P_H · π_A)', data: piMult, col: PAL.gold, opt: optM },
+            { title: 'Naive Average ½(π̂_H + π_A)', data: piAvg, col: PAL.purple, opt: optA }
           ];
           const colW = w / 4, chartTop = 34, chartH = h - 62;
           groups.forEach((g, gi) => {
@@ -2095,30 +2168,54 @@
               ctx.fillText(ACTS[ai].sym, bx + bw / 2, chartTop + chartH + 15);
             });
           });
+          const sumIndepPct = Math.round(humanDisplay.reduce((a, b) => a + b, 0) * 100);
+          const modeNote = ps.mode === 'highlander'
+            ? `In <strong>Highlander mode</strong>, human belief <span class="math">π<sub>H</sub></span> is a true multinomial distribution over the single optimal action (Σ = 100%).`
+            : `In <strong>General mode</strong>, each action has an independent binomial optimality probability (currently summing to ${sumIndepPct}% ≠ 100%), while the combined Bayesian policy normalizes <span class="math">P(a opt|Δ<sub>a</sub>)·π<sub>A</sub>(a)</span>.`;
           document.getElementById('ps-combine-note').innerHTML =
-            `<strong class="c-gold">Bayesian Multiplication chooses ${ACTS[optM].sym} ${ACTS[optM].lbl} (${Math.round(piMult[optM] * 100)}%)</strong> — multiplying probabilities lets strong confidence from either the human or an experienced agent dominate cleanly.`;
+            `<strong class="c-gold">Bayesian Multiplication chooses ${ACTS[optM].sym} ${ACTS[optM].lbl} (${Math.round(piMult[optM] * 100)}%)</strong> — ${modeNote}`;
         }
 
         function updatePsUI() {
           document.querySelectorAll('#ps-action-tabs .btn').forEach(b => {
             b.classList.toggle('btn-active', parseInt(b.dataset.act, 10) === ps.sel);
           });
-          const d = ps.yes[ps.sel] - ps.no[ps.sel];
-          const p = bayesP(d, ps.C);
-          document.getElementById('ps-sel-badge').textContent = `Action: ${ACTS[ps.sel].lbl} (Δ = ${d >= 0 ? '+' : ''}${d})`;
+          const isHigh = ps.mode === 'highlander';
+          document.getElementById('ps-mode-highlander').className = 'btn' + (isHigh ? ' btn-primary' : '');
+          document.getElementById('ps-mode-general').className = 'btn' + (!isHigh ? ' btn-primary' : '');
+          document.getElementById('ps-formula-highlander').style.borderColor = isHigh ? PAL.blue : 'var(--border)';
+          document.getElementById('ps-formula-general').style.borderColor = !isHigh ? PAL.blue : 'var(--border)';
+
+          const { deltas, indepH, highH } = calcDist();
+          const d = deltas[ps.sel];
+          const sumOther = deltas.reduce((a, b) => a + b, 0) - d;
+          document.getElementById('ps-sel-badge').textContent = `Action: ${ACTS[ps.sel].lbl} (δ = ${d >= 0 ? '+' : ''}${d})`;
           document.getElementById('ps-counts-strip').textContent =
-            ACTS.map((a, i) => `${a.sym} Δ=${ps.yes[i] - ps.no[i] >= 0 ? '+' : ''}${ps.yes[i] - ps.no[i]}`).join('   |   ');
+            ACTS.map((a, i) => `${a.sym} δ=${deltas[i] >= 0 ? '+' : ''}${deltas[i]}`).join('   |   ');
 
           const cStr = ps.C.toFixed(2), mcStr = (1 - ps.C).toFixed(2);
-          document.getElementById('ps-live-calc').innerHTML =
-            `<span class="math">P(<span class="c-gold">${ACTS[ps.sel].lbl}</span> | <span class="c-green">${d}</span>) = </span>` +
-            `<span class="math-frac"><span class="num"><span class="c-blue">${cStr}</span><sup><span class="c-green">${d}</span></sup></span>` +
-            `<span class="den"><span class="c-blue">${cStr}</span><sup><span class="c-green">${d}</span></sup> + <span class="c-blue">${mcStr}</span><sup><span class="c-green">${d}</span></sup></span></span>` +
-            `<span class="math"> = <strong class="c-green">${(p * 100).toFixed(1)}%</strong></span>`;
+          if (isHigh) {
+            const p = highH[ps.sel];
+            document.getElementById('ps-live-calc').innerHTML =
+              `<span class="math">π<sub>H</sub>(<span class="c-gold">${ACTS[ps.sel].lbl}</span>) ∝ ` +
+              `<span class="c-blue">${cStr}</span><sup><span class="c-green">${d}</span></sup> · ` +
+              `<span class="c-blue">${mcStr}</span><sup><span class="c-muted">${sumOther}</span></sup>` +
+              ` &nbsp;⇒&nbsp; <strong class="c-green">${(p * 100).toFixed(1)}%</strong> <span class="c-muted" style="font-size:0.78rem;">(normalized over 4 actions)</span></span>`;
+          } else {
+            const p = indepH[ps.sel];
+            document.getElementById('ps-live-calc').innerHTML =
+              `<span class="math">P(<span class="c-gold">${ACTS[ps.sel].lbl}</span> opt | <span class="c-green">${d}</span>) = </span>` +
+              `<span class="math-frac"><span class="num"><span class="c-blue">${cStr}</span><sup><span class="c-green">${d}</span></sup></span>` +
+              `<span class="den"><span class="c-blue">${cStr}</span><sup><span class="c-green">${d}</span></sup> + <span class="c-blue">${mcStr}</span><sup><span class="c-green">${d}</span></sup></span></span>` +
+              `<span class="math"> = <strong class="c-green">${(p * 100).toFixed(1)}%</strong> <span class="c-muted" style="font-size:0.78rem;">(independent)</span></span>`;
+          }
 
           drawPsCurve();
           drawPsCombine();
         }
+
+        document.getElementById('ps-mode-highlander').addEventListener('click', () => { ps.mode = 'highlander'; updatePsUI(); });
+        document.getElementById('ps-mode-general').addEventListener('click', () => { ps.mode = 'general'; updatePsUI(); });
 
         document.querySelectorAll('#ps-action-tabs .btn').forEach(b => {
           b.addEventListener('click', () => { ps.sel = parseInt(b.dataset.act, 10); updatePsUI(); });
@@ -2224,7 +2321,9 @@
         function calcKL(P, Q) {
           let kl = 0;
           for (let i = 0; i < P.length; i++) {
-            kl += Math.max(1e-6, P[i]) * Math.log(Math.max(1e-6, P[i]) / Math.max(1e-4, Q[i]));
+            if (P[i] <= 0) continue;
+            if (Q[i] <= 0) return Infinity;
+            kl += P[i] * Math.log(P[i] / Q[i]);
           }
           return Math.max(0, kl);
         }
@@ -2260,8 +2359,20 @@
           });
           const kl = calcKL(P, Q);
           const klEl = document.getElementById('ttd-kl-readout');
-          klEl.textContent = kl.toFixed(3);
-          klEl.style.color = kl < 0.08 ? PAL.teal : kl < 0.4 ? PAL.gold : PAL.red;
+          const klNote = document.getElementById('ttd-kl-note');
+          if (!Number.isFinite(kl)) {
+            klEl.textContent = '∞';
+            klEl.style.color = PAL.red;
+            if (klNote) {
+              klNote.innerHTML = `<strong class="c-red">Infinite KL (D<sub>KL</sub> = ∞):</strong> A deterministic Standard MDP assigns <strong>Q(τ) = 0</strong> to endings with positive target mass <strong>P(τ) &gt; 0</strong>, so <span class="math">P(τ) log(P(τ)/0) = ∞</span>!`;
+            }
+          } else {
+            klEl.textContent = kl.toFixed(3);
+            klEl.style.color = kl < 0.08 ? PAL.teal : kl < 0.4 ? PAL.gold : PAL.red;
+            if (klNote) {
+              klNote.innerHTML = `<strong>Linear-time TTD-MDP theorem:</strong> Solvable in linear time in tree size via (1) <em>acyclic trajectory tree</em>, (2) <em>additive KL decomposition</em> across steps, and (3) <em>dependence only on next-state distributions</em>.`;
+            }
+          }
 
           document.getElementById('ttd-runs').textContent = ttd.runs + ' runs';
           const hist = document.getElementById('ttd-histogram');

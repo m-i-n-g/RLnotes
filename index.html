@@ -186,7 +186,7 @@
         </a>
 
         <!-- Compact progress badge (mobile) -->
-        <span id="mobileProgressBadge" class="md:hidden text-xs font-mono px-2.5 py-1 rounded-full bg-manimBlue/15 text-manimBlue border border-manimBlue/30">0 / 13</span>
+        <span id="mobileProgressBadge" class="md:hidden text-xs font-mono px-2.5 py-1 rounded-full bg-manimBlue/15 text-manimBlue border border-manimBlue/30">0 / 14</span>
       </div>
 
       <!-- Right: Quick Search + Study Progress -->
@@ -212,7 +212,7 @@
           <div class="w-16 h-1.5 rounded-full bg-slate-800 overflow-hidden">
             <div id="headerProgressBar" class="h-full bg-gradient-to-r from-manimBlue via-manimTeal to-manimGold rounded-full manim-smooth" style="width: 0%"></div>
           </div>
-          <span id="headerProgressLabel" class="text-xs font-mono text-manimBlue">0/13</span>
+          <span id="headerProgressLabel" class="text-xs font-mono text-manimBlue">0/14</span>
         </div>
       </div>
     </div>
@@ -242,7 +242,7 @@
 
           <p class="text-sm sm:text-[15px] text-slate-300 leading-relaxed max-w-xl">
             Interactive visual course notes for Georgia Tech's <span class="text-manimWhite font-medium">OMSCS Reinforcement Learning (CS 7642)</span>.
-            Follow the full mathematical arc from <span class="text-manimBlue">Markov Decision Processes</span> and <span class="text-manimTeal">Bellman contractions</span> through <span class="text-manimGreen">POMDPs &amp; PAC-MDP exploration</span> to <span class="text-manimPurple">Game Theory</span>, <span class="text-manimGold">Multi-Agent RL</span>, and <span class="text-manimRed">Reward Shaping</span>.
+            Follow the full mathematical arc from <span class="text-manimBlue">Markov Decision Processes</span> and <span class="text-manimTeal">Bellman contractions</span> through <span class="text-manimGreen">POMDPs &amp; PAC-MDP exploration</span> to <span class="text-manimPurple">Game Theory</span>, <span class="text-manimGold">Reward Shaping</span>, and <span class="text-manimRed">Options &amp; MCTS</span>.
           </p>
         </div>
 
@@ -250,7 +250,7 @@
         <div class="space-y-4">
           <div class="grid grid-cols-3 gap-3">
             <div class="rounded-xl bg-obsidian/70 border border-slate-800/90 px-3.5 py-2.5">
-              <div class="text-lg sm:text-xl font-mono font-semibold text-manimBlue">13</div>
+              <div class="text-lg sm:text-xl font-mono font-semibold text-manimBlue">14</div>
               <div class="text-[11px] text-slate-400">Weekly Explainers</div>
             </div>
             <div class="rounded-xl bg-obsidian/70 border border-slate-800/90 px-3.5 py-2.5">
@@ -258,7 +258,7 @@
               <div class="text-[11px] text-slate-400">Thematic Modules</div>
             </div>
             <div class="rounded-xl bg-obsidian/70 border border-slate-800/90 px-3.5 py-2.5">
-              <div class="text-lg sm:text-xl font-mono font-semibold text-manimTeal">55+</div>
+              <div class="text-lg sm:text-xl font-mono font-semibold text-manimTeal">60+</div>
               <div class="text-[11px] text-slate-400">Interactive Labs</div>
             </div>
           </div>
@@ -280,14 +280,14 @@
         </div>
       </div>
 
-      <!-- Right: Interactive Manim Trajectory Map of All 13 Weeks -->
+      <!-- Right: Interactive Manim Trajectory Map of All 14 Weeks -->
       <div class="lg:col-span-6 stage-panel rounded-2xl p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden">
         <div class="flex items-center justify-between gap-2 mb-2">
           <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Curriculum State Space · Click Any Node</span>
-          <span id="graphStatusBadge" class="text-[11px] font-mono text-manimGold">π* : W01 → W13</span>
+          <span id="graphStatusBadge" class="text-[11px] font-mono text-manimGold">π* : W01 → W14</span>
         </div>
 
-        <svg id="courseMapSvg" viewBox="0 0 600 350" class="w-full h-auto select-none" role="img" aria-label="Interactive 13-week CS 7642 trajectory graph">
+        <svg id="courseMapSvg" viewBox="0 0 600 350" class="w-full h-auto select-none" role="img" aria-label="Interactive 14-week CS 7642 trajectory graph">
           <defs>
             <filter id="nodeGlow" x="-40%" y="-40%" width="180%" height="180%">
               <feGaussianBlur stdDeviation="3.5" result="blur" />
@@ -315,9 +315,9 @@
           <text x="28" y="195" fill="#9A72AC" font-size="9.5" font-family="JetBrains Mono, monospace" letter-spacing="0.08em" opacity="0.9">III · GAME THEORY &amp; MULTI-AGENT RL</text>
 
           <rect x="14" y="262" width="572" height="74" rx="12" fill="rgba(244, 208, 63, 0.045)" stroke="rgba(244, 208, 63, 0.15)" stroke-width="1" />
-          <text x="28" y="279" fill="#F4D03F" font-size="9.5" font-family="JetBrains Mono, monospace" letter-spacing="0.08em" opacity="0.9">IV · COORDINATION, HUMANS &amp; REWARD SHAPING</text>
+          <text x="28" y="279" fill="#F4D03F" font-size="9.5" font-family="JetBrains Mono, monospace" letter-spacing="0.08em" opacity="0.9">IV · HUMANS, REWARD SHAPING &amp; OPTIONS</text>
 
-          <!-- Trajectory Path Connecting All 13 Weeks -->
+          <!-- Trajectory Path Connecting All 14 Weeks -->
           <path
             d="M 95 49 L 232 49 L 368 49 L 505 49
                C 562 49, 562 133, 505 133
@@ -325,7 +325,7 @@
                C 38 133, 38 217, 95 217
                L 300 217 L 505 217
                C 562 217, 562 301, 505 301
-               L 400 301 L 200 301"
+               L 300 301 L 95 301"
             fill="none"
             stroke="rgba(148, 163, 184, 0.22)"
             stroke-width="2"
@@ -337,7 +337,7 @@
                C 38 133, 38 217, 95 217
                L 300 217 L 505 217
                C 562 217, 562 301, 505 301
-               L 400 301 L 200 301"
+               L 300 301 L 95 301"
             fill="none"
             stroke="url(#arcGrad1)"
             stroke-width="2"
@@ -366,7 +366,7 @@
     <section aria-label="Module filters" class="flex flex-wrap items-center justify-between gap-3">
       <div id="moduleFilters" class="flex flex-wrap items-center gap-2">
         <button data-module="all" class="filter-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth border">
-          All Weeks <span class="font-mono text-[11px] opacity-75 ml-1">13</span>
+          All Weeks <span class="font-mono text-[11px] opacity-75 ml-1">14</span>
         </button>
         <button data-module="foundations" class="filter-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth border">
           <span class="inline-block w-2 h-2 rounded-full bg-manimBlue mr-1.5"></span>I · Foundations
@@ -378,12 +378,12 @@
           <span class="inline-block w-2 h-2 rounded-full bg-manimPurple mr-1.5"></span>III · Game Theory &amp; MARL
         </button>
         <button data-module="shaping" class="filter-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium manim-smooth border">
-          <span class="inline-block w-2 h-2 rounded-full bg-manimGold mr-1.5"></span>IV · Humans &amp; Shaping
+          <span class="inline-block w-2 h-2 rounded-full bg-manimGold mr-1.5"></span>IV · Advanced &amp; Options
         </button>
       </div>
 
       <div id="resultCount" class="text-xs font-mono text-slate-400">
-        Showing 13 of 13 weeks
+        Showing 14 of 14 weeks
       </div>
     </section>
 
@@ -421,7 +421,7 @@
         <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-manimBlue"></span>Foundations</span>
         <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-manimTeal"></span>Theory &amp; POMDPs</span>
         <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-manimPurple"></span>Game Theory</span>
-        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-manimGold"></span>Shaping &amp; Humans</span>
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-manimGold"></span>Shaping &amp; Options</span>
       </div>
     </div>
   </footer>
@@ -467,8 +467,8 @@
       {
         id: 'shaping',
         roman: 'Module IV',
-        title: 'Coordination, Human-in-the-Loop & Reward Shaping',
-        subtitle: 'Decentralized teams, inverse RL, human policy coaching, drama management, and potential-based reward shaping.',
+        title: 'Coordination, Reward Shaping, Options & MCTS',
+        subtitle: 'Decentralized teams, inverse RL, human policy coaching, potential-based reward shaping, temporal abstraction (Options/SMDPs), and Monte Carlo Tree Search.',
         accent: '#F4D03F',
         accentClass: 'text-manimGold',
         borderRgba: 'rgba(244, 208, 63, 0.55)',
@@ -612,13 +612,13 @@
         week: 11,
         file: '0_week11.html',
         module: 'gametheory',
-        shortLabel: 'Corr. Eq.',
-        title: 'Beyond Nash Equilibrium',
-        description: 'Why Nash equilibria can be PPAD-hard and Pareto-suboptimal, and how Correlated Equilibrium uses a shared signal to reach the convex hull of payoffs in polynomial time.',
+        shortLabel: 'CE & Coco',
+        title: 'Game Theory Revolutions: CE, Coco & Mechanism Design',
+        description: 'Moving beyond Nash equilibrium via Correlated Equilibria, Cooperative-Competitive (Coco) values with side payments, and reverse game theory (Peer Teaching & King Solomon’s Dilemma).',
         formulaTex: '\\sum_{a_{-i}} p(a_i, a_{-i})\\,u_i(a_i, a_{-i}) \\ge \\sum_{a_{-i}} p(a_i, a_{-i})\\,u_i(a_i\', a_{-i})',
         formulaFallback: 'E[u_i(a_i, a_{-i}) | a_i] ≥ E[u_i(a′_i, a_{-i}) | a_i]',
-        chapters: ['Why Nash Isn’t Enough', 'Three Paths Forward', 'General Tso Chicken', 'Payoff Convex Hull', 'Correlated Equilibrium'],
-        keywords: 'correlated equilibrium ce coco-q pareto frontier convex hull general tso chicken ppad linear program traffic light signal',
+        chapters: ['Correlated Equilibrium', 'Coco Values & Side Payments', 'Peer Teaching Mechanism', 'King Solomon’s Dilemma', 'Master Summary'],
+        keywords: 'correlated equilibrium ce coco values coco-q pareto frontier convex hull general tso chicken boost climb ppad linear program mechanism design peer teaching king solomon',
         graphPos: { x: 505, y: 217 },
       },
       {
@@ -630,9 +630,9 @@
         description: 'Widening RL beyond solitary agents: decentralized coordination (DEC-POMDPs), inferring rewards via Inverse RL, human policy shaping, and interactive Drama Management.',
         formulaTex: 'P(a \\mid s) \\propto \\pi_{\\text{RL}}(a \\mid s) \\cdot \\pi_{\\text{human}}(a \\mid s)',
         formulaFallback: 'P(a|s) ∝ π_RL(a|s) · π_human(a|s)',
-        chapters: ['DEC-POMDPs', 'Inverse RL & MLIRL', 'Policy Shaping (Green/Red)', 'Drama Management & TTD-MDPs', 'Four Lenses Synthesis'],
-        keywords: 'dec-pomdp decentralized communication inverse rl irl mlirl apprenticeship policy shaping tamer human in the loop drama management ttd-mdp',
-        graphPos: { x: 400, y: 301 },
+        chapters: ['DEC-POMDPs', 'Inverse RL & MLIRL', 'Policy Shaping (Highlander & General)', 'Drama Management & TTD-MDPs', 'Four Lenses Synthesis'],
+        keywords: 'dec-pomdp decentralized communication inverse rl irl mlirl apprenticeship policy shaping highlander tamer human in the loop drama management ttd-mdp',
+        graphPos: { x: 505, y: 301 },
       },
       {
         week: 13,
@@ -645,7 +645,20 @@
         formulaFallback: "R'(s,a,s') = R(s,a,s') + γΨ(s') − Ψ(s)",
         chapters: ['Scaling & Shifting', 'The Soccer Farming Trap', 'The Telescoping Sum Proof', 'Wiewiora Equivalence'],
         keywords: 'reward shaping potential based pbrs ng harada russell telescoping sum soccer farming trap wiewiora q-table initialization policy invariance',
-        graphPos: { x: 200, y: 301 },
+        graphPos: { x: 300, y: 301 },
+      },
+      {
+        week: 14,
+        file: '0_week14.html',
+        module: 'shaping',
+        shortLabel: 'Options',
+        title: 'Options, Abstraction & MCTS',
+        description: 'Generalizing over time, actions, and goals: the Options formalism ⟨I, π, β⟩, Semi-Markov Decision Processes, Pac-Man state abstraction, Modular RL arbitration, Monte Carlo Tree Search, and course outroduction.',
+        formulaTex: "V_{t+1}(s) = \\max_o \\left[ R(s, o) + \\sum_{s'} F(s, o, s')\\,V_t(s') \\right]",
+        formulaFallback: "V_{t+1}(s) = max_o [ R(s,o) + Σ F(s,o,s') V_t(s') ]",
+        chapters: ['Rooms & Options ⟨I,π,β⟩', 'SMDPs', 'Pac-Man & Modular RL', 'Monte Carlo Tree Search', 'Outroduction'],
+        keywords: 'options temporal abstraction four rooms smdp semi-markov pacman state abstraction goal abstraction modular rl greatest mass top q negotiated w arrow impossibility mcts monte carlo tree search ucb burlap outroduction',
+        graphPos: { x: 95, y: 301 },
       },
     ];
 
@@ -657,7 +670,7 @@
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
       if (Array.isArray(saved)) {
-        reviewedWeeks = new Set(saved.filter((n) => Number.isInteger(n) && n >= 1 && n <= 13));
+        reviewedWeeks = new Set(saved.filter((n) => Number.isInteger(n) && n >= 1 && n <= 14));
       }
     } catch (_) {
       reviewedWeeks = new Set();
@@ -717,7 +730,7 @@
         };
       } else if (count === WEEKS.length) {
         continueBtn.classList.remove('hidden');
-        continueBtnText.textContent = 'All 13 Weeks Reviewed ✓';
+        continueBtnText.textContent = 'All 14 Weeks Reviewed ✓';
         continueBtn.onclick = null;
       } else {
         continueBtn.classList.add('hidden');
